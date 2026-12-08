@@ -38,9 +38,11 @@ android {
         if (keystorePath != null) {
             create("upload") {
                 storeFile = file(keystorePath)
-                storePassword = setting("RZ_UPLOAD_KEYSTORE_PASSWORD", "rankzero.uploadKeystorePassword")
-                keyAlias = setting("RZ_UPLOAD_KEY_ALIAS", "rankzero.uploadKeyAlias")
-                keyPassword = setting("RZ_UPLOAD_KEY_PASSWORD", "rankzero.uploadKeyPassword")
+                val storePw = setting("RZ_UPLOAD_KEYSTORE_PASSWORD", "rankzero.uploadKeystorePassword")
+                storePassword = storePw
+                // The alias isn't secret; PKCS12 uses one password for store and key.
+                keyAlias = setting("RZ_UPLOAD_KEY_ALIAS", "rankzero.uploadKeyAlias") ?: "rankzero-upload"
+                keyPassword = setting("RZ_UPLOAD_KEY_PASSWORD", "rankzero.uploadKeyPassword") ?: storePw
             }
         }
     }
