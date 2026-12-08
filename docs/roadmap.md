@@ -4,8 +4,8 @@ Each phase ends with: CI green, Worker on staging, an installable build from Act
 
 | Phase | Scope | Status |
 |---|---|---|
-| **0 · Foundation** | Monorepo, CI, Worker skeleton (health/config) + D1 schema, Android skeleton + design system + intro, signing | **In review** |
-| **1 · MVP (solo)** | Google Sign-In (+ dev-only magic link), Awakening, Status, daily quests, ladders, rule-based progression, XP/stats/ranks/titles, offline cache + sync, reminders, built-in avatars | Next |
+| **0 · Foundation** | Monorepo, CI, Worker skeleton (health/config) + D1 schema, Android skeleton + design system + intro, signing | **Done** ✅ |
+| **1 · MVP (solo)** | Google Sign-In (+ dev-only magic link), Awakening, Status, daily quests, ladders, rule-based progression, XP/stats/ranks/titles, offline cache + sync, reminders, built-in avatars | **Next** |
 | **1.5 · AI** | NVIDIA model via AI Gateway (if supported), cron + queue generation, validation + safety rules + fallback, check-ins, slipping detection | |
 | **2 · Parties** | Matchmaking, invites, Rifts (Durable Objects), party chat, nudges (FCM), share cards | |
 | **3 · Guilds & dungeons** | Guilds + roles, leaderboards, dungeons, raids, seasons, moderation, R2 uploads | |
