@@ -1,0 +1,9 @@
+{
+  "$comment": "Original-IP guard. Words/phrases that tie Rank Zero too closely to existing anime/manhwa/games. Game wording (game-strings.*.json) must never contain them; the backend test suite enforces this. Matching is case-insensitive on whole words. See docs/glossary.md for the reasoning and approved alternatives.",
+  "terms": [
+    "hunter", "hunters", "gate", "gates", "player", "players",
+    "arise", "shadow monarch", "monarch", "shadow army", "shadow soldier",
+    "solo leveling", "instant dungeon", "double dungeon", "penalty zone", "penalty quest",
+    "job change", "hidden class", "necromancer", "awakened one", "the system has chosen"
+  ]
+}

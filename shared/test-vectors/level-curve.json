@@ -1,0 +1,170 @@
+{
+  "$comment": "Golden vectors for the level curve (progression.json levelCurve). Both backend (TS) and Android (Kotlin) tests must pass these. Regenerate only on a deliberate curve change.",
+  "curve": {
+    "base": 100,
+    "exponent": 1.5,
+    "maxLevel": 100
+  },
+  "levels": [
+    {
+      "level": 1,
+      "xpToNextLevel": 100,
+      "totalXpToReach": 0
+    },
+    {
+      "level": 2,
+      "xpToNextLevel": 283,
+      "totalXpToReach": 100
+    },
+    {
+      "level": 3,
+      "xpToNextLevel": 520,
+      "totalXpToReach": 383
+    },
+    {
+      "level": 4,
+      "xpToNextLevel": 800,
+      "totalXpToReach": 903
+    },
+    {
+      "level": 5,
+      "xpToNextLevel": 1118,
+      "totalXpToReach": 1703
+    },
+    {
+      "level": 10,
+      "xpToNextLevel": 3162,
+      "totalXpToReach": 11106
+    },
+    {
+      "level": 25,
+      "xpToNextLevel": 12500,
+      "totalXpToReach": 118809
+    },
+    {
+      "level": 50,
+      "xpToNextLevel": 35355,
+      "totalXpToReach": 689513
+    },
+    {
+      "level": 99,
+      "xpToNextLevel": 98504,
+      "totalXpToReach": 3851616
+    },
+    {
+      "level": 100,
+      "xpToNextLevel": 0,
+      "totalXpToReach": 3950120
+    }
+  ],
+  "cases": [
+    {
+      "totalXp": 0,
+      "level": 1,
+      "xpIntoLevel": 0,
+      "xpForNextLevel": 100
+    },
+    {
+      "totalXp": 1,
+      "level": 1,
+      "xpIntoLevel": 1,
+      "xpForNextLevel": 100
+    },
+    {
+      "totalXp": 99,
+      "level": 1,
+      "xpIntoLevel": 99,
+      "xpForNextLevel": 100
+    },
+    {
+      "totalXp": 100,
+      "level": 2,
+      "xpIntoLevel": 0,
+      "xpForNextLevel": 283
+    },
+    {
+      "totalXp": 101,
+      "level": 2,
+      "xpIntoLevel": 1,
+      "xpForNextLevel": 283
+    },
+    {
+      "totalXp": 382,
+      "level": 2,
+      "xpIntoLevel": 282,
+      "xpForNextLevel": 283
+    },
+    {
+      "totalXp": 383,
+      "level": 3,
+      "xpIntoLevel": 0,
+      "xpForNextLevel": 520
+    },
+    {
+      "totalXp": 384,
+      "level": 3,
+      "xpIntoLevel": 1,
+      "xpForNextLevel": 520
+    },
+    {
+      "totalXp": 902,
+      "level": 3,
+      "xpIntoLevel": 519,
+      "xpForNextLevel": 520
+    },
+    {
+      "totalXp": 903,
+      "level": 4,
+      "xpIntoLevel": 0,
+      "xpForNextLevel": 800
+    },
+    {
+      "totalXp": 5000,
+      "level": 7,
+      "xpIntoLevel": 709,
+      "xpForNextLevel": 1852
+    },
+    {
+      "totalXp": 12345,
+      "level": 10,
+      "xpIntoLevel": 1239,
+      "xpForNextLevel": 3162
+    },
+    {
+      "totalXp": 100000,
+      "level": 23,
+      "xpIntoLevel": 3979,
+      "xpForNextLevel": 11030
+    },
+    {
+      "totalXp": 689513,
+      "level": 50,
+      "xpIntoLevel": 0,
+      "xpForNextLevel": 35355
+    },
+    {
+      "totalXp": 689512,
+      "level": 49,
+      "xpIntoLevel": 34299,
+      "xpForNextLevel": 34300
+    },
+    {
+      "totalXp": 3950119,
+      "level": 99,
+      "xpIntoLevel": 98503,
+      "xpForNextLevel": 98504
+    },
+    {
+      "totalXp": 3950120,
+      "level": 100,
+      "xpIntoLevel": 0,
+      "xpForNextLevel": 0
+    },
+    {
+      "totalXp": 3955120,
+      "level": 100,
+      "xpIntoLevel": 5000,
+      "xpForNextLevel": 0
+    }
+  ]
+}

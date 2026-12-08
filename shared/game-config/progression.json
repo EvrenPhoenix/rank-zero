@@ -1,0 +1,15 @@
+{
+  "$comment": "Tunable progression numbers. Served to clients by GET /v1/config (KV override in later phases). Changing a value here must keep shared/test-vectors in sync.",
+  "version": 1,
+  "levelCurve": {
+    "$comment": "XP needed to go from level L to L+1 = round(base * L^exponent). Level starts at 1.",
+    "base": 100,
+    "exponent": 1.5,
+    "maxLevel": 100
+  },
+  "streak": {
+    "$comment": "A day keeps the streak if at least this fraction of the day's quest is done (rest days and completed recovery quests also count).",
+    "minQuestCompletion": 0.75
+  },
+  "ranks": ["E", "D", "C", "B", "A", "S"]
+}
