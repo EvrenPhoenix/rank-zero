@@ -7,7 +7,7 @@ Real workouts are run by an in-game **System**: small daily quests that adapt
 every day, XP and stats, ranks from **E** to **S**, and (later) parties, guilds,
 Rifts, dungeons and raids with other Challengers.
 
-> Status: **Phase 0 (Foundation).** See [docs/progress.md](docs/progress.md) and [docs/roadmap.md](docs/roadmap.md).
+> Status: **Phase 0 (Foundation) done; Phase 1 next.** See [docs/progress.md](docs/progress.md) and [docs/roadmap.md](docs/roadmap.md).
 > Staging API: https://rank-zero-api-staging.assistant-service.workers.dev/health
 
 ## Repository layout

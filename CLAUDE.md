@@ -43,4 +43,7 @@ cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug :app:
 - `backend/.npmrc` has `legacy-peer-deps=true` (npm 10 crash on Vitest optional peers).
 - Progression rules exist in TS and Kotlin: change both and update `shared/test-vectors/` together.
 - D1 migrations are append-only; never edit a shipped one.
-- Rate-limit bindings and other non-inheritable bindings must be repeated per env in `wrangler.jsonc`.
+- Rate-limit bindings and other non-inheritable bindings must be repeated per env in `wrangler.jsonc`. Limits use fixed 60 s windows: tests must not assume no rollover.
+- Testing live per-IP limits from a Claude cloud session: egress IPs rotate per connection, so reuse one connection (one `curl` with many URLs).
+- Claude sessions can't write GitHub Actions secrets or use GraphQL (no Projects v2); the owner adds secrets.
+- Staging: https://rank-zero-api-staging.assistant-service.workers.dev (Cloudflare account `43f672781197cf875864f0ec7e414d98`).

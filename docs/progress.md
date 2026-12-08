@@ -2,7 +2,7 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
-## Phase 0 · Foundation (finishing 2026-12-08)
+## Phase 0 · Foundation ✅ (done 2026-12-08)
 
 **Done**
 - Private repo `EvrenPhoenix/rank-zero`, monorepo layout, secret guards (pre-commit hook, custom scanner, gitleaks in CI).
@@ -10,13 +10,17 @@ Newest first. One entry per phase (plus notable mid-phase events).
 - Shared: single game-strings file (Challenger, Rift), progression config, level-curve golden vectors, banned-terms guard, generated OpenAPI.
 - Android: AGP 9.5 multi-module app, original dark design system, animated Awakening intro, Status preview, Room + Retrofit offline-first config, Hilt, R8 release, signing from CI secrets. Kotlin + TS pass the same vectors.
 - CI: PR checks (secrets, backend, Android tests + lint + debug APK). Staging deploy + signed AAB on merge. Manual production deploy.
-- Cloudflare staging (free plan): D1 `rank-zero-staging`, KV `rank-zero-config-staging`. Worker `rank-zero-api-staging` at https://rank-zero-api-staging.assistant-service.workers.dev (deploys once the `CLOUDFLARE_API_TOKEN` secret exists).
+- **Staging live** (free plan, test data only): https://rank-zero-api-staging.assistant-service.workers.dev. Worker `rank-zero-api-staging`, D1 `rank-zero-staging` (17 tables, migrated by CI), KV `rank-zero-config-staging`. Verified: `/health` ok with `features.ai:false`, no Worker secrets (no NVIDIA key), no AI routes, live per-IP 429s.
+- CI on merge to `main`: tests → D1 migrations → deploy → smoke test; signed release AAB (upload key) + staging-pointed debug APK.
 - Upload signing key generated; backup in owner's private Drive folder "Rank Zero - Signing Key (PRIVATE)".
-- Milestones 1–6 + tracking issues #2–#7. PR #1.
+- Milestones 1–6 + tracking issues #2–#7. PRs #1 (foundation), #8 (rate-limit test fix).
 
-**Open / owner actions**
-- Add GitHub secrets `CLOUDFLARE_API_TOKEN`, `RZ_UPLOAD_KEYSTORE_BASE64`, `RZ_UPLOAD_KEYSTORE_PASSWORD` (this session can't write Actions secrets).
-- Optional: GitHub Project board (can't be created from the session; milestones cover the roadmap).
+**Incidents**
+- First staging deploy stopped at `npm test`: the rate-limit test assumed no 60 s window rollover. Fixed in #8 (assert ≥N pass and one 429 within two windows).
+
+**Open (optional)**
+- GitHub Project board (can't be created from a Claude session; milestones + issues cover the roadmap).
+- Rotate the NVIDIA test key before going public.
 
 **Deviations from plan**
 - Kotlin 2.4.21 instead of 2.5 (Hilt). Robolectric UI tests/lint run in CI only (Maven Central rate-limited the dev container).
