@@ -1,0 +1,76 @@
+# Rank Zero
+
+**Everyone starts at zero.**
+
+Rank Zero is a fitness RPG for Android, built for people who have quit before.
+Real workouts are run by an in-game **System**: small daily quests that adapt
+every day, XP and stats, ranks from **E** to **S**, and (later) parties, guilds,
+Rifts, dungeons and raids with other Challengers.
+
+> Status: **Phase 0 (Foundation).** See [docs/roadmap.md](docs/roadmap.md).
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `android/` | Kotlin + Jetpack Compose app (multi-module: `app`, `core/domain`, `core/data`, `core/designsystem`) |
+| `backend/` | Cloudflare Worker (TypeScript, Hono, D1, KV) |
+| `shared/game-config/` | **Single source** of game wording (`game-strings.en.json`) and tunable progression numbers |
+| `shared/test-vectors/` | Golden test cases that both the Kotlin and TypeScript logic must pass |
+| `shared/openapi/` | OpenAPI 3.1 contract, generated from the backend's Zod schemas |
+| `docs/` | Product spec, architecture, decisions (ADRs), deploy, security, demo notes |
+| `.github/workflows/` | CI (every PR), staging deploy (merge to main), production deploy (manual) |
+
+## Prerequisites
+
+- **Node 22** + npm (backend)
+- **JDK 21** and the **Android SDK** (platform 37.1) for the app; Android Studio is the easiest way to get both
+- A Cloudflare account (free plan) for deploying; not needed for local dev
+
+## First-time setup
+
+```bash
+git clone https://github.com/EvrenPhoenix/rank-zero.git && cd rank-zero
+./scripts/install-hooks.sh                     # secret scan on every commit
+cd backend && npm ci && cp .dev.vars.example .dev.vars   # then put your real values in .dev.vars
+npm run db:migrate:local                       # create local D1 tables
+```
+
+`.dev.vars` is git-ignored. **Never** put keys in any tracked file (see [docs/security.md](docs/security.md)).
+
+## Run locally
+
+**Backend** (`backend/`):
+
+```bash
+npm run dev            # http://localhost:8787  — try /health, /v1/config, /openapi.json
+```
+
+**Android** (`android/`): open the folder in Android Studio and run the `app` configuration, or:
+
+```bash
+./gradlew :app:installDebug      # device/emulator connected
+```
+
+Debug builds talk to `http://10.0.2.2:8787/` (your computer's `wrangler dev`, seen from the emulator).
+Override with `rankzero.apiBaseUrl=https://…/` in `android/local.properties` or the `RZ_API_BASE_URL` env var.
+With no server reachable the app still works (it shows "Offline").
+
+## Test
+
+```bash
+cd backend && npm run lint && npm run typecheck && npm test
+cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug
+```
+
+## Deploy
+
+- **Staging**: every merge to `main` (once staging is switched on, see [docs/deploy.md](docs/deploy.md)).
+- **Production**: Actions → *Deploy production* → Run workflow → type `deploy production`.
+- **Android**: each merge to `main` produces a signed release **AAB** and a **debug APK** as workflow artifacts.
+
+## Docs
+
+- [Product spec](docs/product-spec.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md)
+- [Glossary & original-IP rules](docs/glossary.md) · [Decisions (ADRs)](docs/decisions/)
+- [Deploy](docs/deploy.md) · [Security & secrets](docs/security.md) · [Demo notes](docs/demo/)
