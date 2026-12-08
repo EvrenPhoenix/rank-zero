@@ -7,7 +7,8 @@ Real workouts are run by an in-game **System**: small daily quests that adapt
 every day, XP and stats, ranks from **E** to **S**, and (later) parties, guilds,
 Rifts, dungeons and raids with other Challengers.
 
-> Status: **Phase 0 (Foundation).** See [docs/roadmap.md](docs/roadmap.md).
+> Status: **Phase 0 (Foundation).** See [docs/progress.md](docs/progress.md) and [docs/roadmap.md](docs/roadmap.md).
+> Staging API: https://rank-zero-api-staging.assistant-service.workers.dev/health
 
 ## Repository layout
 
@@ -71,6 +72,6 @@ cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug
 
 ## Docs
 
-- [Product spec](docs/product-spec.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md)
+- [Progress](docs/progress.md) · [Product spec](docs/product-spec.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md)
 - [Glossary & original-IP rules](docs/glossary.md) · [Decisions (ADRs)](docs/decisions/)
 - [Deploy](docs/deploy.md) · [Security & secrets](docs/security.md) · [Demo notes](docs/demo/)
