@@ -1,0 +1,18 @@
+{
+  "$comment": "Titles (achievements). Names/descriptions live in game-strings.en.json (titles.<id>_name / _desc). Condition types: questsCompleted, streak, trackStage, best, slippingCompleted, completedBeforeHour, completedFromHour, hardRatings.",
+  "version": 1,
+  "titles": [
+    { "id": "first_step", "category": "first", "rarity": "common", "condition": { "type": "questsCompleted", "min": 1 } },
+    { "id": "spark_3", "category": "streak", "rarity": "common", "condition": { "type": "streak", "min": 3 } },
+    { "id": "week_warden", "category": "streak", "rarity": "rare", "condition": { "type": "streak", "min": 7 } },
+    { "id": "iron_habit", "category": "streak", "rarity": "epic", "condition": { "type": "streak", "min": 30 } },
+    { "id": "unbroken", "category": "streak", "rarity": "legendary", "condition": { "type": "streak", "min": 100 } },
+    { "id": "wall_breaker", "category": "first", "rarity": "common", "condition": { "type": "trackStage", "track": "push", "min": 1 } },
+    { "id": "floor_is_mine", "category": "first", "rarity": "rare", "condition": { "type": "best", "track": "push", "minStage": 5, "minAmount": 1 } },
+    { "id": "back_from_zero", "category": "fun", "rarity": "rare", "condition": { "type": "slippingCompleted", "min": 1 } },
+    { "id": "dawn_patrol", "category": "fun", "rarity": "common", "condition": { "type": "completedBeforeHour", "hour": 7 } },
+    { "id": "midnight_grinder", "category": "fun", "rarity": "common", "condition": { "type": "completedFromHour", "hour": 22 } },
+    { "id": "honest_effort", "category": "fun", "rarity": "common", "condition": { "type": "hardRatings", "min": 10 } },
+    { "id": "ten_quests", "category": "first", "rarity": "common", "condition": { "type": "questsCompleted", "min": 10 } }
+  ]
+}

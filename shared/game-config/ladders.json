@@ -1,0 +1,47 @@
+{
+  "$comment": "Progression ladders. One stage per row; Challengers climb one stage at a time. amounts are reps (unit=reps) or seconds (unit=seconds) PER SET (per side when perSide). start = first prescription at that stage; target = the dose that must be hit consistently before moving up. step = smallest increase. avoid = limitations for which this stage is never prescribed. Names and cues live in game-strings.en.json (exercises.<id>_name / _cue_N).",
+  "version": 1,
+  "tracks": {
+    "push": [
+      { "id": "wall_pushup", "stage": 0, "unit": "reps", "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 60, "avoid": [] },
+      { "id": "incline_pushup_high", "stage": 1, "unit": "reps", "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 60, "avoid": [] },
+      { "id": "incline_pushup_low", "stage": 2, "unit": "reps", "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 75, "avoid": [] },
+      { "id": "knee_pushup", "stage": 3, "unit": "reps", "start": { "sets": 2, "amount": 4 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 75, "avoid": [] },
+      { "id": "negative_pushup", "stage": 4, "unit": "reps", "start": { "sets": 2, "amount": 3 }, "target": { "sets": 3, "amount": 8 }, "step": 1, "restS": 90, "avoid": [] },
+      { "id": "full_pushup", "stage": 5, "unit": "reps", "start": { "sets": 2, "amount": 3 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 90, "avoid": [] },
+      { "id": "diamond_pushup", "stage": 6, "unit": "reps", "start": { "sets": 2, "amount": 3 }, "target": { "sets": 3, "amount": 10 }, "step": 1, "restS": 90, "avoid": ["wrists"] },
+      { "id": "decline_pushup", "stage": 7, "unit": "reps", "start": { "sets": 2, "amount": 3 }, "target": { "sets": 3, "amount": 10 }, "step": 1, "restS": 90, "avoid": ["shoulders", "wrists"] }
+    ],
+    "legs": [
+      { "id": "sit_to_stand", "stage": 0, "unit": "reps", "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 60, "avoid": [] },
+      { "id": "box_squat", "stage": 1, "unit": "reps", "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 15 }, "step": 1, "restS": 60, "avoid": [] },
+      { "id": "bodyweight_squat", "stage": 2, "unit": "reps", "start": { "sets": 2, "amount": 8 }, "target": { "sets": 3, "amount": 20 }, "step": 1, "restS": 75, "avoid": [] },
+      { "id": "split_squat", "stage": 3, "unit": "reps", "perSide": true, "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 75, "avoid": [] },
+      { "id": "reverse_lunge", "stage": 4, "unit": "reps", "perSide": true, "start": { "sets": 2, "amount": 6 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 75, "avoid": [] },
+      { "id": "rear_foot_split_squat", "stage": 5, "unit": "reps", "perSide": true, "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 10 }, "step": 1, "restS": 90, "avoid": ["knees"] },
+      { "id": "assisted_single_leg_squat", "stage": 6, "unit": "reps", "perSide": true, "start": { "sets": 2, "amount": 3 }, "target": { "sets": 3, "amount": 8 }, "step": 1, "restS": 90, "avoid": ["knees", "ankles"] }
+    ],
+    "core": [
+      { "id": "dead_bug", "stage": 0, "unit": "reps", "perSide": true, "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 10 }, "step": 1, "restS": 45, "avoid": [] },
+      { "id": "crunch", "stage": 1, "unit": "reps", "start": { "sets": 2, "amount": 8 }, "target": { "sets": 3, "amount": 15 }, "step": 1, "restS": 45, "avoid": [] },
+      { "id": "knee_plank", "stage": 2, "unit": "seconds", "start": { "sets": 2, "amount": 15 }, "target": { "sets": 3, "amount": 40 }, "step": 5, "restS": 45, "avoid": [] },
+      { "id": "plank", "stage": 3, "unit": "seconds", "start": { "sets": 2, "amount": 20 }, "target": { "sets": 3, "amount": 60 }, "step": 5, "restS": 60, "avoid": [] },
+      { "id": "sit_up", "stage": 4, "unit": "reps", "start": { "sets": 2, "amount": 6 }, "target": { "sets": 3, "amount": 15 }, "step": 1, "restS": 60, "avoid": ["lower_back"] },
+      { "id": "hollow_hold", "stage": 5, "unit": "seconds", "start": { "sets": 2, "amount": 10 }, "target": { "sets": 3, "amount": 30 }, "step": 5, "restS": 60, "avoid": ["lower_back"] },
+      { "id": "v_up", "stage": 6, "unit": "reps", "start": { "sets": 2, "amount": 5 }, "target": { "sets": 3, "amount": 12 }, "step": 1, "restS": 60, "avoid": ["lower_back"] }
+    ],
+    "cardio": [
+      { "id": "easy_walk", "stage": 0, "unit": "seconds", "start": { "sets": 1, "amount": 300 }, "target": { "sets": 1, "amount": 900 }, "step": 60, "restS": 0, "avoid": [] },
+      { "id": "brisk_walk", "stage": 1, "unit": "seconds", "start": { "sets": 1, "amount": 600 }, "target": { "sets": 1, "amount": 1500 }, "step": 60, "restS": 0, "avoid": [] },
+      { "id": "walk_jog_intervals", "stage": 2, "unit": "seconds", "start": { "sets": 1, "amount": 900 }, "target": { "sets": 1, "amount": 1500 }, "step": 60, "restS": 0, "avoid": ["knees", "ankles"] },
+      { "id": "easy_jog", "stage": 3, "unit": "seconds", "start": { "sets": 1, "amount": 600 }, "target": { "sets": 1, "amount": 1200 }, "step": 60, "restS": 0, "avoid": ["knees", "ankles"] },
+      { "id": "steady_jog", "stage": 4, "unit": "seconds", "start": { "sets": 1, "amount": 1200 }, "target": { "sets": 1, "amount": 1800 }, "step": 60, "restS": 0, "avoid": ["knees", "ankles"] },
+      { "id": "long_jog", "stage": 5, "unit": "seconds", "start": { "sets": 1, "amount": 1800 }, "target": { "sets": 1, "amount": 2700 }, "step": 60, "restS": 0, "avoid": ["knees", "ankles"] },
+      { "id": "endurance_run", "stage": 6, "unit": "seconds", "start": { "sets": 1, "amount": 2700 }, "target": { "sets": 1, "amount": 3600 }, "step": 60, "restS": 0, "avoid": ["knees", "ankles"] }
+    ]
+  },
+  "mobility": [
+    { "id": "mobility_flow", "stage": 0, "unit": "seconds", "start": { "sets": 1, "amount": 120 }, "target": { "sets": 1, "amount": 120 }, "step": 0, "restS": 0, "avoid": [] },
+    { "id": "gentle_mobility", "stage": 0, "unit": "seconds", "start": { "sets": 1, "amount": 300 }, "target": { "sets": 1, "amount": 300 }, "step": 0, "restS": 0, "avoid": [] }
+  ]
+}
