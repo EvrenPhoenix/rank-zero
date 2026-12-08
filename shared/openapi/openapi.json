@@ -34,6 +34,18 @@
               "error"
             ]
           },
+          "features": {
+            "type": "object",
+            "properties": {
+              "ai": {
+                "type": "boolean",
+                "description": "Whether AI quest features are switched on"
+              }
+            },
+            "required": [
+              "ai"
+            ]
+          },
           "time": {
             "type": "string",
             "example": "2026-12-08T12:00:00.000Z"
@@ -44,6 +56,7 @@
           "service",
           "env",
           "db",
+          "features",
           "time"
         ]
       },
