@@ -1,0 +1,14 @@
+# gitleaks config: default rules + project-specific ones.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "nvidia-api-key"
+description = "NVIDIA API key"
+regex = '''nvapi-[A-Za-z0-9_-]{20,}'''
+keywords = ["nvapi-"]
+
+[allowlist]
+description = "Placeholders and the secret scanner itself"
+paths = ['''scripts/check-secrets\.sh''', '''\.gitleaks\.toml''', '''\.dev\.vars\.example''']
+regexes = ['''nvapi-REPLACE_ME''']
