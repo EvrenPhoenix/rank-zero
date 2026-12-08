@@ -1,0 +1,68 @@
+{
+  // Rank Zero API — Cloudflare Worker config.
+  // Secrets (NVIDIA_API_KEY, JWT keys, ...) are NEVER in this file:
+  //   local:    backend/.dev.vars (git-ignored, see .dev.vars.example)
+  //   deployed: `wrangler secret put <NAME> --env <staging|production>`
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rank-zero-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ENV": "dev",
+    "AI_PROVIDER": "nvidia",
+    "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
+    "AI_MODEL": "unset",
+  },
+  // Local dev only: IDs here just name the local Miniflare storage.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rank-zero-dev",
+      "database_id": "local-dev",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "local-dev-config" }],
+  "env": {
+    // Staging/production resource IDs are filled in when those resources are
+    // created (end of Phase 0, with the owner's OK). See docs/deploy.md.
+    "staging": {
+      "name": "rank-zero-api-staging",
+      "vars": {
+        "APP_ENV": "staging",
+        "AI_PROVIDER": "nvidia",
+        "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
+        "AI_MODEL": "unset",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "rank-zero-staging",
+          "database_id": "REPLACE_WITH_STAGING_D1_ID",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "REPLACE_WITH_STAGING_KV_ID" }],
+    },
+    "production": {
+      "name": "rank-zero-api",
+      "vars": {
+        "APP_ENV": "production",
+        "AI_PROVIDER": "nvidia",
+        "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
+        "AI_MODEL": "unset",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "rank-zero-production",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_ID",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "REPLACE_WITH_PRODUCTION_KV_ID" }],
+    },
+  },
+}
