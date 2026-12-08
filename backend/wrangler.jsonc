@@ -6,6 +6,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rank-zero-api",
   "main": "src/index.ts",
+  // Not a secret: lets CI deploy without a CLOUDFLARE_ACCOUNT_ID secret.
+  "account_id": "43f672781197cf875864f0ec7e414d98",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
@@ -14,6 +16,8 @@
     "AI_PROVIDER": "nvidia",
     "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
     "AI_MODEL": "unset",
+    // AI stays OFF until Phase 1.5 ships auth + per-user limits (docs/security.md).
+    "AI_ENABLED": "false",
   },
   // Local dev only: IDs here just name the local Miniflare storage.
   "d1_databases": [
@@ -25,34 +29,51 @@
     },
   ],
   "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "local-dev-config" }],
+  // Rate limits (Workers Rate Limiting binding, free plan). Per Cloudflare location.
+  // Not inherited by environments, so each env repeats them.
+  "ratelimits": [
+    { "name": "RL_PUBLIC", "namespace_id": "7101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_AI", "namespace_id": "7103", "simple": { "limit": 10, "period": 60 } },
+  ],
   "env": {
-    // Staging/production resource IDs are filled in when those resources are
-    // created (end of Phase 0, with the owner's OK). See docs/deploy.md.
+    // Staging = test data only (its own D1 + KV). Production resources are
+    // created later, with the owner's OK. See docs/deploy.md.
     "staging": {
       "name": "rank-zero-api-staging",
+      // Public test address: https://rank-zero-api-staging.assistant-service.workers.dev
+      "workers_dev": true,
+      "preview_urls": false,
       "vars": {
         "APP_ENV": "staging",
         "AI_PROVIDER": "nvidia",
         "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
         "AI_MODEL": "unset",
+        "AI_ENABLED": "false",
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "rank-zero-staging",
-          "database_id": "REPLACE_WITH_STAGING_D1_ID",
+          "database_id": "93f4f19e-c13b-4a29-9935-ff04400fa01a",
           "migrations_dir": "migrations",
         },
       ],
-      "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "REPLACE_WITH_STAGING_KV_ID" }],
+      "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "9433f935562c474991b2575c206c515c" }],
+      "ratelimits": [
+        { "name": "RL_PUBLIC", "namespace_id": "7201", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_AI", "namespace_id": "7203", "simple": { "limit": 10, "period": 60 } },
+      ],
     },
     "production": {
       "name": "rank-zero-api",
+      "workers_dev": false,
+      "preview_urls": false,
       "vars": {
         "APP_ENV": "production",
         "AI_PROVIDER": "nvidia",
         "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
         "AI_MODEL": "unset",
+        "AI_ENABLED": "false",
       },
       "d1_databases": [
         {
@@ -63,6 +84,10 @@
         },
       ],
       "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "REPLACE_WITH_PRODUCTION_KV_ID" }],
+      "ratelimits": [
+        { "name": "RL_PUBLIC", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_AI", "namespace_id": "7303", "simple": { "limit": 10, "period": 60 } },
+      ],
     },
   },
 }
