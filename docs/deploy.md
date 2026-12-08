@@ -4,20 +4,24 @@
 | Env | Worker name | Trigger |
 |---|---|---|
 | dev | local `wrangler dev` | you |
-| staging | `rank-zero-api-staging` | every merge to `main` (once enabled) |
+| staging | `rank-zero-api-staging` | every merge to `main` (needs `CLOUDFLARE_API_TOKEN` secret) |
 | production | `rank-zero-api` | manual workflow, type `deploy production` |
 
-## Switching staging on (end of Phase 0, with owner's OK)
-1. Create the staging D1 database and KV namespace (free plan), put their IDs in `backend/wrangler.jsonc` (`env.staging`).
-2. Create a Cloudflare API token (Phase 0 permissions): *Account › Workers Scripts › Edit*, *Account › D1 › Edit*, *Account › Workers KV Storage › Edit*, *Account › Account Settings › Read*, *User › Memberships › Read*, *User › User Details › Read*. Later: *Queues › Edit*, *R2 › Edit*, *AI Gateway › Edit*.
-3. GitHub repo → Settings → Secrets and variables → Actions:
-   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-   - Variables: `STAGING_DEPLOY_ENABLED` = `true`, `STAGING_API_BASE_URL` = the staging URL (ends with `/`)
-4. Set Worker secrets once: `npx wrangler secret put NVIDIA_API_KEY --env staging`.
+## Staging
+- URL: **https://rank-zero-api-staging.assistant-service.workers.dev** (`/health`, `/v1/config`, `/openapi.json`)
+- Resources (free plan, test data only): D1 `rank-zero-staging` (`93f4f19e-…`), KV `rank-zero-config-staging`. IDs are in `backend/wrangler.jsonc`.
+- AI is **off** (`AI_ENABLED="false"`, no `NVIDIA_API_KEY` secret). Every route is rate-limited per IP (120/min).
+- Deploys on every merge to `main` once the `CLOUDFLARE_API_TOKEN` secret exists; the workflow migrates D1, deploys, then smoke-tests `/health`.
+
+### Cloudflare API token (for CI)
+Cloudflare dashboard → profile icon → **My Profile → API Tokens → Create Token** → template **Edit Cloudflare Workers** → **Use template** → under Permissions **+ Add more**: *Account · D1 · Edit* → Account Resources: your account → Zone Resources: *All zones* → **Continue to summary → Create Token** → copy it.
+Then GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret** → name `CLOUDFLARE_API_TOKEN`.
+`account_id` is in `wrangler.jsonc` (not a secret), so no account-ID secret is needed.
 
 ## Android signing
 Release builds are signed with the **upload key** (Play App Signing holds the real app-signing key, so a lost upload key can be reset through Play Console).
-CI secrets: `RZ_UPLOAD_KEYSTORE_BASE64`, `RZ_UPLOAD_KEYSTORE_PASSWORD`, `RZ_UPLOAD_KEY_ALIAS`, `RZ_UPLOAD_KEY_PASSWORD`.
+CI secrets: `RZ_UPLOAD_KEYSTORE_BASE64`, `RZ_UPLOAD_KEYSTORE_PASSWORD` (alias defaults to `rankzero-upload`; PKCS12 uses the same password for the key).
+Backup: owner's private Google Drive folder **"Rank Zero - Signing Key (PRIVATE)"** (keystore as base64 text, credentials, restore steps). Never share it.
 Without them, CI still builds an **unsigned** AAB and warns.
 
 ## Artifacts
