@@ -76,7 +76,7 @@ jobs:
         run: ./gradlew :app:assembleDebug --console=plain
         env:
           RZ_VERSION_CODE: ${{ github.run_number }}
-          RZ_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
+          RZ_API_BASE_URL: https://rank-zero-api-staging.assistant-service.workers.dev/
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
