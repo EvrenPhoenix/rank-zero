@@ -1,0 +1,46 @@
+# CLAUDE.md: working on Rank Zero
+
+Rank Zero is a fitness RPG for Android ("Everyone starts at zero."). Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker), `shared/` (contracts, game config, test vectors), `docs/`.
+Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `docs/decisions/`.
+
+## How we work (owner's rules)
+- **Phase by phase.** Finish a phase → run, test, commit, push, short summary with "how to try it on my phone" → **wait for the owner's OK** before the next phase. Roadmap: `docs/roadmap.md`.
+- **Always via PRs into `main`** (no branch protection yet, see ADR-0008). Conventional commits, small and focused.
+- **Ask first** before anything that costs money, needs a payment method, is hard to undo, or makes something public.
+- **Cloudflare free plan only.** R2 is NOT enabled. Production resources don't exist yet.
+- Keep summaries short; the owner is often on a phone.
+- Update `docs/progress.md` (and this file if conventions change) at the end of every phase.
+
+## Secrets (never commit, never paste in chat)
+- `backend/.dev.vars` (git-ignored) for local; `wrangler secret put` for deployed; GitHub Actions secrets for CI.
+- The Android app must never contain API keys. Only the Worker calls the AI.
+- Run `./scripts/install-hooks.sh` once; the pre-commit hook + CI block `nvapi-…`, private keys, keystores.
+- Before every commit also check: `git diff --cached | grep nvapi-` must be empty.
+- `secrets/` (git-ignored) may hold local signing files; the owner's backup is in their private Google Drive folder "Rank Zero - Signing Key (PRIVATE)". Never share it.
+
+## AI safety (staging/production)
+- AI is OFF: `AI_ENABLED="false"` in every env and no `NVIDIA_API_KEY` secret on deployed Workers.
+- Any route that can call the AI must use `requireAi` (`backend/src/ai/guard.ts`): AI on + signed-in user + per-user `RL_AI` limit. A test checks the deployed config keeps AI off.
+- Hard progression safety rules live in code; the AI can never override them.
+
+## Original IP
+- All game wording lives in ONE file: `shared/game-config/game-strings.en.json` (Android generates `R.string.term_*`/`system_*` from it).
+- Terms: **Challenger** (never Hunter/Player), **Rift** (never Gate). Banned list: `shared/game-config/banned-terms.json` (enforced by a backend test). Flag anything that feels close to an existing series and propose an original alternative (`docs/glossary.md`).
+
+## Commands
+```bash
+# backend
+cd backend && npm ci && npm run lint && npm run typecheck && npm test
+npm run openapi            # regenerate shared/openapi/openapi.json (CI checks it's current)
+npm run cf-typegen         # after editing wrangler.jsonc
+npm run dev                # local Worker on :8787
+# android (JDK 21, SDK platform 37.1)
+cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+## Gotchas
+- Kotlin pinned to **2.4.21** (Hilt can't read 2.5 metadata); compileSdk **37.1**; Robolectric runs at sdk=35 (ADR-0007).
+- `backend/.npmrc` has `legacy-peer-deps=true` (npm 10 crash on Vitest optional peers).
+- Progression rules exist in TS and Kotlin: change both and update `shared/test-vectors/` together.
+- D1 migrations are append-only; never edit a shipped one.
+- Rate-limit bindings and other non-inheritable bindings must be repeated per env in `wrangler.jsonc`.

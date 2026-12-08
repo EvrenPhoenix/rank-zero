@@ -19,6 +19,7 @@ Android app (Compose, offline-first)          Cloudflare
 - **Config over code**: numbers live in `shared/game-config/progression.json`, served by `GET /v1/config`, overridable in KV without a release.
 - **Offline-first**: the app reads from Room; network refreshes write through. A failed refresh never clears the cache. Client writes (Phase 1) carry client-generated op ids so replays are idempotent (`sync_ops` table).
 - **Secrets never reach the app**: only the Worker talks to the AI provider.
+- **Protected by default**: per-IP rate limit on every route; AI routes need AI enabled + auth + per-user limit (`requireAi`).
 
 ## Backend (`backend/`)
 - `src/app.ts`: Hono app (request id, security headers, ETag on config, standard error shape `{ error: { code, message, requestId } }`).
@@ -30,7 +31,7 @@ Android app (Compose, offline-first)          Cloudflare
 ### Endpoints (Phase 0)
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/health` | liveness + D1 check |
+| GET | `/health` | liveness + D1 check + feature flags (`features.ai`) |
 | GET | `/v1/config` | progression numbers + game wording (ETag) |
 | GET | `/openapi.json` | live contract |
 
