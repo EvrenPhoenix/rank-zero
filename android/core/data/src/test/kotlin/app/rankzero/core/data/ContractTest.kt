@@ -1,0 +1,32 @@
+package app.rankzero.core.data
+
+import app.rankzero.core.data.network.GameConfigDto
+import app.rankzero.core.domain.progression.LevelCurve
+import com.google.common.truth.Truth.assertThat
+import kotlinx.serialization.json.Json
+import org.junit.Test
+import java.io.File
+
+/**
+ * The backend serves shared/game-config/{progression, game-strings} as
+ * GET /v1/config. Build that exact payload from the shared files and make sure
+ * our DTOs decode it — catches contract drift between Worker and app.
+ */
+class ContractTest {
+    private val shared = File(System.getProperty("rankzero.sharedDir") ?: error("rankzero.sharedDir not set"))
+    private val json = Json { ignoreUnknownKeys = true }
+
+    @Test
+    fun `config payload built from shared files decodes`() {
+        val progression = File(shared, "game-config/progression.json").readText()
+        val strings = File(shared, "game-config/game-strings.en.json").readText()
+        val payload = """{"progression":$progression,"strings":$strings}"""
+
+        val dto = json.decodeFromString(GameConfigDto.serializer(), payload)
+
+        assertThat(dto.progression.levelCurve.toDomain()).isEqualTo(LevelCurve.DEFAULT)
+        assertThat(dto.progression.ranks).containsExactly("E", "D", "C", "B", "A", "S").inOrder()
+        assertThat(dto.strings.terms["player"]).isEqualTo("Challenger")
+        assertThat(dto.strings.systemLines).containsKey("intro_line_1")
+    }
+}
