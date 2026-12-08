@@ -1,0 +1,57 @@
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { etag } from "hono/etag";
+import { HTTPException } from "hono/http-exception";
+import { requestId } from "hono/request-id";
+import { secureHeaders } from "hono/secure-headers";
+import { AppError, errorBody } from "./lib/errors";
+import type { AppBindings } from "./lib/types";
+import { configRoutes } from "./routes/config";
+import { healthRoutes } from "./routes/health";
+
+export const API_VERSION = "0.1.0";
+
+export function createApp() {
+  const app = new OpenAPIHono<AppBindings>({
+    // Zod validation failures become our standard error shape.
+    defaultHook: (result, c) => {
+      if (!result.success) {
+        return c.json(
+          errorBody("bad_request", "Request validation failed", c.get("requestId"), result.error.issues),
+          400,
+        );
+      }
+    },
+  });
+
+  app.use("*", requestId());
+  app.use("*", secureHeaders());
+  app.use("/v1/config", etag());
+
+  app.route("/", healthRoutes);
+  app.route("/", configRoutes);
+
+  app.doc31("/openapi.json", {
+    openapi: "3.1.0",
+    info: {
+      title: "Rank Zero API",
+      version: API_VERSION,
+      description: "Backend for Rank Zero, the fitness RPG. Everyone starts at zero.",
+    },
+  });
+
+  app.notFound((c) => c.json(errorBody("not_found", "Route not found", c.get("requestId")), 404));
+
+  app.onError((err, c) => {
+    const id = c.get("requestId");
+    if (err instanceof AppError) return c.json(errorBody(err.code, err.message, id, err.details), err.status);
+    if (err instanceof HTTPException) {
+      return c.json(errorBody(err.status === 404 ? "not_found" : "bad_request", err.message, id), err.status);
+    }
+    console.error(`[${id}] unhandled error`, err);
+    return c.json(errorBody("internal", "Something went wrong", id), 500);
+  });
+
+  return app;
+}
+
+export const app = createApp();
