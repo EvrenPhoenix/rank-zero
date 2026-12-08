@@ -1,0 +1,90 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.rankzero.android.application)
+    alias(libs.plugins.rankzero.android.compose)
+    alias(libs.plugins.rankzero.hilt)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+/** Read a setting from env (CI) first, then gradle property / local.properties. */
+fun setting(env: String, prop: String): String? {
+    System.getenv(env)?.takeIf { it.isNotBlank() }?.let { return it }
+    (findProperty(prop) as String?)?.takeIf { it.isNotBlank() }?.let { return it }
+    val local = rootProject.file("local.properties")
+    if (local.exists()) {
+        val p = Properties().apply { local.inputStream().use { load(it) } }
+        p.getProperty(prop)?.takeIf { it.isNotBlank() }?.let { return it }
+    }
+    return null
+}
+
+// Default = local `wrangler dev` seen from the Android emulator.
+val apiBaseUrl = setting("RZ_API_BASE_URL", "rankzero.apiBaseUrl") ?: "http://10.0.2.2:8787/"
+
+android {
+    namespace = "app.rankzero.android"
+
+    defaultConfig {
+        applicationId = "app.rankzero.android"
+        versionCode = (setting("RZ_VERSION_CODE", "rankzero.versionCode") ?: "1").toInt()
+        versionName = "0.1.0"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+    }
+
+    // Release signing: keystore + passwords come ONLY from env/CI secrets.
+    val keystorePath = setting("RZ_UPLOAD_KEYSTORE", "rankzero.uploadKeystore")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("upload") {
+                storeFile = file(keystorePath)
+                storePassword = setting("RZ_UPLOAD_KEYSTORE_PASSWORD", "rankzero.uploadKeystorePassword")
+                keyAlias = setting("RZ_UPLOAD_KEY_ALIAS", "rankzero.uploadKeyAlias")
+                keyPassword = setting("RZ_UPLOAD_KEY_PASSWORD", "rankzero.uploadKeyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+dependencies {
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:data"))
+    implementation(project(":core:domain"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
