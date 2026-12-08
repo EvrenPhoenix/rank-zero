@@ -1,0 +1,12 @@
+{
+  "$comment": "Ranks need real milestones, not just XP. A personal-best requirement is met by a single set of >= minAmount at stage >= minStage on that track. Ranks never go down. Tunable server-side (KV override later).",
+  "version": 1,
+  "ranks": [
+    { "rank": "E", "minLevel": 1, "bests": [], "minBestStreak": 0 },
+    { "rank": "D", "minLevel": 3, "bests": [{ "track": "push", "minStage": 5, "minAmount": 1 }], "minBestStreak": 0 },
+    { "rank": "C", "minLevel": 10, "bests": [{ "track": "push", "minStage": 5, "minAmount": 10 }, { "track": "cardio", "minStage": 3, "minAmount": 1200 }], "minBestStreak": 0 },
+    { "rank": "B", "minLevel": 20, "bests": [{ "track": "push", "minStage": 5, "minAmount": 25 }, { "track": "legs", "minStage": 3, "minAmount": 20 }, { "track": "cardio", "minStage": 3, "minAmount": 1800 }], "minBestStreak": 14 },
+    { "rank": "A", "minLevel": 35, "bests": [{ "track": "push", "minStage": 6, "minAmount": 15 }, { "track": "legs", "minStage": 5, "minAmount": 10 }, { "track": "core", "minStage": 3, "minAmount": 120 }, { "track": "cardio", "minStage": 3, "minAmount": 2700 }], "minBestStreak": 30 },
+    { "rank": "S", "minLevel": 50, "bests": [{ "track": "push", "minStage": 7, "minAmount": 15 }, { "track": "legs", "minStage": 6, "minAmount": 5 }, { "track": "core", "minStage": 5, "minAmount": 30 }, { "track": "cardio", "minStage": 3, "minAmount": 3600 }], "minBestStreak": 60 }
+  ]
+}
