@@ -8,7 +8,13 @@ describe("GET /health", () => {
     const res = await exports.default.fetch(`${BASE}/health`);
     expect(res.status).toBe(200);
     const body = await res.json<Record<string, unknown>>();
-    expect(body).toMatchObject({ status: "ok", service: "rank-zero-api", env: "dev", db: "ok" });
+    expect(body).toMatchObject({
+      status: "ok",
+      service: "rank-zero-api",
+      env: "dev",
+      db: "ok",
+      features: { ai: false },
+    });
     expect(typeof body.time).toBe("string");
   });
 

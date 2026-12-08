@@ -1,0 +1,69 @@
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import wranglerRaw from "../wrangler.jsonc?raw";
+import { isAiEnabled, requireAi } from "../src/ai/guard";
+import type { AppBindings } from "../src/lib/types";
+
+/** A throwaway app with one AI route, to exercise the guard exactly as real routes will use it. */
+function appWith(opts: { aiEnabled: string; key?: string; userId?: string }) {
+  const app = new OpenAPIHono<AppBindings>();
+  app.use("*", async (c, next) => {
+    c.set("requestId", "test");
+    if (opts.userId) (c as unknown as { set(k: string, v: string): void }).set("userId", opts.userId);
+    await next();
+  });
+  app.get("/ai/quest", requireAi, (c) => c.json({ called: true }));
+  const testEnv = { ...env, AI_ENABLED: opts.aiEnabled, NVIDIA_API_KEY: opts.key ?? "" };
+  return (path: string) => app.request(path, {}, testEnv);
+}
+
+describe("AI guard", () => {
+  it("is off unless switched on AND a key is present", () => {
+    expect(isAiEnabled({ AI_ENABLED: "false", NVIDIA_API_KEY: "k" })).toBe(false);
+    expect(isAiEnabled({ AI_ENABLED: "true", NVIDIA_API_KEY: "" })).toBe(false);
+    expect(isAiEnabled({ AI_ENABLED: "true", NVIDIA_API_KEY: "k" })).toBe(true);
+  });
+
+  it("blocks AI routes when AI is off", async () => {
+    const res = await appWith({ aiEnabled: "false", key: "k", userId: "u1" })("/ai/quest");
+    expect(res.status).toBe(503);
+  });
+
+  it("blocks anonymous callers even when AI is on", async () => {
+    const res = await appWith({ aiEnabled: "true", key: "k" })("/ai/quest");
+    expect(res.status).toBe(401);
+  });
+
+  it("lets a signed-in user through, then rate-limits them (10/min)", async () => {
+    const call = appWith({ aiEnabled: "true", key: "k", userId: `u-${crypto.randomUUID()}` });
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push((await call("/ai/quest")).status);
+    expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+  });
+});
+
+describe("deployed config keeps AI off", () => {
+  // Strip full-line // comments and trailing commas so JSON.parse can read the JSONC.
+  const json = wranglerRaw
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n")
+    .replace(/,(\s*[}\]])/g, "$1");
+  const config = JSON.parse(json) as {
+    vars: Record<string, string>;
+    env: Record<string, { vars: Record<string, string>; ratelimits?: unknown[] }>;
+  };
+
+  it.each(["staging", "production"])("%s has AI_ENABLED=false and rate limits", (name) => {
+    const e = config.env[name]!;
+    expect(e.vars.AI_ENABLED).toBe("false");
+    expect(e.ratelimits?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("no NVIDIA key or other secret is in the config", () => {
+    expect(wranglerRaw).not.toMatch(/nvapi-/);
+    expect(JSON.stringify(config.vars)).not.toMatch(/KEY|TOKEN|SECRET/i);
+  });
+});

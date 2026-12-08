@@ -4,6 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { AppError, errorBody } from "./lib/errors";
+import { rateLimit } from "./middleware/rate-limit";
 import type { AppBindings } from "./lib/types";
 import { configRoutes } from "./routes/config";
 import { healthRoutes } from "./routes/health";
@@ -25,6 +26,8 @@ export function createApp() {
 
   app.use("*", requestId());
   app.use("*", secureHeaders());
+  // Per-IP limit on every public route (abuse + cost protection).
+  app.use("*", rateLimit("RL_PUBLIC"));
   app.use("/v1/config", etag());
 
   app.route("/", healthRoutes);
