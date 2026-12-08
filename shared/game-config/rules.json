@@ -1,0 +1,40 @@
+{
+  "$comment": "Rule-based quest engine + XP numbers. Safety rules here are enforced in code; AI (Phase 1.5) can never override them.",
+  "version": 1,
+  "schedule": {
+    "minTrainingDays": 2,
+    "maxTrainingDays": 6,
+    "maxRestDays": 2,
+    "minRestDays": 1
+  },
+  "progression": {
+    "hitsToAdvance": 2,
+    "weeklyVolumeCapPercent": 110,
+    "hardStreakToDeload": 2,
+    "deloadPercent": 85,
+    "lowCompletionPercent": 50,
+    "stageWeightQuarters": 4
+  },
+  "missedDays": {
+    "missedBelowPercent": 25,
+    "recoveryVolumePercent": 70,
+    "slippingAfterMissed": 2,
+    "resetDoseAfterMissed": 7
+  },
+  "xp": {
+    "exerciseBase": 20,
+    "exercisePerStage": 5,
+    "questBonusNormal": 30,
+    "questBonusOther": 10,
+    "streakBonusPercentPerDay": 5,
+    "streakBonusMaxDays": 10
+  },
+  "stats": {
+    "push": "strength",
+    "legs": "agility",
+    "core": "vitality",
+    "cardio": "endurance",
+    "startBase": 1,
+    "startPerStage": 2
+  }
+}
