@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain UI strings. ALL game wording lives in shared/game-config/game-strings.en.json
+     and is generated into R.string.term_* / R.string.system_* (core:designsystem). -->
+<resources>
+    <string name="intro_skip_hint">Tap to skip</string>
+    <string name="home_preview_label">System preview</string>
+    <string name="home_phase_note">Phase 0 build. The Awakening opens in Phase 1.</string>
+    <string name="home_server_online">Server online (%1$s)</string>
+    <string name="home_server_offline">Offline. Everything you do is saved on this device.</string>
+    <string name="home_server_checking">Contacting server…</string>
+    <string name="home_config_cached">Game config cached (v%1$d)</string>
+    <string name="home_config_bundled">Using built-in game config</string>
+    <string name="home_replay_intro">Replay intro</string>
+    <string name="home_level_value">Lv. %1$d</string>
+    <string name="home_xp_value">%1$d / %2$d XP</string>
+</resources>

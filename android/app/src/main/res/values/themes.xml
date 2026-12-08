@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RankZero" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/rz_void</item>
+    </style>
+
+    <!-- Splash: the void, with the zero mark. -->
+    <style name="Theme.RankZero.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/rz_void</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.RankZero</item>
+    </style>
+</resources>
