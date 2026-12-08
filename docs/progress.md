@@ -4,7 +4,7 @@ Newest first. One entry per phase (plus notable mid-phase events).
 
 ## ⏸ Paused here (2026-12-08): Phase 1 in progress
 
-**Branch:** `phase-1/game-engine` (WIP, not merged; draft PR "WIP: Phase 1 game engine"). `main` is untouched and staging is unchanged.
+**Branch:** `phase-1/game-engine` (WIP, not merged; **draft PR #10**). `main` is untouched and staging is unchanged.
 
 **Finished on this branch (builds, all tests green):**
 - `shared/game-config/ladders.json`: progression ladders. Push starts at **wall push-up** (stage 0) → high incline → low incline → knee → slow-lowering → full → close-hand → feet-up. Legs (sit-to-stand → … → assisted single-leg squat), core (dead bug → … → V-up), cardio (easy walk → … → endurance run), plus mobility. Each stage: start dose, target dose, step, rest, and `avoid` limitations.
