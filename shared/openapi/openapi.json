@@ -1,0 +1,215 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Rank Zero API",
+    "version": "0.1.0",
+    "description": "Backend for Rank Zero, the fitness RPG. Everyone starts at zero."
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "rank-zero-api"
+            ]
+          },
+          "env": {
+            "type": "string",
+            "example": "staging"
+          },
+          "db": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ]
+          },
+          "time": {
+            "type": "string",
+            "example": "2026-12-08T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "env",
+          "db",
+          "time"
+        ]
+      },
+      "GameConfigResponse": {
+        "type": "object",
+        "properties": {
+          "progression": {
+            "$ref": "#/components/schemas/ProgressionConfig"
+          },
+          "strings": {
+            "$ref": "#/components/schemas/GameStrings"
+          }
+        },
+        "required": [
+          "progression",
+          "strings"
+        ]
+      },
+      "ProgressionConfig": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "levelCurve": {
+            "type": "object",
+            "properties": {
+              "base": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "exponent": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "maxLevel": {
+                "type": "integer",
+                "minimum": 2
+              }
+            },
+            "required": [
+              "base",
+              "exponent",
+              "maxLevel"
+            ]
+          },
+          "streak": {
+            "type": "object",
+            "properties": {
+              "minQuestCompletion": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "minQuestCompletion"
+            ]
+          },
+          "ranks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "E",
+                "D",
+                "C",
+                "B",
+                "A",
+                "S"
+              ]
+            }
+          }
+        },
+        "required": [
+          "version",
+          "levelCurve",
+          "streak",
+          "ranks"
+        ]
+      },
+      "GameStrings": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "terms": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "system_lines": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "terms",
+          "system_lines"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Liveness + database check",
+        "responses": {
+          "200": {
+            "description": "Service is up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service is degraded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/config": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Game configuration (progression numbers + game wording)",
+        "description": "Clients cache this and revalidate with If-None-Match. Numbers can be tuned server-side via KV without an app release.",
+        "responses": {
+          "200": {
+            "description": "Current config",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameConfigResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}
