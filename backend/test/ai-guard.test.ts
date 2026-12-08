@@ -37,10 +37,12 @@ describe("AI guard", () => {
 
   it("lets a signed-in user through, then rate-limits them (10/min)", async () => {
     const call = appWith({ aiEnabled: "true", key: "k", userId: `u-${crypto.randomUUID()}` });
+    // Fixed 60 s windows: a rollover mid-test resets the count, so allow up to two windows.
     const statuses: number[] = [];
-    for (let i = 0; i < 12; i++) statuses.push((await call("/ai/quest")).status);
-    expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
-    expect(statuses.at(-1)).toBe(429);
+    for (let i = 0; i < 2 * 10 + 1 && !statuses.includes(429); i++) statuses.push((await call("/ai/quest")).status);
+    const firstBlocked = statuses.indexOf(429);
+    expect(firstBlocked).toBeGreaterThanOrEqual(10);
+    expect(statuses.slice(0, firstBlocked).every((s) => s === 200)).toBe(true);
   });
 });
 
