@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.ui.systemLine
@@ -32,15 +33,33 @@ import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class CheckinViewModel @Inject constructor(private val quests: QuestRepository) : ViewModel() {
-    fun save(date: String, energy: Int, soreness: Int, sleep: Int, pain: Boolean, area: String, then: () -> Unit) = viewModelScope.launch {
-        quests.checkin(date, energy, soreness, sleep, pain, area.takeIf { it.isNotBlank() })
-        quests.sync()
-        then()
+    private val _saving = MutableStateFlow(false)
+    val saving: StateFlow<Boolean> = _saving.asStateFlow()
+
+    /**
+     * Offline-first: the check-in goes into Room + the outbox and the screen closes at once.
+     * SyncWorker sends it in the background. Never wait for the network here: a slow server
+     * made the button look dead.
+     */
+    fun save(date: String, energy: Int, soreness: Int, sleep: Int, pain: Boolean, area: String, then: () -> Unit) {
+        if (_saving.value) return // ignore double taps
+        _saving.value = true
+        viewModelScope.launch {
+            try {
+                quests.checkin(date, energy, soreness, sleep, pain, area.takeIf { it.isNotBlank() })
+                then()
+            } finally {
+                _saving.value = false
+            }
+        }
     }
 }
 
@@ -51,6 +70,7 @@ fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltV
     var sleep by remember { mutableIntStateOf(3) }
     var pain by remember { mutableStateOf(false) }
     var area by remember { mutableStateOf("") }
+    val saving by vm.saving.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemWindow(label = stringResource(R.string.today_checkin)) {
             Text(systemLine("checkin_prompt"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
@@ -67,7 +87,12 @@ fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltV
                 Text(systemLine("quest_pain"), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
             }
         }
-        GlowButton(stringResource(R.string.checkin_save), onClick = { vm.save(date, energy, soreness, sleep, pain, area, onDone) }, modifier = Modifier.fillMaxWidth())
+        GlowButton(
+            stringResource(R.string.checkin_save),
+            onClick = { vm.save(date, energy, soreness, sleep, pain, area, onDone) },
+            modifier = Modifier.fillMaxWidth(),
+            loading = saving,
+        )
     }
 }
 

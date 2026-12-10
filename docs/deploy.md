@@ -29,6 +29,10 @@ CI secrets: `RZ_UPLOAD_KEYSTORE_BASE64`, `RZ_UPLOAD_KEYSTORE_PASSWORD` (alias de
 Backup: owner's private Google Drive folder **"Rank Zero - Signing Key (PRIVATE)"** (keystore as base64 text, credentials, restore steps). Never share it.
 Without them, CI still builds an **unsigned** AAB and warns.
 
+## Worker placement (latency)
+D1 lives in one region; the Worker by default runs next to the player. Each D1 query then crosses the distance, and a request makes many. Staging pins the Worker next to its D1 (`placement.region = "aws:us-east-1"`, D1 region ENAM): before that, a sync from Asia took 7-15 s.
+When production is created, either create its D1 near most players (location hint) or set its `placement.region` to match its D1. Check the D1 region with the Cloudflare API (`running_in_region`).
+
 ## Switching AI on (owner decision, ADR-0013)
 AI is off everywhere. To switch it on for **staging** only:
 1. Pick the model (`docs/ai-eval.md`; re-run `npm run ai:eval` first) and set `AI_MODEL` in `backend/wrangler.jsonc` (staging). For reasoning models (e.g. Nemotron 3.5) also set `AI_REASONING_EFFORT` to `"none"`.
