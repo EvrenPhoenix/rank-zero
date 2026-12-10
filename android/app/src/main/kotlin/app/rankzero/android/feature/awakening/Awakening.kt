@@ -138,7 +138,7 @@ fun AwakeningScreen(vm: AwakeningViewModel = hiltViewModel()) {
             Text(systemLine("safety_stop"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (ui.step != AwkStep.PUSH) GlowButton(stringResource(R.string.action_back), onClick = vm::back, enabled = !ui.busy)
-                GlowButton(stringResource(if (ui.step == AwkStep.CARDIO) R.string.awk_submit else R.string.action_continue), onClick = vm::next, enabled = !ui.busy)
+                GlowButton(stringResource(if (ui.step == AwkStep.CARDIO) R.string.awk_submit else R.string.action_continue), onClick = vm::next, loading = ui.busy)
             }
         }
     }
@@ -185,6 +185,6 @@ private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (Strin
                 StatRow(term("stat_vitality"), r.stats.vitality, r.stats.vitality / 20f)
             }
         }
-        GlowButton(stringResource(R.string.awk_begin_quests), onClick = onBegin, enabled = !busy && shown >= 6, modifier = Modifier.fillMaxWidth())
+        GlowButton(stringResource(R.string.awk_begin_quests), onClick = onBegin, enabled = shown >= 6, loading = busy, modifier = Modifier.fillMaxWidth())
     }
 }

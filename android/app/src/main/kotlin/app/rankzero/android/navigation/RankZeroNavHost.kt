@@ -1,5 +1,8 @@
 package app.rankzero.android.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +87,8 @@ private fun OfflineSetup(onRetry: () -> Unit) {
     }
 }
 
+private const val NAV_FADE_MS = 150
+
 private data class Tab(val route: Any, val label: Int, val icon: RzIcon)
 private val TABS = listOf(
     Tab(TodayRoute, R.string.tab_today, RzIcon.TODAY),
@@ -99,7 +104,13 @@ private fun MainScaffold() {
     val onTab = TABS.any { t -> entry?.destination?.hasRoute(t.route::class) == true }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-            NavHost(nav, startDestination = TodayRoute) {
+            NavHost(
+                nav,
+                startDestination = TodayRoute,
+                // The default 700 ms crossfade made every tab/exercise tap feel slow.
+                enterTransition = { fadeIn(tween(NAV_FADE_MS)) },
+                exitTransition = { fadeOut(tween(NAV_FADE_MS)) },
+            ) {
                 composable<TodayRoute> {
                     TodayScreen(
                         onOpenExercise = { date, pos -> nav.navigate(ExerciseRoute(date, pos)) },

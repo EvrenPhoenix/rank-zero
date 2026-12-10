@@ -104,7 +104,7 @@ fun SignInScreen(vm: SignInViewModel = hiltViewModel()) {
         Spacer(Modifier.height(32.dp))
         SystemWindow(label = stringResource(R.string.signin_title)) {
             Text(stringResource(R.string.signin_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-            GlowButton(stringResource(R.string.signin_google), onClick = { vm.google(context, setup) }, enabled = !ui.busy, modifier = Modifier.fillMaxWidth())
+            GlowButton(stringResource(R.string.signin_google), onClick = { vm.google(context, setup) }, loading = ui.busy, modifier = Modifier.fillMaxWidth())
             ui.error?.let { Text(it, color = RzColors.Warning, style = MaterialTheme.typography.bodyMedium) }
         }
         if (BuildConfig.DEBUG) {
