@@ -32,7 +32,8 @@ None from Phase 1. (This handoff update came in through its own small docs PR fr
 ## 6. Google Sign-In
 - Google Cloud project **`rank-zero-517304`**, consent screen External, **Testing** (only test users; publishing needs Evren's OK).
 - **Web client ID** (public, already configured in `backend/wrangler.jsonc` and `android/app/build.gradle.kts`): `580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com`.
-- **Android OAuth client: still pending (Evren)**. Package `app.rankzero.android.debug`, SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88` (upload key; CI signs debug builds with it). Optional second client: `app.rankzero.android`, same SHA-1. Until it exists, the app shows a set-up message; debug builds still offer the test-token sign-in.
+- **Android OAuth client: created by Evren 2026-12-10**: client ID `580909247682-ce1197ddrqcp8eqk6ct5u57p55uafrgf.apps.googleusercontent.com`, package `app.rankzero.android.debug`, SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88` (upload key; CI signs debug builds with it). No app or Worker config uses this ID: Google matches the Android client by package + SHA-1, and the app/Worker keep using the Web client ID. A release client (`app.rankzero.android`, same SHA-1) doesn't exist yet: needed only for release builds.
+- **Test users** on the consent screen: two of Evren's accounts (see the consent screen; addresses deliberately not in the repo). Never use Evren's main address for testing or anywhere in the repo.
 
 ## 7. Decisions and gotchas (details in `docs/decisions/` and `CLAUDE.md`)
 - Original IP only: **Challenger** (never Hunter/Player), **Rift** (never Gate); banned-terms test; all game wording in `shared/game-config/game-strings.en.json`.
@@ -43,6 +44,5 @@ None from Phase 1. (This handoff update came in through its own small docs PR fr
 - NVIDIA key must be rotated before going public (Evren).
 
 ## 8. Waiting on Evren
-- Create the **Android OAuth client** (section 6).
 - Test the Phase 1 APK on the phone and give the OK for Phase 1.5.
 - Later: rotate the NVIDIA test key before anything goes public.
