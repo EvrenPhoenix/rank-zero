@@ -2,24 +2,8 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
-## ⏸ Paused here (2026-12-10 ~05:00 UTC): finishing Phase 1
-
-Nothing is merged or deployed beyond what's listed. Open PRs (all mine, none merged):
-- **#14** `phase-1/android-app`: the Android app. Backend + secret-scan CI ✅; **Android CI job was still running** at pause.
-- **#15** `fix/precached-quests`: engine `asOf` + `generated_on` (migration 0003), found by the staging E2E. Backend + secret-scan CI ✅; Android job still running.
-- **This branch** `docs/phase-1` (draft PR): the Phase 1 docs below + `docs/demo/phase-1.md` + CLAUDE.md updates.
-
-Already merged + deployed to staging: #11 (engine), #12 (backend API), #13 (real rate-limit test fix). Staging E2E passed (see "Verified on staging" below).
-
-**Exact next steps on resume**
-1. **#14 CI failed on Android lint** (5 errors, run 48475526419). First: `NonObservableLocale` at `android/app/src/main/kotlin/app/rankzero/android/feature/onboarding/Onboarding.kt:179` (`Locale.getDefault()` inside a composable; use `LocalConfiguration.current.locales[0]` or format day names outside composition). Get the full list from the job log (`Lint found 5 errors`), fix all on `phase-1/android-app`, push, re-check. **#15 CI is green** (head `dfb596a`).
-2. Merge #14, then rebase #15 onto main (only `android/core/domain` overlaps: Models.kt/Engine.kt `asOf`), re-run CI, merge #15 (deploys migration 0003 to staging).
-3. Rebase this docs branch onto main, mark the PR ready, merge.
-4. Re-run the staging E2E (`/tmp/.../e2e/run.py` is gone after a restart: see CLAUDE.md "Staging E2E without Google") and check the pre-cached tomorrow quest is no longer "recovery".
-5. Get the debug APK link from the **Deploy staging** run on `main` (signed with the upload key) and send the end-of-phase summary + phone checklist (`docs/demo/phase-1.md`).
-
-**Waiting on the owner**
-- Android OAuth client in Google Cloud `rank-zero-517304`: package `app.rankzero.android.debug`, SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88` (Web client ID already received and configured).
+## ▶ Resumed (2026-12-10): wrapping up Phase 1
+Live state and exact next steps: [`docs/HANDOFF.md`](HANDOFF.md). #14 (Android app) is merged; #15 and this docs PR follow, then a staging E2E re-run and the phone test.
 
 ## Phase 1 · MVP (solo): built, finishing (2026-12-10)
 
