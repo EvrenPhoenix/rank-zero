@@ -1,5 +1,8 @@
 package app.rankzero.android.feature.exercise
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -48,7 +52,9 @@ import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemLabel
+import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.component.TimerRing
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -70,11 +76,17 @@ class ExerciseViewModel @Inject constructor(private val quests: QuestRepository,
     val xp = _xp.asStateFlow()
     lateinit var exercise: StateFlow<QuestExerciseDto?>
 
+    /** The next unfinished exercise of the same quest (null once this was the last one). */
+    lateinit var next: StateFlow<QuestExerciseDto?>
+
     fun bind(date: String, position: Int) {
         if (this::exercise.isInitialized) return
         this.date = date
         this.position = position
-        exercise = quests.observeQuest(date).map { q -> q?.exercises?.firstOrNull { it.position == position } }
+        val quest = quests.observeQuest(date)
+        exercise = quest.map { q -> q?.exercises?.firstOrNull { it.position == position } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        next = quest.map { q -> q?.exercises?.firstOrNull { !it.finalized && it.position != position } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
 
@@ -87,11 +99,15 @@ class ExerciseViewModel @Inject constructor(private val quests: QuestRepository,
 }
 
 @Composable
-fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, vm: ExerciseViewModel = hiltViewModel()) {
+fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (Int) -> Unit, vm: ExerciseViewModel = hiltViewModel()) {
     vm.bind(date, position)
     val ex by vm.exercise.collectAsStateWithLifecycle()
+    val next by vm.next.collectAsStateWithLifecycle()
     val xp by vm.xp.collectAsStateWithLifecycle()
+    val scroll = rememberScrollState()
     val e = ex ?: return
+    // Bring the finish card into view the moment the exercise is rated.
+    LaunchedEffect(e.finalized) { if (e.finalized) scroll.animateScrollTo(scroll.maxValue) }
     var restLeft by remember { mutableIntStateOf(0) }
     var timerFor by remember { mutableStateOf<Int?>(null) } // set index whose hold/walk timer is running
     var adjusting by remember { mutableStateOf<Int?>(null) }
@@ -101,7 +117,7 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, vm: Exercis
     LaunchedEffect(restLeft) { if (restLeft > 0) { delay(1000); restLeft-- } }
 
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -151,10 +167,7 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, vm: Exercis
                 }
             }
         }
-        if (e.finalized) {
-            xp?.let { Text(stringResource(R.string.ex_xp_gained, it), style = MaterialTheme.typography.displaySmall, color = RzColors.Cyan) }
-            GlowButton(stringResource(R.string.action_done), onClick = onClose, modifier = Modifier.fillMaxWidth())
-        }
+        if (e.finalized) FinishCard(xp, next, onNext = { next?.let { onNext(it.position) } }, onClose = onClose)
     }
 
     adjusting?.let { i ->
@@ -166,6 +179,42 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, vm: Exercis
             confirmButton = { TextButton(onClick = { vm.setDone(i, value); adjusting = null }) { Text(stringResource(R.string.action_save)) } },
             dismissButton = { TextButton(onClick = { adjusting = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+/**
+ * The finish moment: XP pops in, then one button to keep the run going (straight into the next
+ * exercise) or, after the last one, the quest-complete line and back to Today.
+ */
+@Composable
+private fun FinishCard(xp: Int?, next: QuestExerciseDto?, onNext: () -> Unit, onClose: () -> Unit) {
+    val pop = remember { Animatable(0.6f) }
+    val haptics = rememberSystemHaptics()
+    LaunchedEffect(Unit) {
+        haptics.confirm()
+        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+    }
+    SystemWindow(label = stringResource(if (next == null) R.string.ex_quest_complete else R.string.ex_complete), modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RzIconView(RzIcon.CHECK, RzColors.Success, size = 32.dp)
+            xp?.let {
+                Text(
+                    stringResource(R.string.ex_xp_gained, it),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = RzColors.Cyan,
+                    modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+                )
+            }
+        }
+        if (next == null) {
+            SystemText(systemLine("quest_complete"), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
+            GlowButton(stringResource(R.string.ex_back_today), onClick = onClose, modifier = Modifier.fillMaxWidth())
+        } else {
+            GlowButton(stringResource(R.string.ex_next, exerciseName(next.exerciseId)), onClick = onNext, modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.ex_back_today), color = RzColors.TextMuted)
+            }
+        }
     }
 }
 
