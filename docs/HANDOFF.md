@@ -18,8 +18,9 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 None from Phase 1. (This handoff update came in through its own small docs PR from `claude/upbeat-ride-jdm6nf`.)
 
 ## 4. Next steps, in order
-1. Wait for Evren: phone test of the APK (`docs/demo/phase-1.md`) and the **OK for Phase 1.5**. Fix anything they report first (small PRs).
-2. After the OK: start Phase 1.5 per `docs/roadmap.md` (AI stays behind `requireAi`; AI off on staging/production until Evren says otherwise).
+1. **Phone test feedback (2026-12-10):** "It's perfect", but buttons need to feel much more responsive. Fix in progress on `claude/upbeat-ride-jdm6nf` (PR "perf(android): make taps feel immediate"): visible cyan press ripple everywhere (screens without a Surface rippled black-on-black), GlowButton press-in + spinner while busy, animated energy edge reads its phase only while drawing (it recomposed every button/panel/exercise card each frame), main nav fade 700 ms → 150 ms. CI green → merge → new Deploy staging APK → Evren re-tests. Open question for Evren: make the phone build an optimised, non-debuggable build (same package `app.rankzero.android.debug`, so sign-in keeps working) since debuggable Compose builds are much slower.
+2. Wait for Evren's **OK for Phase 1.5**. Fix anything else they report first (small PRs).
+3. After the OK: start Phase 1.5 per `docs/roadmap.md` (AI stays behind `requireAi`; AI off on staging/production until Evren says otherwise).
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.

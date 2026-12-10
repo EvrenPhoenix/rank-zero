@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -87,23 +86,25 @@ fun SystemLabel(text: String, modifier: Modifier = Modifier, color: Color = RzCo
 /** Draws a glowing gradient border that flows along the shape. */
 @Composable
 fun Modifier.energyEdge(shape: Shape, animated: Boolean = true, width: Dp = 1.5.dp): Modifier =
-    if (animated) animatedEnergyEdge(shape, width) else staticEnergyEdge(shape, width, 0f)
+    if (animated) animatedEnergyEdge(shape, width) else staticEnergyEdge(shape, width) { 0f }
 
 @Composable
 private fun Modifier.animatedEnergyEdge(shape: Shape, width: Dp): Modifier {
-    val phase by rememberInfiniteTransition(label = "energyEdge").animateFloat(
+    // Keep the State and read it only while drawing: the flowing edge then just
+    // redraws each frame instead of recomposing the button/panel (and its content).
+    val phase = rememberInfiniteTransition(label = "energyEdge").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 4200, easing = LinearEasing), RepeatMode.Restart),
         label = "phase",
     )
-    return staticEnergyEdge(shape, width, phase)
+    return staticEnergyEdge(shape, width) { phase.value }
 }
 
-private fun Modifier.staticEnergyEdge(shape: Shape, width: Dp, phase: Float): Modifier = drawWithContent {
+private fun Modifier.staticEnergyEdge(shape: Shape, width: Dp, phase: () -> Float): Modifier = drawWithContent {
     drawContent()
     val span = size.width + size.height
-    val shift = span * phase
+    val shift = span * phase()
     val brush = Brush.linearGradient(
         colors = listOf(RzColors.Cyan, RzColors.Violet, RzColors.Magenta.copy(alpha = 0.6f), RzColors.Cyan),
         start = Offset(-span + shift, 0f),

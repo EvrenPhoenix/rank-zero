@@ -207,7 +207,8 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
             GlowButton(
                 stringResource(if (ui.step == OnbStep.SAFETY) R.string.onb_safety_ack else R.string.action_continue),
                 onClick = vm::next,
-                enabled = !ui.busy && (ui.step != OnbStep.PROFILE || ui.username.length >= 3),
+                enabled = ui.step != OnbStep.PROFILE || ui.username.length >= 3,
+                loading = ui.busy,
             )
         }
     }
