@@ -14,3 +14,4 @@ One file per decision: context → decision → consequences. Never rewrite an a
 | [0008](0008-pr-workflow-without-protection.md) | PR workflow without branch protection (for now) |
 | [0009](0009-android-signing.md) | Upload key + Play App Signing |
 | [0010](0010-staging-safety.md) | Staging: test data only, AI off, rate limits everywhere |
+| [0011](0011-rule-based-quest-engine.md) | Rule-based quest engine: placement, schedule, progression, weekly cap, missed days, pain |
