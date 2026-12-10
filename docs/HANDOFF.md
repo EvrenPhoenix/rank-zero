@@ -24,7 +24,12 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 
 ## 4. Next steps, in order
 1. Done: #24 merged; Deploy staging green for #23 and #24 (2026-12-10).
-2. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
+2. Check-in bug from the phone test (2026-12-10), fixed in the PR after #25:
+   - Cause: Save waited for a network sync, and staging syncs took 7-15 s because the Worker ran in Singapore while D1 is in ENAM.
+   - Also, `requestSync` used `REPLACE` and cancelled syncs that were in flight.
+   - Fix: Save writes locally and closes at once, and blocks double taps; sync uses `APPEND_OR_REPLACE`; staging `placement.region = "aws:us-east-1"`.
+   - After deploy, check `/v1/sync` wall times in Workers logs.
+3. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.

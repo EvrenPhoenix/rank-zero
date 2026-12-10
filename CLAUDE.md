@@ -63,4 +63,5 @@ cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug :app:
 - **Verify scripted edits.** A Python `str.replace` that matches nothing fails silently (that's how PR #8 "fixed" nothing). Rewrite whole files or `assert old in s`, and grep for the new code before claiming a fix.
 - Robolectric's `nativeruntime-dist-compat` jar is often rate-limited (429) from Claude cloud sessions, so app UI tests and lint run in CI only.
 - Cloudflare blocks Python's default urllib user agent on workers.dev; send a User-Agent in scripts.
+- D1 sits in one region (staging: ENAM); staging pins the Worker there with `placement.region`. Many sequential D1 queries from a far colo = seconds of latency. Never make a screen wait for the network: write to Room + outbox and let `SyncWorker` send it.
 - Staging E2E without Google: request a magic link, read the token from Workers logs (Cloudflare API `workers/observability/telemetry/query`, filter service `rank-zero-api-staging`; logs lag ~2 min), then delete the test account.
