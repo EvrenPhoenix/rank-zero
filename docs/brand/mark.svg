@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+    <linearGradient id="edge" x1="37" y1="80" x2="71" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8B5CFF"/><stop offset="1" stop-color="#3DF2FF"/></linearGradient>
+    <linearGradient id="slash" x1="42" y1="76" x2="76" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3DF2FF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+  </defs>
+  <!-- angular zero, cut corners like the app's panels; gap at top-right where the slash breaks out -->
+  <path d="M60,30 L46,30 L37,39 L37,80 L62,80 L71,71 L71,46" fill="none" stroke="url(#edge)" stroke-width="7" stroke-linejoin="miter"/>
+  <!-- rising slash: soft glow then crisp stroke -->
+  <path d="M43,74 L75,26" stroke="#3DF2FF" stroke-opacity="0.22" stroke-width="13"/>
+  <path d="M43,74 L75,26" stroke="url(#slash)" stroke-width="6"/>
+</svg>

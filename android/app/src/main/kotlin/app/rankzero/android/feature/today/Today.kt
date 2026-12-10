@@ -43,6 +43,8 @@ import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.SystemLabel
+import app.rankzero.core.designsystem.component.SystemStatus
+import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -92,14 +94,17 @@ fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Un
             SystemLabel(term("daily_quest"), Modifier.weight(1f))
             ui.me?.status?.let { Text(stringResource(R.string.status_streak, it.streak), style = MaterialTheme.typography.labelMedium, color = RzColors.Warning) }
         }
-        if (ui.offline) Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
-        if (ui.pending > 0) Text(stringResource(R.string.pending_sync, ui.pending), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+        when {
+            ui.offline -> SystemStatus(systemLine("hud_offline"), RzColors.Warning, pulsing = false)
+            ui.pending > 0 -> SystemStatus(systemLine("hud_syncing") + " · ${ui.pending}", RzColors.Cyan, pulsing = true)
+            else -> SystemStatus(systemLine("hud_online"), RzColors.Success, pulsing = false)
+        }
         if (q == null) {
             Text(stringResource(R.string.syncing), color = RzColors.TextMuted)
             return@Column
         }
-        SystemWindow(label = term("system")) {
-            Text(systemLine(q.messageKey), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
+        SystemWindow(label = term("system"), code = q.date) {
+            SystemText(systemLine(q.messageKey), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
             if (q.source == "ai") TunedMark()
             if (q.exercises.isNotEmpty()) {
                 EnergyBar(q.completion / 100f)

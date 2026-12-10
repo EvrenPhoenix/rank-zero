@@ -66,7 +66,11 @@
     "ai_reason_poor_sleep": "Short on sleep. Today's quest is a little lighter.",
     "ai_reason_sore": "Your body is still sore. Today's quest is eased.",
     "ai_reason_hard_sessions": "Recent sessions felt hard. Today the System eases the load.",
-    "adapted_note": "Eased for today. Eased sets don't change your stage."
+    "adapted_note": "Eased for today. Eased sets don't change your stage.",
+    "hud_online": "System online",
+    "hud_syncing": "Syncing",
+    "hud_offline": "Offline · saved on device",
+    "hud_boot": "Linking to the System"
   },
   "exercises": {
     "wall_pushup_name": "Wall push-up",
