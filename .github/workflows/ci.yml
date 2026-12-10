@@ -52,6 +52,8 @@ jobs:
       - run: npm test
       - name: OpenAPI spec in shared/ is up to date
         run: npm run openapi:check
+      - name: Game engine vectors in shared/ are up to date
+        run: npm run vectors:check
       - name: Worker bundles
         run: npm run build
 
