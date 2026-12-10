@@ -14,17 +14,17 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - #12 backend: Google Sign-In, sessions, dev/staging magic links, profile/settings/Awakening/status/quests/sync/titles/export/delete, migration 0002, cleanup cron.
 - #13 real fix of the window-sensitive rate-limit test (PR #8 had not actually changed it).
 - Staging E2E passed with this code (sign-in → Awakening with a partial push-up → wall push-ups 2×5 → complete quest → 120 XP, level 2, streak 1, First Step → idempotent replay → export → no AI route → delete).
-- #14 Android app (solo MVP): merged (rebase) 2026-12-10, main head `b9f14f3`. Deploy staging for it: see section 3.
+- #14 Android app (solo MVP): merged (rebase) 2026-12-10, deployed to staging ✅.
+- #15 pre-generated quest fix (`asOf` + `generated_on`, migration 0003): merged 2026-12-10, main head `f7e9a2a`; its **Deploy staging** run was started then (check it's green).
 
 ## 3. Open PRs (all opened by Claude)
 | PR | Branch | State | What's left |
 |---|---|---|---|
-| **#15** pre-generated quest fix (`asOf` + `generated_on`, migration 0003) | `fix/precached-quests` | rebased onto main (`8939bb9`), CI running | CI green → merge (rebase) → wait for **Deploy staging** (migrates D1 0003). |
 | **#16** Phase 1 docs (draft) | `docs/phase-1` | rebased onto main (no conflicts), carries HANDOFF updates | After #15: mark ready, merge. Contains `docs/demo/phase-1.md` (phone checklist). |
 
 ## 4. Next steps, in order
 1. ✅ #14 merged.
-2. ✅ #15 rebased. CI green → merge → wait for **Deploy staging** (migrates D1, deploys, smoke-tests).
+2. ✅ #15 merged. Wait for **Deploy staging** on `f7e9a2a` (migrates D1 0003, deploys, smoke-tests).
 3. ✅ #16 rebased. Finalize docs (Phase 1 "done", remove pause block, link this handoff), merge.
 4. Re-run the staging E2E (see "Staging E2E" below) and confirm tomorrow's pre-cached quest is **not** "recovery" right after the Awakening.
 5. Get the debug APK link from the latest **Deploy staging** run on `main` (artifact `rank-zero-debug-apk`; this one is signed with the upload key, so Google Sign-In works once the Android client exists). Not the PR CI artifact.
