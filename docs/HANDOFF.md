@@ -25,6 +25,10 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 ## 4. Next steps, in order
 1. Done: #24 merged; Deploy staging green for #23 and #24 (2026-12-10).
 2. Done: check-in bug fixed in #26 (Save closes at once, sync no longer cancels itself, staging Worker placed next to D1). Verified on staging: phone `/v1/me` 3 s → 0.2 s, `/v1/quests` 3.4 s → 0.2 s.
+   - Staging E2E re-run on 2026-12-10, main `5d17a4a`: 20/20 checks.
+     - Same flow as before, plus: API returns `source: rules` and `adapted: false`.
+     - A no-pain check-in syncs in 0.83 s and keeps the rule quest (AI off).
+     - Completing the quest (11 ops) syncs in 2.6 s.
 3. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
 
 ## 5. Setup facts
