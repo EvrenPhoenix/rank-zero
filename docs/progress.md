@@ -2,7 +2,26 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
-## Phase 1 · MVP (solo): built, waiting for the owner's phone test (2026-12-10)
+## Phase 1.5 · AI-tuned quests: built, AI off, waiting for the owner's decisions (2026-12-10)
+
+Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deployed to staging with **AI off**.
+
+**Done**
+- **Safe decision menu** (#21): the model only picks `keep` / `ease` (70, 80 or 90%) / `light` for a normal quest, plus a whitelisted `ai_reason_*` line. It never writes text the player sees and can never add volume. Strict parsing and checks after applying the decision. Eased (`adapted`) exercises never move progression (TS + Kotlin + 6 new golden vectors).
+- **Pipeline** (#22): hourly cron (players at local midnight) → Cloudflare Queue → `tuneQuest`, plus a re-tune after a no-pain check-in. Caps: 2 attempts per player per day and `AI_DAILY_CAP` per day overall; 20 s timeout with 1 retry. The rule quest stays whenever anything fails. Guarded replacement: never touches a quest the player has started. `ai_generations` log (purged with the 30-day cleanup). Migration 0004. Optional AI Gateway.
+- **Android** (#23): reads `source` / `adapted`; "System-tuned" marker on Today and exercise cards; "eased sets don't change your stage" note.
+- **Model eval** (#24): `npm run ai:eval`, 12 synthetic scenarios including 2 prompt-injection cases; results in [`docs/ai-eval.md`](ai-eval.md). Recommendation: `poolside/laguna-xs-2.1` with `AI_REASONING_EFFORT="none"`.
+
+**Owner decisions before AI runs anywhere** (checklist: `docs/deploy.md` "Switching AI on")
+- Model choice (re-run the eval first).
+- A fresh NVIDIA key as a Worker secret, and rotate the eval key.
+- CI Cloudflare token: add *Queues Edit* and create the staging queue.
+- `AI_ENABLED="true"` on staging only, with a low cap.
+- Privacy text: what is sent to the provider (`docs/security.md`).
+
+**Phone:** nothing changes until AI is on. Rule quests look the same as in Phase 1.
+
+## Phase 1 · MVP (solo): done, phone-tested (2026-12-10)
 
 All Phase 1 PRs (#11-#16) are merged and deployed to staging. Live state: [`docs/HANDOFF.md`](HANDOFF.md).
 
@@ -22,9 +41,6 @@ All Phase 1 PRs (#11-#16) are merged and deployed to staging. Live state: [`docs
 - Test the APK on the phone (`docs/demo/phase-1.md`) and give the OK for Phase 1.5.
 
 **Not in Phase 1 (by design):** AI (Phase 1.5), push notifications (Phase 2), avatar uploads (R2, Phase 3).
-
-## Next: Phase 1.5 · AI
-NVIDIA model selection, AI Gateway, cron + queue generation, strict validation + rule-engine fallback, check-ins into the prompt, slipping detection. AI stays behind `requireAi`.
 
 ## Phase 0 · Foundation ✅ (done 2026-12-08)
 
