@@ -18,7 +18,9 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 
 ## AI cost/abuse protection
 - AI is **off** on every deployed environment: `AI_ENABLED="false"` and no `NVIDIA_API_KEY` Worker secret. `/health` reports `features.ai`.
-- When AI ships (Phase 1.5), every AI route must sit behind `requireAi` (`backend/src/ai/guard.ts`): AI enabled **and** a signed-in user **and** a per-user limit (`RL_AI`, 10/min). Tests cover all three gates and check the deployed config keeps AI off.
+- Any route that can call the AI must sit behind `requireAi` (`backend/src/ai/guard.ts`): AI enabled **and** a signed-in user **and** a per-user limit (`RL_AI`, 10/min). Tests cover all three gates and check the deployed config keeps AI off. Phase 1.5 adds **no** AI route: tuning runs in the background (ADR-0013).
+- AI quest tuning (ADR-0013): only via the hourly cron and check-ins, through a queue; nothing is queued or called unless AI is enabled **and** a queue is bound. Caps: 2 attempts per player per day, `AI_DAILY_CAP` per day overall, 20 s timeout, 1 retry. Every attempt is logged in `ai_generations` (status, model, latency, tokens; never the prompt or answer), kept 30 days.
+- The model can only pick from a closed menu (keep / ease 70-90% / light day) and a whitelisted reason line; validation rejects anything else and the rule quest stays. It can never add volume or progression, and no model text reaches the player.
 - All routes have a per-IP limit (`RL_PUBLIC`, 120/min, returns 429 + `Retry-After`).
 
 ## Accounts and sessions
@@ -29,6 +31,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 
 ## Data protection
 - Injuries, pain and check-ins are health data: explicit consent (`player_settings.health_consent_at`), minimal retention, never in logs.
+- When AI is switched on, the model provider (NVIDIA, optionally via Cloudflare AI Gateway) receives, per tuning: goals, limitations and the player's short note, training days, today's rule quest, the last 7 days (kind, completion, ratings) and the last 3 check-ins (energy, soreness, sleep, pain area). Never user ID, name, email or birth year. The privacy text must say this before AI runs for real users (owner decision).
 - Android backup/device-transfer of app data is disabled (`data_extraction_rules.xml`).
 - Age gate 13+. Limitations/pain need explicit consent (`health_consent_at`).
 - `GET /v1/me/export` returns everything stored about the player; `DELETE /v1/me` signs out everywhere at once and a daily cron purges the data after 30 days.

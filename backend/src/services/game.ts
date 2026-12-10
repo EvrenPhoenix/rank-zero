@@ -50,10 +50,16 @@ export interface StoredExercise extends QuestExercise {
   done: (number | null)[];
   rating: Rating | null;
   finalized: boolean;
+  /** Eased by the AI: never changes progression (ADR-0013). */
+  adapted: boolean;
 }
+
+export type QuestSource = "rules" | "rules_local" | "ai";
 
 export interface StoredQuest extends Omit<Quest, "exercises"> {
   id: string;
+  /** Who wrote it: the rule engine, or the rule engine tuned by the AI (ADR-0013). */
+  source: QuestSource;
   completion: number;
   completedAt: number | null;
   exercises: StoredExercise[];
@@ -106,6 +112,7 @@ export async function loadQuest(db: D1Database, userId: string, date: string): P
     date: String(q.local_date),
     kind: q.kind as Quest["kind"],
     dayType: q.day_type as Quest["dayType"],
+    source: q.source as QuestSource,
     messageKey: String(q.message_key),
     completion: Number(q.completion),
     completedAt: (q.completed_at as number | null) ?? null,
@@ -121,28 +128,63 @@ export async function loadQuest(db: D1Database, userId: string, date: string): P
       done: JSON.parse(String(e.done_json)) as (number | null)[],
       rating: (e.rating as Rating | null) ?? null,
       finalized: e.finalized_at !== null,
+      adapted: e.adapted === 1,
     })),
   };
 }
 
-const touched = (q: StoredQuest) => q.exercises.some((e) => e.finalized || e.done.some((d) => d !== null));
+export const touched = (q: StoredQuest) => q.exercises.some((e) => e.finalized || e.done.some((d) => d !== null));
 
-async function insertQuest(db: D1Database, userId: string, quest: Quest, stateVersion: number, generatedOn: string) {
+/**
+ * Stores a quest, replacing the one for that day. With `replace`, the old quest
+ * is only removed if it is still that exact, untouched quest at that state
+ * version; otherwise the insert hits UNIQUE(user_id, local_date), the batch
+ * rolls back and this throws (the caller keeps what's there).
+ */
+async function insertQuest(
+  db: D1Database,
+  userId: string,
+  quest: Quest,
+  stateVersion: number,
+  generatedOn: string,
+  source: "rules" | "ai" = "rules",
+  replace?: { id: string },
+) {
   const id = uuid();
   const now = Date.now();
+  const remove = replace
+    ? db
+        .prepare(
+          `DELETE FROM daily_quests WHERE id = ? AND state_version = ? AND completed_at IS NULL
+             AND NOT EXISTS (SELECT 1 FROM quest_exercises WHERE quest_id = ? AND (finalized_at IS NOT NULL OR done_json GLOB '*[0-9]*'))`,
+        )
+        .bind(replace.id, stateVersion, replace.id)
+    : db.prepare("DELETE FROM daily_quests WHERE user_id = ? AND local_date = ?").bind(userId, quest.date);
   await db.batch([
-    db.prepare("DELETE FROM daily_quests WHERE user_id = ? AND local_date = ?").bind(userId, quest.date),
+    remove,
     db
       .prepare(
         `INSERT INTO daily_quests (id, user_id, local_date, kind, day_type, source, message_key, state_version, generated_on, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'rules', ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, userId, quest.date, quest.kind, quest.dayType, quest.messageKey, stateVersion, generatedOn, now, now),
+      .bind(
+        id,
+        userId,
+        quest.date,
+        quest.kind,
+        quest.dayType,
+        source,
+        quest.messageKey,
+        stateVersion,
+        generatedOn,
+        now,
+        now,
+      ),
     ...quest.exercises.map((e, i) =>
       db
         .prepare(
-          `INSERT INTO quest_exercises (quest_id, position, track, exercise_id, stage, unit, per_side, amounts_json, done_json, rest_s)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO quest_exercises (quest_id, position, track, exercise_id, stage, unit, per_side, amounts_json, done_json, rest_s, adapted)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           id,
@@ -155,9 +197,32 @@ async function insertQuest(db: D1Database, userId: string, quest: Quest, stateVe
           JSON.stringify(e.amounts),
           JSON.stringify(e.amounts.map(() => null)),
           e.restS,
+          e.adapted ? 1 : 0,
         ),
     ),
   ]);
+}
+
+/**
+ * Swaps an untouched rule quest for its AI-tuned version (ADR-0013). Returns
+ * false, changing nothing, if the quest was started, completed or regenerated
+ * (or the player's state moved on) since it was read.
+ */
+export async function replaceWithTuned(
+  db: D1Database,
+  userId: string,
+  ruleQuestId: string,
+  tuned: Quest,
+  stateVersion: number,
+  today: string,
+): Promise<boolean> {
+  try {
+    await insertQuest(db, userId, tuned, stateVersion, today, "ai", { id: ruleQuestId });
+    return true;
+  } catch (e) {
+    if (String((e as Error).message).includes("UNIQUE")) return false;
+    throw e;
+  }
 }
 
 /**
@@ -324,7 +389,7 @@ async function finalizeExercise(
     const st = tracks.find((t) => t.track === ex.track)!;
     const r = applySession(
       st,
-      { kind: quest.kind, exerciseStage: ex.stage, prescribed: ex.amounts, done, rating },
+      { kind: quest.kind, exerciseStage: ex.stage, prescribed: ex.amounts, done, rating, adapted: ex.adapted },
       settings.limitations,
     );
     if (r.state !== st) {
