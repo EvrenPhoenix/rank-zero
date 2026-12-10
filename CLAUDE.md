@@ -1,5 +1,7 @@
 # CLAUDE.md: working on Rank Zero
 
+> **New session? Read [`docs/HANDOFF.md`](docs/HANDOFF.md) first**: current state, open PRs and exact next steps.
+
 Rank Zero is a fitness RPG for Android ("Everyone starts at zero."). Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker), `shared/` (contracts, game config, test vectors), `docs/`.
 Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `docs/decisions/`.
 
