@@ -230,7 +230,15 @@ describe("openAiCompatibleChat", () => {
     const [url, init] = fetcher.mock.calls[0]!;
     expect(url).toBe("https://ai.example/v1/chat/completions");
     expect((init!.headers as Record<string, string>).Authorization).toBe("Bearer k");
-    expect(JSON.parse(String(init!.body))).toMatchObject({ model: "m", stream: false });
+    const body = JSON.parse(String(init!.body));
+    expect(body).toMatchObject({ model: "m", stream: false });
+    expect(body).not.toHaveProperty("reasoning_effort");
+  });
+
+  it("sends reasoning_effort only when configured", async () => {
+    const fetcher = vi.fn(async (_u: RequestInfo | URL, _i?: RequestInit) => ok());
+    await openAiCompatibleChat({ ...cfg, AI_REASONING_EFFORT: "none" }, fetcher as typeof fetch)([]);
+    expect(JSON.parse(String(fetcher.mock.calls[0]![1]!.body))).toMatchObject({ reasoning_effort: "none" });
   });
 
   it("goes through AI Gateway when configured", async () => {
