@@ -12,19 +12,19 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Phase 0 foundation (PRs #1, #8, #9).
 - Phase 1: #11 quest engine, #12 backend API, #13 rate-limit test fix, #14 Android app, #15 pre-generated quest fix (migration 0003), #16 Phase 1 docs + phone checklist (`docs/demo/phase-1.md`). All merged 2026-12-10; Deploy staging green.
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
-- **Debug APK for the phone** (signed with the upload key): Deploy staging run 48512583770, artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48512583770/artifacts/16388150277 (expires 2027-01-09; a newer Deploy staging run on main also works).
+- **Debug APK for the phone** (signed with the upload key): Deploy staging run 48554819753 (includes the #19 tap fixes), artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48554819753/artifacts/16410632415 (expires 2027-01-09; a newer Deploy staging run on main also works).
 
 ## 3. Phase 1.5 PRs
 | PR | What | State |
 |---|---|---|
 | #21 | ADR-0013 + safe decision menu (`backend/src/ai/decision.ts`, `prompt.ts`), `adapted` exercises never change progression (TS + Kotlin + vectors), `ai_reason_*` strings | merged |
-| next | Pipeline: provider client (`ai/client.ts`, OpenAI-compatible, optional AI Gateway), `ai/tune.ts`, hourly cron + queue consumer (`jobs/ai.ts`), check-in re-tune, migration 0004 (`ai_generations`, `quest_exercises.adapted`), API `source` + `adapted`, docs (deploy "Switching AI on", security) | open (branch `claude/upbeat-ride-jdm6nf`) |
+| next | Pipeline: provider client (`ai/client.ts`, OpenAI-compatible, optional AI Gateway), `ai/tune.ts`, hourly cron + queue consumer (`jobs/ai.ts`), check-in re-tune, migration 0004 (`ai_generations`, `quest_exercises.adapted`), API `source` + `adapted`, docs (deploy "Switching AI on", security) | #22 merged (`ec2b52b`) |
+| next | Android: `QuestDto.source` + `QuestExerciseDto.adapted` (defaults keep old servers working), offline quests marked `rules_local`, "System-tuned" marker on Today + exercise cards, `adapted_note` on the exercise screen, tests | open (branch `claude/upbeat-ride-jdm6nf`) |
 
 ## 4. Next steps, in order
-1. Merge the pipeline PR once CI is green (deploys migration 0004 to staging; AI stays off, staging has no queue binding on purpose).
-2. Android PR: parse `source`/`adapted`, show the `ai_reason_*` line and a small "System-tuned" marker on Today/exercise; tests. (Kotlin DTOs ignore unknown keys today, so nothing breaks before this.)
-3. Model eval PR: `npm run ai:eval` (fixed scenarios → valid-answer rate, chosen actions, latency) against NVIDIA candidates. Needs an NVIDIA key: ask Evren to add it with the session's credential form (host `integrate.api.nvidia.com`), never in chat.
-4. End of phase: docs (progress, roadmap, architecture), summary to Evren with the owner decisions from ADR-0013 (model, fresh key as Worker secret, CI token + Queues Edit, `AI_ENABLED` on staging, privacy text). AI is only switched on after Evren says so.
+1. Merge the Android PR once CI is green (Android builds/tests only run in CI: no SDK in Claude cloud sessions). Check the Deploy staging run for #22 (migration 0004) is green.
+2. Model eval PR: `npm run ai:eval` (fixed scenarios → valid-answer rate, chosen actions, latency) against NVIDIA candidates. Needs an NVIDIA key: ask Evren to add it with the session's credential form (host `integrate.api.nvidia.com`), never in chat.
+3. End of phase: docs (progress, roadmap, architecture), summary to Evren with the owner decisions from ADR-0013 (model, fresh key as Worker secret, CI token + Queues Edit, `AI_ENABLED` on staging, privacy text). AI is only switched on after Evren says so.
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.

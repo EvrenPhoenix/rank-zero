@@ -37,6 +37,7 @@ import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseCues
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.systemLine
+import app.rankzero.android.ui.term
 import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
@@ -108,6 +109,12 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, vm: Exercis
             Text(exerciseName(e.exerciseId), style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
         }
         ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.fillMaxWidth().height(200.dp))
+        if (e.adapted) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(term("system_tuned"), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
+                Text(systemLine("adapted_note"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+            }
+        }
         SystemWindow(label = stringResource(R.string.ex_how_to), animatedEdge = false) {
             exerciseCues(e.exerciseId).forEachIndexed { i, cue -> Text("${i + 1}. $cue", style = MaterialTheme.typography.bodyMedium, color = RzColors.TextPrimary) }
             Text(systemLine("safety_stop"), style = MaterialTheme.typography.labelSmall, color = RzColors.Warning)
