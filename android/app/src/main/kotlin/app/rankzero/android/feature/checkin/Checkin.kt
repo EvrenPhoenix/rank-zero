@@ -30,6 +30,7 @@ import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.RzChip
 import app.rankzero.core.designsystem.component.RzTextField
+import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,7 +74,7 @@ fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltV
     val saving by vm.saving.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemWindow(label = stringResource(R.string.today_checkin)) {
-            Text(systemLine("checkin_prompt"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
+            SystemText(systemLine("checkin_prompt"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
             Scale(stringResource(R.string.checkin_energy), energy) { energy = it }
             Scale(stringResource(R.string.checkin_soreness), soreness) { soreness = it }
             Scale(stringResource(R.string.checkin_sleep), sleep) { sleep = it }

@@ -50,6 +50,7 @@ fun GlowButton(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(durationMillis = 90), label = "press")
     val clickable = enabled && !loading
+    val haptics = rememberSystemHaptics()
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 52.dp, minWidth = 160.dp)
@@ -64,7 +65,10 @@ fun GlowButton(
                 ButtonShape,
             )
             .clip(ButtonShape)
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = clickable, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = clickable, role = Role.Button) {
+                haptics.tap()
+                onClick()
+            }
             .padding(horizontal = 24.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {

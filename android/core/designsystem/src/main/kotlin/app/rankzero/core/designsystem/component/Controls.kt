@@ -41,13 +41,17 @@ private val ChipShape = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
 /** Selectable chip (multi- or single-select). 48dp min height for touch. */
 @Composable
 fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val haptics = rememberSystemHaptics()
     Box(
         modifier
             .defaultMinSize(minHeight = 44.dp)
             .border(BorderStroke(1.dp, if (selected) RzColors.Cyan else RzColors.Line), ChipShape)
             .background(if (selected) RzColors.Cyan.copy(alpha = 0.14f) else Color.Transparent, ChipShape)
             .clip(ChipShape)
-            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Checkbox) {
+                haptics.tick()
+                onClick()
+            }
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
@@ -73,13 +77,17 @@ fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, 
 
 @Composable
 private fun StepButton(label: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val haptics = rememberSystemHaptics()
     Box(
         Modifier
             .size(56.dp)
             .energyEdge(ChipShape, animated = false)
             .background(RzColors.PanelHigh, ChipShape)
             .clip(ChipShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button) {
+                haptics.tick()
+                onClick()
+            }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

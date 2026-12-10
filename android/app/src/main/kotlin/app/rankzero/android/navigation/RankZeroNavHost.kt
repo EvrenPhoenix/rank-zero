@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -47,7 +56,11 @@ import app.rankzero.android.feature.settings.SettingsScreen
 import app.rankzero.android.feature.status.StatusScreen
 import app.rankzero.android.feature.titles.TitlesScreen
 import app.rankzero.android.feature.today.TodayScreen
+import app.rankzero.android.ui.systemLine
 import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.SystemStatus
+import app.rankzero.core.designsystem.component.rememberSystemHaptics
+import app.rankzero.core.designsystem.component.systemBackdrop
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.theme.RzColors
@@ -66,9 +79,9 @@ fun RankZeroRoot(vm: RootViewModel = hiltViewModel()) {
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     var introSeen by rememberSaveable { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(RzColors.Void)) {
+    Box(Modifier.fillMaxSize().systemBackdrop()) {
         when (destination) {
-            Destination.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = RzColors.Cyan) }
+            Destination.LOADING -> BootScreen()
             Destination.SIGNED_OUT -> if (!introSeen) IntroScreen(onBegin = { introSeen = true }) else SignInScreen()
             Destination.OFFLINE_SETUP -> OfflineSetup(onRetry = vm::reload)
             Destination.ONBOARDING -> OnboardingScreen()
@@ -76,6 +89,24 @@ fun RankZeroRoot(vm: RootViewModel = hiltViewModel()) {
             Destination.MAIN -> MainScaffold()
         }
         celebration?.let { CelebrationOverlay(it, onDismiss = { vm.dismissCelebration(it.id) }) }
+    }
+}
+
+/** Shown while the session and profile load: the mark, a status readout and a scanning bar. */
+@Composable
+private fun BootScreen() {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(120.dp))
+        SystemStatus(systemLine("hud_boot"), RzColors.Cyan, pulsing = true, modifier = Modifier.padding(top = 8.dp))
+        LinearProgressIndicator(
+            Modifier.padding(top = 16.dp).width(160.dp).height(2.dp),
+            color = RzColors.Cyan,
+            trackColor = RzColors.Line,
+        )
     }
 }
 
@@ -128,8 +159,22 @@ private fun MainScaffold() {
             }
         }
         if (onTab) {
+            val haptics = rememberSystemHaptics()
             Row(
-                Modifier.fillMaxWidth().background(RzColors.Abyss).navigationBarsPadding().padding(vertical = 8.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .drawBehind {
+                        drawRect(RzColors.Abyss.copy(alpha = 0.96f))
+                        // HUD dock edge: a thin energy line along the top.
+                        drawLine(
+                            Brush.horizontalGradient(listOf(Color.Transparent, RzColors.Cyan.copy(alpha = 0.7f), RzColors.Violet.copy(alpha = 0.7f), Color.Transparent)),
+                            Offset(0f, 0f),
+                            Offset(size.width, 0f),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                    .navigationBarsPadding()
+                    .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 TABS.forEach { tab ->
@@ -138,6 +183,7 @@ private fun MainScaffold() {
                     Column(
                         Modifier
                             .clickable(role = Role.Tab) {
+                                if (!selected) haptics.tick()
                                 nav.navigate(tab.route) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true
@@ -147,6 +193,14 @@ private fun MainScaffold() {
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        // Selected tab: a short lit bar above the icon.
+                        Box(
+                            Modifier
+                                .padding(bottom = 4.dp)
+                                .width(18.dp)
+                                .height(2.dp)
+                                .background(if (selected) RzColors.Cyan else Color.Transparent),
+                        )
                         RzIconView(tab.icon, tint)
                         Text(stringResource(tab.label), style = MaterialTheme.typography.labelSmall, color = tint)
                     }
