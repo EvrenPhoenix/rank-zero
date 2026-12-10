@@ -20,6 +20,8 @@ export const GameStringsSchema = z
     version: z.number().int().positive(),
     terms: z.record(z.string(), z.string()),
     system_lines: z.record(z.string(), z.string()),
+    exercises: z.record(z.string(), z.string()),
+    titles: z.record(z.string(), z.string()),
   })
   .openapi("GameStrings");
 

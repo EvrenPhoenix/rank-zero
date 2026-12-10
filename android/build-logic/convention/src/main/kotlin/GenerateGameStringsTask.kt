@@ -12,8 +12,10 @@ import org.gradle.api.tasks.TaskAction
 /**
  * Turns shared/game-config/game-strings.en.json (the ONE file holding all game
  * wording) into Android string resources:
- *   terms.player        -> R.string.term_player
+ *   terms.player              -> R.string.term_player
  *   system_lines.intro_line_1 -> R.string.system_intro_line_1
+ *   exercises.wall_pushup_name -> R.string.ex_wall_pushup_name
+ *   titles.first_step_name    -> R.string.title_first_step_name
  */
 @CacheableTask
 abstract class GenerateGameStringsTask : DefaultTask() {
@@ -28,7 +30,7 @@ abstract class GenerateGameStringsTask : DefaultTask() {
     fun generate() {
         @Suppress("UNCHECKED_CAST")
         val root = JsonSlurper().parse(source.get().asFile) as Map<String, Any?>
-        val sections = listOf("terms" to "term_", "system_lines" to "system_")
+        val sections = listOf("terms" to "term_", "system_lines" to "system_", "exercises" to "ex_", "titles" to "title_")
         val xml = buildString {
             appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
             appendLine("<!-- GENERATED from shared/game-config/game-strings.en.json. Do not edit. -->")
