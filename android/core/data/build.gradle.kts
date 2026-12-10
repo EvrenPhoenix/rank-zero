@@ -9,6 +9,17 @@ android {
     namespace = "app.rankzero.core.data"
 }
 
+// Bundle the shared game config (ladders, rules, avatars...) so the engine works offline.
+val copyGameConfig = tasks.register<CopyGameConfigTask>("copyGameConfig") {
+    source.set(rootProject.layout.projectDirectory.dir("../shared/game-config"))
+    outputDir.set(layout.buildDirectory.dir("generated/gameConfig/assets"))
+}
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyGameConfig, CopyGameConfigTask::outputDir)
+    }
+}
+
 room {
     // Exported schemas are committed so migrations can be verified.
     schemaDirectory("$projectDir/schemas")
@@ -26,6 +37,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+    api(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

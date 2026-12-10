@@ -1,0 +1,209 @@
+package app.rankzero.core.data.repository
+
+import app.rankzero.core.data.database.CelebrationEntity
+import app.rankzero.core.data.database.GameDao
+import app.rankzero.core.data.database.PendingOpEntity
+import app.rankzero.core.data.database.QuestEntity
+import app.rankzero.core.data.database.SnapshotEntity
+import app.rankzero.core.data.network.MeDto
+import app.rankzero.core.data.network.QuestDto
+import app.rankzero.core.data.network.QuestExerciseDto
+import app.rankzero.core.data.network.RankZeroApi
+import app.rankzero.core.data.network.SyncOpDto
+import app.rankzero.core.data.network.SyncRequest
+import app.rankzero.core.domain.game.DayRecord
+import app.rankzero.core.domain.game.GenerateInput
+import app.rankzero.core.domain.game.Limitation
+import app.rankzero.core.domain.game.QuestKind
+import app.rankzero.core.domain.game.Track
+import app.rankzero.core.domain.game.TrackState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Something to celebrate on screen, from a sync response. */
+data class Celebration(val id: Long, val type: String, val data: JsonObject)
+
+/** Requests a background sync (WorkManager in production, a fake in tests). */
+fun interface SyncScheduler {
+    fun requestSync()
+}
+
+/**
+ * Offline-first quests. Every action updates the local quest at once and goes
+ * into the outbox; [sync] replays the outbox to the server (source of truth)
+ * and re-applies anything still pending on top of the server's answer.
+ */
+@Singleton
+class QuestRepository @Inject constructor(
+    private val api: RankZeroApi,
+    private val dao: GameDao,
+    private val json: Json,
+    private val gameData: GameData,
+    private val scheduler: SyncScheduler,
+    private val clock: Clock,
+) {
+    private val syncMutex = Mutex()
+
+    fun observeQuest(date: String): Flow<QuestDto?> = dao.observeQuest(date).map { it?.let(::decode) }
+    val pendingCount: Flow<Int> = dao.observePendingCount()
+    val nextCelebration: Flow<Celebration?> = dao.observeNextCelebration().map { e ->
+        e?.let {
+            val obj = json.decodeFromString(JsonObject.serializer(), it.json)
+            Celebration(it.id, obj["type"]?.jsonPrimitive?.contentOrNull ?: "", obj)
+        }
+    }
+
+    suspend fun dismissCelebration(id: Long) = dao.deleteCelebration(id)
+
+    private fun decode(e: QuestEntity) = json.decodeFromString(QuestDto.serializer(), e.json)
+    private suspend fun store(q: QuestDto, local: Boolean) =
+        dao.upsertQuest(QuestEntity(q.date, json.encodeToString(QuestDto.serializer(), q), local, clock.nowMillis()))
+
+    suspend fun quest(date: String): QuestDto? = dao.quest(date)?.let(::decode)
+
+    /** Pull today's + tomorrow's quests (after pushing pending actions first). */
+    suspend fun refresh(): Result<Unit> = runCatchingIo {
+        sync().getOrThrow()
+        val r = api.quests()
+        r.quests.forEach { store(replayPending(it), local = false) }
+    }
+
+    /**
+     * Offline and no quest cached for [today]: build one on the phone with the
+     * same engine as the server (safety rules included).
+     */
+    suspend fun ensureLocalQuest(today: String, me: MeDto?) {
+        if (dao.quest(today) != null) return
+        val settings = me?.settings ?: return
+        val status = me.status ?: return
+        val startDate = settings.startDate ?: return
+        val history = dao.questsBefore(today).map(::decode).map { it.toDayRecord() }
+        val pain = dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }.any { it.type == "checkin" && it.date == today && it.pain == true }
+        val q = gameData.engine.generateQuest(
+            GenerateInput(
+                date = today,
+                startDate = startDate,
+                trainingDays = settings.trainingDays,
+                limitations = settings.limitations.mapNotNull(::limitationOf),
+                tracks = status.tracks.map { TrackState(Track.valueOf(it.track.uppercase()), it.stage, it.amounts, 0, 0) },
+                history = history,
+                painToday = pain,
+                painDaysLast7 = if (pain) 1 else 0,
+            ),
+        )
+        store(
+            QuestDto(
+                id = "local-$today",
+                date = today,
+                kind = q.kind.name.lowercase(),
+                dayType = q.dayType.name.lowercase(),
+                messageKey = q.messageKey,
+                completion = 0,
+                exercises = q.exercises.mapIndexed { i, e ->
+                    QuestExerciseDto(i, e.track, e.exerciseId, e.stage, e.unit.name.lowercase(), e.perSide, e.amounts, e.restS, e.amounts.map { null }, null, false)
+                },
+            ),
+            local = true,
+        )
+    }
+
+    // ------------------------------------------------------------ actions (optimistic + outbox)
+    suspend fun completeSet(date: String, position: Int, setIndex: Int, amount: Int) =
+        act(SyncOpDto(newOpId(), "set_done", date, position = position, setIndex = setIndex, amount = amount))
+
+    /** Finishes an exercise. Returns the XP the player can expect (the server confirms on sync). */
+    suspend fun rate(date: String, position: Int, rating: String, streak: Int): Int {
+        act(SyncOpDto(newOpId(), "exercise_rated", date, position = position, rating = rating, at = clock.nowMillis()))
+        val q = quest(date) ?: return 0
+        val e = q.exercises.firstOrNull { it.position == position } ?: return 0
+        val pct = gameData.engine.exerciseCompletion(e.amounts, e.done.map { it ?: 0 })
+        return gameData.engine.exerciseXp(e.stage, pct, streak)
+    }
+
+    suspend fun checkin(date: String, energy: Int?, soreness: Int?, sleep: Int?, pain: Boolean, painArea: String?) {
+        act(SyncOpDto(newOpId(), "checkin", date, energy = energy, soreness = soreness, sleep = sleep, pain = pain, painArea = painArea?.takeIf { pain }))
+    }
+
+    private suspend fun act(op: SyncOpDto) {
+        dao.addOp(PendingOpEntity(op.opId, json.encodeToString(SyncOpDto.serializer(), op), clock.nowMillis()))
+        quest(op.date)?.let { store(applyLocally(it, op), local = dao.quest(op.date)?.local ?: false) }
+        scheduler.requestSync()
+    }
+
+    private fun applyLocally(q: QuestDto, op: SyncOpDto): QuestDto = when (op.type) {
+        "set_done" -> q.copy(exercises = q.exercises.map { e ->
+            if (e.position != op.position || e.finalized || op.setIndex == null || op.setIndex >= e.done.size) e
+            else e.copy(done = e.done.toMutableList().also { it[op.setIndex] = op.amount })
+        })
+        "exercise_rated" -> {
+            val ex = q.exercises.map { e -> if (e.position == op.position) e.copy(finalized = true, rating = op.rating, done = e.done.map { it ?: 0 }) else e }
+            val engine = gameData.engine
+            val pct = if (ex.isEmpty()) 100 else ex.sumOf { engine.exerciseCompletion(it.amounts, it.done.map { d -> d ?: 0 }) } / ex.size
+            q.copy(exercises = ex, completion = pct)
+        }
+        else -> q
+    }
+
+    private suspend fun replayPending(q: QuestDto): QuestDto =
+        dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }.filter { it.date == q.date }.fold(q, ::applyLocally)
+
+    // ------------------------------------------------------------ sync
+    suspend fun sync(): Result<Unit> = syncMutex.withLock {
+        runCatchingIo {
+            while (true) {
+                val batch = dao.pendingOps()
+                if (batch.isEmpty()) break
+                val r = api.sync(SyncRequest(batch.map { json.decodeFromString(SyncOpDto.serializer(), it.json) }))
+                dao.deleteOps(r.applied + r.skipped.map { it.opId })
+                r.quests.forEach { store(replayPending(it), local = false) }
+                r.status?.let { status ->
+                    dao.snapshot()?.let { s ->
+                        val me = json.decodeFromString(MeDto.serializer(), s.meJson).copy(status = status)
+                        dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), me), updatedAtMillis = clock.nowMillis()))
+                    }
+                }
+                r.events.filter { (it["type"]?.jsonPrimitive?.contentOrNull) in CELEBRATED }.forEach {
+                    dao.addCelebration(CelebrationEntity(json = json.encodeToString(JsonObject.serializer(), it), createdAtMillis = clock.nowMillis()))
+                }
+                if (r.applied.isEmpty() && r.skipped.isEmpty()) break // nothing accepted: avoid a tight loop
+            }
+        }
+    }
+
+    suspend fun clearAll() {
+        dao.clearQuests(); dao.clearOps(); dao.clearCelebrations()
+    }
+
+    private fun QuestDto.toDayRecord(): DayRecord {
+        val volume = mutableMapOf<String, Int>()
+        exercises.filter { it.track != "mobility" }.forEach { e ->
+            volume[e.track] = (volume[e.track] ?: 0) + e.done.sumOf { it ?: 0 } * (gameData.config.rules.progression.stageWeightQuarters + e.stage)
+        }
+        return DayRecord(date, QuestKind.valueOf(kind.uppercase()), completion, volume)
+    }
+
+    private companion object {
+        val CELEBRATED = setOf("rank_up", "stage_up", "title_unlocked", "level_up")
+        fun newOpId() = UUID.randomUUID().toString()
+        fun limitationOf(s: String) = Limitation.entries.firstOrNull { it.name.equals(s, ignoreCase = true) }
+    }
+}
+
+/** Runs network work, keeping cancellation intact. */
+suspend fun <T> runCatchingIo(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Result.failure(e)
+}

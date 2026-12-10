@@ -31,9 +31,15 @@ class ConfigRepositoryTest {
         override suspend fun upsert(entity: CachedConfigEntity) { state.value = entity }
     }
 
-    private class FakeApi(var result: () -> GameConfigDto) : RankZeroApi {
-        override suspend fun health() = HealthDto("ok", "rank-zero-api", "test", "ok", "now")
-        override suspend fun config() = result()
+    /** Only health() and config() matter here; built as a proxy so new API methods don't break the test. */
+    private class FakeApi(var result: () -> GameConfigDto) {
+        val api: RankZeroApi = java.lang.reflect.Proxy.newProxyInstance(RankZeroApi::class.java.classLoader, arrayOf(RankZeroApi::class.java)) { _, m, _ ->
+            when (m.name) {
+                "config" -> result()
+                "health" -> HealthDto("ok", "rank-zero-api", "test", "ok", "now")
+                else -> error("unexpected call ${m.name}")
+            }
+        } as RankZeroApi
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -41,7 +47,7 @@ class ConfigRepositoryTest {
     @Test
     fun `refresh writes through to the cache`() = runTest {
         val dao = FakeDao()
-        val repo = ConfigRepository(FakeApi { sample }, dao, json) { 42L }
+        val repo = ConfigRepository(FakeApi { sample }.api, dao, json) { 42L }
         repo.config.test {
             assertThat(awaitItem()).isNull()
             assertThat(repo.refresh().isSuccess).isTrue()
@@ -54,7 +60,7 @@ class ConfigRepositoryTest {
     fun `failed refresh keeps the cached config (offline)`() = runTest {
         val dao = FakeDao()
         val api = FakeApi { sample }
-        val repo = ConfigRepository(api, dao, json) { 1L }
+        val repo = ConfigRepository(api.api, dao, json) { 1L }
         repo.refresh()
         api.result = { throw IOException("no network") }
 
