@@ -1,27 +1,38 @@
 package app.rankzero.android.feature.today
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -35,20 +46,25 @@ import app.rankzero.android.ui.term
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.network.QuestExerciseDto
+import app.rankzero.core.data.network.StatusDto
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.ExerciseFigure
 import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.Rank
+import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemStatus
 import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +73,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 import javax.inject.Inject
 
 data class TodayUi(val date: String, val quest: QuestDto? = null, val me: MeDto? = null, val offline: Boolean = false, val pending: Int = 0)
@@ -66,6 +83,7 @@ data class TodayUi(val date: String, val quest: QuestDto? = null, val me: MeDto?
 class TodayViewModel @Inject constructor(private val quests: QuestRepository, private val player: PlayerRepository) : ViewModel() {
     private val date = MutableStateFlow(LocalDate.now().toString())
     private val offline = MutableStateFlow(false)
+    private var seenXp: Int? = null
 
     val ui: StateFlow<TodayUi> = combine(date.flatMapLatest { quests.observeQuest(it) }, player.me, offline, quests.pendingCount, date) { q, me, off, pending, d ->
         TodayUi(d, q, me, off, pending)
@@ -79,6 +97,13 @@ class TodayViewModel @Inject constructor(private val quests: QuestRepository, pr
         if (!ok) quests.ensureLocalQuest(date.value, player.cachedMe())
         if (ok) player.refreshMe()
     }
+
+    /** XP earned since Today last showed the bar (0 the first time). Lives as long as the Today tab does. */
+    fun takeXpGain(xp: Int): Int {
+        val gain = seenXp?.let { xp - it } ?: 0
+        seenXp = xp
+        return gain.coerceAtLeast(0)
+    }
 }
 
 @Composable
@@ -90,21 +115,19 @@ fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Un
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SystemLabel(term("daily_quest"), Modifier.weight(1f))
-            ui.me?.status?.let { Text(stringResource(R.string.status_streak, it.streak), style = MaterialTheme.typography.labelMedium, color = RzColors.Warning) }
-        }
+        Greeting(ui.me)
+        ui.me?.status?.let { PlayerHud(it, vm::takeXpGain) }
+        // Only speak up when something is off: "online" is the normal state and needs no badge.
         when {
             ui.offline -> SystemStatus(systemLine("hud_offline"), RzColors.Warning, pulsing = false)
             ui.pending > 0 -> SystemStatus(systemLine("hud_syncing") + " · ${ui.pending}", RzColors.Cyan, pulsing = true)
-            else -> SystemStatus(systemLine("hud_online"), RzColors.Success, pulsing = false)
         }
         if (q == null) {
-            Text(stringResource(R.string.syncing), color = RzColors.TextMuted)
+            SystemStatus(stringResource(R.string.syncing), RzColors.Cyan, pulsing = true)
             return@Column
         }
         SystemWindow(label = term("system"), code = q.date) {
-            SystemText(systemLine(q.messageKey), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
+            SystemText(systemLine(q.messageKey), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
             if (q.source == "ai") TunedMark()
             if (q.exercises.isNotEmpty()) {
                 EnergyBar(q.completion / 100f)
@@ -113,36 +136,150 @@ fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Un
                     style = MaterialTheme.typography.labelSmall,
                     color = if (q.completion >= 100) RzColors.Success else RzColors.TextMuted,
                 )
-            } else {
-                Text(stringResource(R.string.today_rest_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             }
         }
-        q.exercises.forEach { e -> ExerciseCard(e) { onOpenExercise(q.date, e.position) } }
-        GlowButton(stringResource(R.string.today_checkin), onClick = { onCheckin(q.date) }, modifier = Modifier.fillMaxWidth())
+        val next = q.exercises.firstOrNull { !it.finalized }
+        if (next != null) {
+            NextUp(next) { onOpenExercise(q.date, next.position) }
+            val rest = q.exercises.filter { it !== next }
+            if (rest.isNotEmpty()) {
+                SystemLabel(stringResource(R.string.today_then))
+                rest.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
+            }
+            TextButton(onClick = { onCheckin(q.date) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(term("daily_checkin"), color = RzColors.TextMuted)
+            }
+        } else {
+            // Rest day or quest complete: the check-in is the one thing left to do.
+            DoneCard(restDay = q.exercises.isEmpty())
+            q.exercises.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
+            GlowButton(term("daily_checkin"), onClick = { onCheckin(q.date) }, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
 @Composable
-private fun ExerciseCard(e: QuestExerciseDto, onClick: () -> Unit) {
-    SystemWindow(animatedEdge = !e.finalized, modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick), contentPadding = 14.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(64.dp), animate = false)
-            Column(Modifier.weight(1f)) {
-                Text(exerciseName(e.exerciseId), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
-                if (e.adapted) TunedMark()
+private fun Greeting(me: MeDto?) {
+    val name = me?.profile?.username ?: term("player")
+    val hour = remember { LocalTime.now().hour }
+    val res = when (hour) {
+        in 5..11 -> R.string.today_greet_morning
+        in 12..17 -> R.string.today_greet_afternoon
+        else -> R.string.today_greet_evening
+    }
+    Text(stringResource(res, name), style = MaterialTheme.typography.headlineSmall, color = RzColors.TextPrimary)
+}
+
+/** Rank, level, XP to the next level and the streak: the progress you came back for, always in view. */
+@Composable
+private fun PlayerHud(s: StatusDto, takeXpGain: (Int) -> Int) {
+    var gain by remember { mutableIntStateOf(0) }
+    val haptics = rememberSystemHaptics()
+    LaunchedEffect(s.xp) {
+        val g = takeXpGain(s.xp)
+        if (g > 0) {
+            gain = g
+            haptics.confirm()
+            delay(2_600)
+            gain = 0
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 44.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.exercise_sets, e.amounts.size, amountText(e.amounts.first(), e.unit, e.perSide)) +
-                        if (e.amounts.distinct().size > 1) " (" + e.amounts.joinToString(" · ") + ")" else "",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = RzColors.TextMuted,
+                    term("rank") + " " + s.rank + " · " + stringResource(R.string.status_level, s.level),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = RzColors.TextPrimary,
+                    modifier = Modifier.weight(1f),
                 )
-                val doneSets = e.done.count { it != null }
-                if (!e.finalized && doneSets > 0) Text("$doneSets / ${e.amounts.size}", style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
+                AnimatedVisibility(
+                    visible = gain > 0,
+                    enter = fadeIn() + slideInVertically { it },
+                    exit = fadeOut() + slideOutVertically { -it },
+                ) {
+                    Text(
+                        stringResource(R.string.today_xp_gain, gain),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = RzColors.Cyan,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
-            if (e.finalized) RzIconView(RzIcon.CHECK, RzColors.Success, size = 28.dp) else androidx.compose.foundation.layout.Spacer(Modifier.width(28.dp).height(28.dp))
+            EnergyBar(if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
+            Text(stringResource(R.string.status_xp, s.xpIntoLevel, s.xpForNextLevel), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
+        }
+        if (s.streak > 0) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                RzIconView(RzIcon.FLAME, RzColors.Warning, size = 22.dp)
+                Text(s.streak.toString(), style = MaterialTheme.typography.labelLarge, color = RzColors.Warning)
+            }
         }
     }
 }
+
+/** The one thing to do now: big figure, plain amount, one button. */
+@Composable
+private fun NextUp(e: QuestExerciseDto, onStart: () -> Unit) {
+    val doneSets = e.done.count { it != null }
+    SystemWindow(label = stringResource(R.string.today_next_up), modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(96.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(exerciseName(e.exerciseId), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
+                if (e.adapted) TunedMark()
+                Text(setsText(e), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
+                if (doneSets > 0) Text("$doneSets / ${e.amounts.size}", style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
+            }
+        }
+        GlowButton(
+            stringResource(if (doneSets > 0) R.string.today_continue else R.string.today_start),
+            onClick = onStart,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun DoneCard(restDay: Boolean) {
+    SystemWindow(label = term(if (restDay) "rest_day" else "daily_quest"), modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!restDay) RzIconView(RzIcon.CHECK, RzColors.Success, size = 32.dp)
+            Text(
+                stringResource(if (restDay) R.string.today_rest_body else R.string.today_done_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RzColors.TextMuted,
+            )
+        }
+    }
+}
+
+/** Compact row for the rest of the quest. */
+@Composable
+private fun ExerciseRow(e: QuestExerciseDto, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(44.dp), animate = false)
+        Column(Modifier.weight(1f)) {
+            Text(
+                exerciseName(e.exerciseId),
+                style = MaterialTheme.typography.titleSmall,
+                color = if (e.finalized) RzColors.TextMuted else RzColors.TextPrimary,
+            )
+            Text(setsText(e), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+        }
+        if (e.finalized) RzIconView(RzIcon.CHECK, RzColors.Success, size = 24.dp) else Spacer(Modifier.size(24.dp))
+    }
+}
+
+@Composable
+private fun setsText(e: QuestExerciseDto): String =
+    stringResource(R.string.exercise_sets, e.amounts.size, amountText(e.amounts.first(), e.unit, e.perSide)) +
+        if (e.amounts.distinct().size > 1) " (" + e.amounts.joinToString(" · ") + ")" else ""
 
 /** Small marker for a quest or exercise the System tuned (ADR-0013). */
 @Composable
