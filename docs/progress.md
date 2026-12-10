@@ -2,7 +2,26 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
-## Phase 1 · MVP (solo) ✅ (built 2026-12-10)
+## ⏸ Paused here (2026-12-10 ~05:00 UTC): finishing Phase 1
+
+Nothing is merged or deployed beyond what's listed. Open PRs (all mine, none merged):
+- **#14** `phase-1/android-app`: the Android app. Backend + secret-scan CI ✅; **Android CI job was still running** at pause.
+- **#15** `fix/precached-quests`: engine `asOf` + `generated_on` (migration 0003), found by the staging E2E. Backend + secret-scan CI ✅; Android job still running.
+- **This branch** `docs/phase-1` (draft PR): the Phase 1 docs below + `docs/demo/phase-1.md` + CLAUDE.md updates.
+
+Already merged + deployed to staging: #11 (engine), #12 (backend API), #13 (real rate-limit test fix). Staging E2E passed (see "Verified on staging" below).
+
+**Exact next steps on resume**
+1. Check CI on #14 (head `3224439`) and #15 (head `dfb596a`). If red: read the job log, fix the root cause on that branch, push, re-check.
+2. Merge #14, then rebase #15 onto main (only `android/core/domain` overlaps: Models.kt/Engine.kt `asOf`), re-run CI, merge #15 (deploys migration 0003 to staging).
+3. Rebase this docs branch onto main, mark the PR ready, merge.
+4. Re-run the staging E2E (`/tmp/.../e2e/run.py` is gone after a restart: see CLAUDE.md "Staging E2E without Google") and check the pre-cached tomorrow quest is no longer "recovery".
+5. Get the debug APK link from the **Deploy staging** run on `main` (signed with the upload key) and send the end-of-phase summary + phone checklist (`docs/demo/phase-1.md`).
+
+**Waiting on the owner**
+- Android OAuth client in Google Cloud `rank-zero-517304`: package `app.rankzero.android.debug`, SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88` (Web client ID already received and configured).
+
+## Phase 1 · MVP (solo): built, finishing (2026-12-10)
 
 **Done**
 - **Engine** (PR #11, #15): rule-based quests in TS (authoritative) + Kotlin (offline), golden vectors (190 quest cases). Push starts at **wall push-ups** (0 or partial push-ups). Safety in code: weekly volume ≤110%, one stage at a time after 2 target hits, 1-2 rest days + light days, recovery (70%) and slipping (one small set) after missed training days, pain → gentle mobility, limitations respected, no diet/weight wording.
