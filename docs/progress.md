@@ -18,7 +18,8 @@ All Phase 1 PRs (#11-#16) are merged and deployed to staging. Live state: [`docs
 - E2E found tomorrow's pre-cached quest showing "recovery" while today was still in progress. Fixed in #15 (`asOf`, `generated_on`).
 
 **Owner actions**
-- Create the **Android OAuth client** in Google Cloud (`app.rankzero.android.debug`, SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88`). Until then Google Sign-In on the phone shows a set-up message.
+- ✅ Android OAuth client created in Google Cloud (`app.rankzero.android.debug`, upload-key SHA-1) on 2026-12-10, so Google Sign-In works with the Deploy staging APK.
+- Test the APK on the phone (`docs/demo/phase-1.md`) and give the OK for Phase 1.5.
 
 **Not in Phase 1 (by design):** AI (Phase 1.5), push notifications (Phase 2), avatar uploads (R2, Phase 3).
 
