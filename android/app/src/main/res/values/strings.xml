@@ -1,16 +1,150 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Plain UI strings. ALL game wording lives in shared/game-config/game-strings.en.json
-     and is generated into R.string.term_* / R.string.system_* (core:designsystem). -->
+     and is generated into R.string.term_* / system_* / ex_* / title_* (core:designsystem). -->
 <resources>
     <string name="intro_skip_hint">Tap to skip</string>
-    <string name="home_preview_label">System preview</string>
-    <string name="home_phase_note">Phase 0 build. The Awakening opens in Phase 1.</string>
-    <string name="home_server_online">Server online (%1$s)</string>
-    <string name="home_server_offline">Offline. Everything you do is saved on this device.</string>
-    <string name="home_server_checking">Contacting server…</string>
-    <string name="home_config_cached">Game config cached (v%1$d)</string>
-    <string name="home_config_bundled">Using built-in game config</string>
-    <string name="home_replay_intro">Replay intro</string>
-    <string name="home_level_value">Lv. %1$d</string>
-    <string name="home_xp_value">%1$d / %2$d XP</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_done">Done</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_share">Share</string>
+    <string name="offline_banner">Offline. Your progress is saved on this device and syncs later.</string>
+    <string name="syncing">Syncing…</string>
+    <string name="pending_sync">%1$d actions waiting to sync</string>
+
+    <string name="signin_title">Sign in to begin</string>
+    <string name="signin_google">Continue with Google</string>
+    <string name="signin_google_setup">Google Sign-In isn\'t set up for this build yet (Android OAuth client missing). Use the test email link below, or try again later.</string>
+    <string name="signin_dev_header">Test sign-in (debug builds only)</string>
+    <string name="signin_dev_email">Email</string>
+    <string name="signin_dev_send">Send test link</string>
+    <string name="signin_dev_sent">Link written to the server log. Paste its token here.</string>
+    <string name="signin_dev_token">Token</string>
+    <string name="signin_dev_verify">Sign in with token</string>
+    <string name="signin_privacy">We use your Google account only to sign you in. No posts, no contacts.</string>
+
+    <string name="onb_profile_title">Who is climbing?</string>
+    <string name="onb_username">Challenger name</string>
+    <string name="onb_username_help">3–20 letters, numbers or _</string>
+    <string name="onb_birth_year">Birth year</string>
+    <string name="onb_age_note">Rank Zero is for ages 13 and up.</string>
+    <string name="onb_avatar">Pick a sigil</string>
+    <string name="onb_goals_title">What do you want from this?</string>
+    <string name="goal_strength">Get stronger</string>
+    <string name="goal_energy">More energy</string>
+    <string name="goal_habit">Build a habit that sticks</string>
+    <string name="goal_mobility">Move more easily</string>
+    <string name="goal_confidence">Feel more confident</string>
+    <string name="goal_stress">Less stress</string>
+    <string name="onb_limits_title">Anything to watch out for?</string>
+    <string name="onb_limits_help">The System will avoid exercises that strain these areas.</string>
+    <string name="lim_wrists">Wrists</string>
+    <string name="lim_shoulders">Shoulders</string>
+    <string name="lim_lower_back">Lower back</string>
+    <string name="lim_knees">Knees</string>
+    <string name="lim_ankles">Ankles</string>
+    <string name="lim_neck">Neck</string>
+    <string name="onb_limits_note">Anything else (optional)</string>
+    <string name="onb_consent">I agree that Rank Zero may store this health information to keep my quests safe. I can delete it any time.</string>
+    <string name="onb_schedule_title">Which days can you train?</string>
+    <string name="onb_schedule_help">Pick 2–6 days. Rest days keep your streak alive.</string>
+    <string name="onb_rest_days">Rest days: %1$s · Other days: 2-minute light quests</string>
+    <string name="onb_reminder">Daily reminder</string>
+    <string name="onb_reminder_time">Reminder at %1$s</string>
+    <string name="onb_safety_title">Before you start</string>
+    <string name="onb_safety_body">Rank Zero gives general fitness guidance, not medical advice. Start small, move with control, and rest when you need to. If you have a heart, lung or joint condition, are pregnant, or recently injured, check with a doctor first.</string>
+    <string name="onb_safety_ack">I understand</string>
+
+    <string name="awk_title">Awakening test</string>
+    <string name="awk_pushups_title">Push-ups</string>
+    <string name="awk_pushups_help">How many full push-ups can you do in a row, with good form? Stop at the first wobble.</string>
+    <string name="awk_pushups_zero">Zero</string>
+    <string name="awk_pushups_partial">Only part of one</string>
+    <string name="awk_squats_title">Squats</string>
+    <string name="awk_squats_help">How many squats in a row? A chair behind you is fine.</string>
+    <string name="awk_core_title">Crunches</string>
+    <string name="awk_core_help">How many crunches or sit-ups in a row, without pulling your neck?</string>
+    <string name="awk_cardio_title">Walk or jog</string>
+    <string name="awk_cardio_help">How long can you walk or jog without stopping?</string>
+    <string name="awk_walk">Walk</string>
+    <string name="awk_jog">Jog</string>
+    <string name="awk_minutes">%1$d min</string>
+    <string name="awk_submit">Complete Awakening</string>
+    <string name="awk_result_starting">Your starting point</string>
+    <string name="awk_result_stage">Stage %1$d of %2$d</string>
+    <string name="awk_begin_quests">See today\'s quest</string>
+
+    <string name="tab_today">Today</string>
+    <string name="tab_status">Status</string>
+    <string name="tab_titles">Titles</string>
+    <string name="tab_settings">Settings</string>
+    <string name="today_checkin">Daily check-in</string>
+    <string name="today_rest_body">Nothing to do today. Sleep well, drink water, and come back tomorrow.</string>
+    <string name="today_complete">Quest complete</string>
+    <string name="today_progress">%1$d%% done</string>
+    <string name="today_tomorrow_ready">Tomorrow\'s quest is saved for offline use.</string>
+    <string name="exercise_sets">%1$d × %2$s</string>
+    <string name="amount_reps">%1$d</string>
+    <string name="amount_reps_side">%1$d each side</string>
+    <string name="amount_seconds">%1$ds</string>
+    <string name="amount_minutes">%1$d min</string>
+    <string name="exercise_done">Done</string>
+
+    <string name="ex_set">Set %1$d</string>
+    <string name="ex_tap_done">Tap when done</string>
+    <string name="ex_adjust">Did fewer? Adjust</string>
+    <string name="ex_rest">Rest</string>
+    <string name="ex_start_timer">Start timer</string>
+    <string name="ex_rate_title">How did that feel?</string>
+    <string name="ex_rate_easy">Easy</string>
+    <string name="ex_rate_okay">Okay</string>
+    <string name="ex_rate_hard">Hard</string>
+    <string name="ex_xp_gained">+%1$d XP</string>
+    <string name="ex_how_to">How to</string>
+
+    <string name="checkin_energy">Energy</string>
+    <string name="checkin_soreness">Soreness</string>
+    <string name="checkin_sleep">Sleep</string>
+    <string name="checkin_pain">Any pain today?</string>
+    <string name="checkin_pain_where">Where?</string>
+    <string name="checkin_yes">Yes</string>
+    <string name="checkin_no">No</string>
+    <string name="checkin_save">Save check-in</string>
+
+    <string name="status_level">Lv. %1$d</string>
+    <string name="status_xp">%1$d / %2$d XP</string>
+    <string name="status_streak">%1$d-day streak</string>
+    <string name="status_best_streak">Best %1$d</string>
+    <string name="status_rest_left">%1$d rest days left this week</string>
+    <string name="status_dungeons">%1$d dungeons cleared</string>
+    <string name="status_quests">%1$d quests completed</string>
+    <string name="status_tracks">Your ladders</string>
+    <string name="status_next_rank">Next: Rank %1$s</string>
+    <string name="status_need_level">Reach level %1$d</string>
+    <string name="status_need_streak">Best streak %1$d days</string>
+
+    <string name="titles_equip">Equip</string>
+    <string name="titles_equipped">Equipped</string>
+    <string name="titles_locked">Locked</string>
+
+    <string name="settings_reminders">Daily reminder</string>
+    <string name="settings_export">Download my data</string>
+    <string name="settings_delete">Delete my account</string>
+    <string name="settings_delete_confirm">This signs you out everywhere and erases your progress after 30 days. Continue?</string>
+    <string name="settings_signout">Sign out</string>
+    <string name="settings_privacy">Privacy: we store your progress and the health info you give us to keep quests safe. Nothing is sold or shared. Full policy coming before public launch.</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <string name="notif_channel">Daily quest reminders</string>
+    <string name="notif_title">Your quest is waiting, Challenger</string>
+    <string name="notif_body">A few minutes today keeps your streak alive.</string>
+
+    <string name="celebrate_stage_up">%1$s unlocked</string>
+    <string name="celebrate_title">New title: %1$s</string>
+    <string name="celebrate_level">Level %1$d</string>
+    <string name="rankup_before">Before</string>
+    <string name="rankup_after">After</string>
 </resources>

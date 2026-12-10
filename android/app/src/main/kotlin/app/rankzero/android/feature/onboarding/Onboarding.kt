@@ -1,0 +1,215 @@
+package app.rankzero.android.feature.onboarding
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.rankzero.android.R
+import app.rankzero.android.notifications.ReminderScheduler
+import app.rankzero.core.data.network.SettingsRequest
+import app.rankzero.core.data.repository.GameData
+import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.data.repository.userMessage
+import app.rankzero.core.designsystem.component.AvatarSigil
+import app.rankzero.core.designsystem.component.AvatarSpec
+import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.RzChip
+import app.rankzero.core.designsystem.component.RzTextField
+import app.rankzero.core.designsystem.component.Stepper
+import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.theme.RzColors
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+import javax.inject.Inject
+
+enum class OnbStep { PROFILE, GOALS, LIMITS, SCHEDULE, SAFETY }
+
+data class OnbUi(
+    val step: OnbStep = OnbStep.PROFILE,
+    val username: String = "",
+    val birthYear: String = "",
+    val avatarId: String = "a01",
+    val goals: Set<String> = setOf("habit"),
+    val limitations: Set<String> = emptySet(),
+    val note: String = "",
+    val consent: Boolean = false,
+    val days: Set<Int> = setOf(1, 3, 5),
+    val reminderOn: Boolean = true,
+    val reminderHour: Int = 18,
+    val busy: Boolean = false,
+    val error: String? = null,
+)
+
+@HiltViewModel
+class OnboardingViewModel @Inject constructor(
+    private val player: PlayerRepository,
+    private val reminders: ReminderScheduler,
+    val gameData: GameData,
+) : ViewModel() {
+    private val _ui = MutableStateFlow(OnbUi())
+    val ui = _ui.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val me = player.cachedMe()
+            if (me?.profile != null) _ui.update { it.copy(step = OnbStep.GOALS, username = me.profile!!.username, avatarId = me.profile!!.avatarId) }
+        }
+    }
+
+    fun edit(f: (OnbUi) -> OnbUi) = _ui.update { f(it).copy(error = null) }
+    fun back() = _ui.update { it.copy(step = OnbStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)], error = null) }
+
+    fun next() {
+        val s = _ui.value
+        when (s.step) {
+            OnbStep.PROFILE -> viewModelScope.launch {
+                val year = s.birthYear.toIntOrNull()
+                if (year == null) { _ui.update { it.copy(error = "Enter your birth year") }; return@launch }
+                _ui.update { it.copy(busy = true) }
+                val r = player.saveProfile(s.username, s.avatarId, year)
+                _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage(), step = if (r.isSuccess) OnbStep.GOALS else it.step) }
+            }
+            OnbStep.GOALS -> _ui.update { it.copy(step = OnbStep.LIMITS) }
+            OnbStep.LIMITS -> if (!s.consent) _ui.update { it.copy(error = "Please tick the consent box to continue") } else _ui.update { it.copy(step = OnbStep.SCHEDULE) }
+            OnbStep.SCHEDULE -> if (s.days.size !in 2..6) _ui.update { it.copy(error = "Pick 2 to 6 days") } else _ui.update { it.copy(step = OnbStep.SAFETY) }
+            OnbStep.SAFETY -> viewModelScope.launch {
+                _ui.update { it.copy(busy = true) }
+                val reminder = if (s.reminderOn) "%02d:00".format(s.reminderHour) else null
+                val r = player.saveSettings(
+                    SettingsRequest(
+                        goals = s.goals.toList(),
+                        limitations = s.limitations.toList(),
+                        limitationsNote = s.note.takeIf { it.isNotBlank() },
+                        trainingDays = s.days.sorted(),
+                        reminderTime = reminder,
+                        timezone = ZoneId.systemDefault().id,
+                    ),
+                )
+                if (r.isSuccess) reminders.schedule(reminder)
+                _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+            }
+        }
+    }
+
+    fun restDaysFor(days: Set<Int>): List<Int> = gameData.engine.restDays(days.sorted())
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("${ui.step.ordinal + 1} / ${OnbStep.entries.size}", style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+        when (ui.step) {
+            OnbStep.PROFILE -> SystemWindow(label = stringResource(R.string.onb_profile_title)) {
+                RzTextField(ui.username, { v -> vm.edit { it.copy(username = v.take(20)) } }, stringResource(R.string.onb_username), Modifier.fillMaxWidth(), supportingText = stringResource(R.string.onb_username_help))
+                RzTextField(ui.birthYear, { v -> vm.edit { it.copy(birthYear = v.filter(Char::isDigit).take(4)) } }, stringResource(R.string.onb_birth_year), Modifier.fillMaxWidth(), numeric = true, supportingText = stringResource(R.string.onb_age_note))
+                Text(stringResource(R.string.onb_avatar), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    vm.gameData.avatars.forEach { a ->
+                        AvatarSigil(AvatarSpec(a.id, a.shape, a.palette, a.glyph), Modifier.clickable { vm.edit { it.copy(avatarId = a.id) } }, size = 56.dp, selected = a.id == ui.avatarId)
+                    }
+                }
+            }
+            OnbStep.GOALS -> SystemWindow(label = stringResource(R.string.onb_goals_title)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("strength" to R.string.goal_strength, "energy" to R.string.goal_energy, "habit" to R.string.goal_habit, "mobility" to R.string.goal_mobility, "confidence" to R.string.goal_confidence, "stress" to R.string.goal_stress).forEach { (k, label) ->
+                        RzChip(stringResource(label), k in ui.goals, { vm.edit { it.copy(goals = it.goals.toggle(k)) } })
+                    }
+                }
+            }
+            OnbStep.LIMITS -> SystemWindow(label = stringResource(R.string.onb_limits_title)) {
+                Text(stringResource(R.string.onb_limits_help), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("wrists" to R.string.lim_wrists, "shoulders" to R.string.lim_shoulders, "lower_back" to R.string.lim_lower_back, "knees" to R.string.lim_knees, "ankles" to R.string.lim_ankles, "neck" to R.string.lim_neck).forEach { (k, label) ->
+                        RzChip(stringResource(label), k in ui.limitations, { vm.edit { it.copy(limitations = it.limitations.toggle(k)) } })
+                    }
+                }
+                RzTextField(ui.note, { v -> vm.edit { it.copy(note = v.take(200)) } }, stringResource(R.string.onb_limits_note), Modifier.fillMaxWidth(), singleLine = false)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(ui.consent, { c -> vm.edit { it.copy(consent = c) } }, colors = CheckboxDefaults.colors(checkedColor = RzColors.Cyan))
+                    Text(stringResource(R.string.onb_consent), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextPrimary)
+                }
+            }
+            OnbStep.SCHEDULE -> SystemWindow(label = stringResource(R.string.onb_schedule_title)) {
+                Text(stringResource(R.string.onb_schedule_help), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (1..7).forEach { d ->
+                        RzChip(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.getDefault()), d in ui.days, { vm.edit { it.copy(days = it.days.toggle(d)) } })
+                    }
+                }
+                if (ui.days.size in 2..6) {
+                    val rest = vm.restDaysFor(ui.days).joinToString { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+                    Text(stringResource(R.string.onb_rest_days, rest), style = MaterialTheme.typography.bodyMedium, color = RzColors.Cyan)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Switch(ui.reminderOn, { on ->
+                        vm.edit { it.copy(reminderOn = on) }
+                        if (on && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    })
+                    Text(stringResource(R.string.onb_reminder), color = RzColors.TextPrimary)
+                }
+                if (ui.reminderOn) {
+                    Text(stringResource(R.string.onb_reminder_time, "%02d:00".format(ui.reminderHour)), color = RzColors.TextMuted)
+                    Stepper(ui.reminderHour, { h -> vm.edit { it.copy(reminderHour = h) } }, min = 5, max = 22, suffix = ":00")
+                }
+            }
+            OnbStep.SAFETY -> SystemWindow(label = stringResource(R.string.onb_safety_title)) {
+                Text(stringResource(R.string.onb_safety_body), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextPrimary)
+                Text(app.rankzero.android.ui.systemLine("safety_stop"), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
+            }
+        }
+        ui.error?.let { Text(it, color = RzColors.Warning) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (ui.step != OnbStep.PROFILE) GlowButton(stringResource(R.string.action_back), onClick = vm::back, enabled = !ui.busy)
+            GlowButton(
+                stringResource(if (ui.step == OnbStep.SAFETY) R.string.onb_safety_ack else R.string.action_continue),
+                onClick = vm::next,
+                enabled = !ui.busy && (ui.step != OnbStep.PROFILE || ui.username.length >= 3),
+            )
+        }
+    }
+}
+
+private fun <T> Set<T>.toggle(v: T) = if (v in this) this - v else this + v
