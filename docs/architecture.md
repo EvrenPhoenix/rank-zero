@@ -6,9 +6,9 @@ Android app (Compose, offline-first)          Cloudflare
 │ app ── feature screens        │ ────────▶ │ Worker (Hono, Zod, OpenAPI)      │
 │ core:designsystem (theme, UI) │           │  ├─ D1 (SQLite): players, quests │
 │ core:data (Room, Retrofit)    │           │  ├─ KV: config overrides, caches │
-│ core:domain (pure Kotlin)     │           │  ├─ Cron + Queues (Phase 1.5)    │
+│ core:domain (pure Kotlin)     │           │  ├─ Cron + Queue (AI tuning)     │
 └───────────────────────────────┘           │  ├─ Durable Objects (Phase 2/3)  │
-            ▲                               │  └─ AI via NVIDIA (Phase 1.5)    │
+            ▲                               │  └─ AI via NVIDIA (off for now)  │
             │ shared/ (contracts)           └──────────────────────────────────┘
             └── game-config · test-vectors · openapi
 ```
@@ -38,6 +38,15 @@ Full contract: `shared/openapi/openapi.json` (also served at `/openapi.json`).
 | Me | `GET /v1/me`, `PUT /v1/me/profile`, `PUT /v1/me/settings`, `PUT /v1/me/title`, `GET /v1/me/export`, `DELETE /v1/me` |
 | Game | `POST /v1/awakening`, `GET /v1/status`, `GET /v1/quests`, `POST /v1/sync`, `GET /v1/titles` |
 
+### AI-tuned quests (Phase 1.5, [ADR-0013](decisions/0013-ai-quests.md))
+The rule engine always writes the quest first. When AI is on, it tunes the quest in the background:
+1. An hourly cron (`7 * * * *`) queues players at their local midnight, and a no-pain check-in also queues them.
+2. The queue consumer (`src/jobs/ai.ts`) calls `tuneQuest` (`src/ai/tune.ts`). It skips when caps are hit or the quest is not a normal one, or the player has already started it.
+3. Otherwise it sends a minimal context (`src/ai/prompt.ts`: no identity) to an OpenAI-compatible provider (`src/ai/client.ts`). The model picks from a closed menu (`src/ai/decision.ts`). The answer is parsed strictly, applied, and checked so volume never goes up.
+4. The quest is swapped with a guarded write, then the result is logged in `ai_generations`.
+
+Every failure keeps the rule quest. Off unless `AI_ENABLED="true"`, the `NVIDIA_API_KEY` secret is set and `AI_QUEUE` is bound. Model choice: `docs/ai-eval.md`.
+
 Game state lives in D1 (`track_progress`, `daily_quests` + `quest_exercises`, `xp_events` ledger, `player_stats`, `personal_bests`, `player_titles`). `src/services/game.ts` runs the quest life cycle: ensure (generate/rebuild) → idempotent ops → finalize (progression, XP, stats, bests, streak, titles, rank).
 
 ## Android (`android/`)
@@ -50,4 +59,4 @@ Game state lives in D1 (`track_progress`, `daily_quests` + `quest_exercises`, `x
 - Min SDK 26, target/compile SDK 37 (compile 37.1).
 
 ## Data model
-See `backend/migrations/0001_init.sql` (Phase 0/1 tables): users, auth identities, magic links (dev/staging only), rotating refresh tokens, profiles, player settings, Awakening results, track progress, daily quests + exercises, check-ins, XP ledger, player stats, rank history, titles, sync ops.
+See `backend/migrations/0001_init.sql` (Phase 0/1 tables): users, auth identities, magic links (dev/staging only), rotating refresh tokens, profiles, player settings, Awakening results, track progress, daily quests + exercises, check-ins, XP ledger, player stats, rank history, titles, sync ops. Later migrations: `0002`-`0003` (Phase 1 game state), `0004` (`ai_generations` log, `quest_exercises.adapted`).
