@@ -198,5 +198,28 @@ class QuestRepositoryTest {
         assertThat(q.kind).isEqualTo("normal")
         assertThat(q.exercises.map { it.exerciseId }).containsExactly("wall_pushup", "box_squat", "dead_bug", "brisk_walk").inOrder()
         assertThat(dao.quests.value.getValue("2026-12-07").local).isTrue()
+        assertThat(q.source).isEqualTo("rules_local")
+    }
+
+    @Test
+    fun `an AI-tuned quest from the server keeps its source and adapted flags`() = runTest {
+        val body = """{"id":"q1","date":"2026-12-07","kind":"normal","dayType":"training","messageKey":"ai_reason_low_energy",
+            "completion":0,"source":"ai","exercises":[{"position":0,"track":"push","exerciseId":"wall_pushup","stage":0,"unit":"reps",
+            "perSide":false,"amounts":[4,4],"restS":60,"done":[null,null],"finalized":false,"adapted":true}]}"""
+        val q = json.decodeFromString(QuestDto.serializer(), body)
+        seed(q)
+        val stored = repo.quest("2026-12-07")!!
+        assertThat(stored.source).isEqualTo("ai")
+        assertThat(stored.exercises[0].adapted).isTrue()
+    }
+
+    @Test
+    fun `a quest from an older server without the new fields still decodes`() {
+        val body = """{"id":"q1","date":"2026-12-07","kind":"normal","dayType":"training","messageKey":"quest_normal",
+            "completion":0,"exercises":[{"position":0,"track":"push","exerciseId":"wall_pushup","stage":0,"unit":"reps",
+            "perSide":false,"amounts":[5,5],"restS":60,"done":[null,null],"finalized":false}]}"""
+        val q = json.decodeFromString(QuestDto.serializer(), body)
+        assertThat(q.source).isEqualTo("rules")
+        assertThat(q.exercises[0].adapted).isFalse()
     }
 }

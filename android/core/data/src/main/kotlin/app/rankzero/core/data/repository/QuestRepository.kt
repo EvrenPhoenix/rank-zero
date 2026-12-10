@@ -112,6 +112,7 @@ class QuestRepository @Inject constructor(
                 exercises = q.exercises.mapIndexed { i, e ->
                     QuestExerciseDto(i, e.track, e.exerciseId, e.stage, e.unit.name.lowercase(), e.perSide, e.amounts, e.restS, e.amounts.map { null }, null, false)
                 },
+                source = "rules_local",
             ),
             local = true,
         )
