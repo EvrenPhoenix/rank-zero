@@ -7,7 +7,7 @@ Real workouts are run by an in-game **System**: small daily quests that adapt
 every day, XP and stats, ranks from **E** to **S**, and (later) parties, guilds,
 Rifts, dungeons and raids with other Challengers.
 
-> Status: **Phase 0 (Foundation) done; Phase 1 next.** See [docs/progress.md](docs/progress.md) and [docs/roadmap.md](docs/roadmap.md).
+> Status: **Phase 1 (solo MVP) done; Phase 1.5 (AI quests) next.** See [docs/progress.md](docs/progress.md) and [docs/roadmap.md](docs/roadmap.md).
 > Staging API: https://rank-zero-api-staging.assistant-service.workers.dev/health
 
 ## Repository layout
@@ -53,7 +53,8 @@ npm run dev            # http://localhost:8787  — try /health, /v1/config, /op
 ./gradlew :app:installDebug      # device/emulator connected
 ```
 
-Debug builds talk to `http://10.0.2.2:8787/` (your computer's `wrangler dev`, seen from the emulator).
+Debug builds talk to `http://10.0.2.2:8787/` (your computer's `wrangler dev`, seen from the emulator); CI builds point at staging.
+Google Sign-In needs an Android OAuth client for the package + signing SHA-1 (see `docs/deploy.md`); debug builds also offer a test sign-in with a magic-link token.
 Override with `rankzero.apiBaseUrl=https://…/` in `android/local.properties` or the `RZ_API_BASE_URL` env var.
 With no server reachable the app still works (it shows "Offline").
 
