@@ -3,31 +3,19 @@ package app.rankzero.core.data.network
 import app.rankzero.core.domain.progression.LevelCurve
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
-// Mirrors the Zod schemas in backend/src (contract: shared/openapi/openapi.json).
-
-@Serializable
-data class HealthDto(
-    val status: String,
-    val service: String,
-    val env: String,
-    val db: String,
-    val time: String,
-)
+// Mirrors the Zod schemas in backend/src/routes (contract: shared/openapi/openapi.json).
 
 @Serializable
-data class GameConfigDto(
-    val progression: ProgressionConfigDto,
-    val strings: GameStringsDto,
-)
+data class HealthDto(val status: String, val service: String, val env: String, val db: String, val time: String)
+
+// ------------------------------------------------------------------ config
+@Serializable
+data class GameConfigDto(val progression: ProgressionConfigDto, val strings: GameStringsDto)
 
 @Serializable
-data class ProgressionConfigDto(
-    val version: Int,
-    val levelCurve: LevelCurveDto,
-    val streak: StreakDto,
-    val ranks: List<String>,
-)
+data class ProgressionConfigDto(val version: Int, val levelCurve: LevelCurveDto, val streak: StreakDto, val ranks: List<String>)
 
 @Serializable
 data class LevelCurveDto(val base: Double, val exponent: Double, val maxLevel: Int) {
@@ -44,4 +32,162 @@ data class GameStringsDto(
     @SerialName("system_lines") val systemLines: Map<String, String>,
     val exercises: Map<String, String> = emptyMap(),
     val titles: Map<String, String> = emptyMap(),
+)
+
+// ------------------------------------------------------------------ auth
+@Serializable data class GoogleSignInRequest(val idToken: String)
+@Serializable data class MagicLinkRequest(val email: String)
+@Serializable data class MagicLinkResponse(val sent: Boolean, val devToken: String? = null)
+@Serializable data class MagicVerifyRequest(val token: String)
+@Serializable data class RefreshRequest(val refreshToken: String)
+
+@Serializable
+data class TokenPairDto(val accessToken: String, val refreshToken: String, val expiresIn: Int, val isNewUser: Boolean = false)
+
+// ------------------------------------------------------------------ me
+@Serializable
+data class ProfileDto(val username: String, val avatarId: String, val visibility: String, val equippedTitleId: String? = null)
+
+@Serializable
+data class SettingsDto(
+    val goals: List<String>,
+    val limitations: List<String>,
+    val limitationsNote: String? = null,
+    val trainingDays: List<Int>,
+    val restDays: List<Int> = emptyList(),
+    val reminderTime: String? = null,
+    val timezone: String,
+    val healthConsent: Boolean,
+    val startDate: String? = null,
+)
+
+@Serializable
+data class TrackProgressDto(val track: String, val stage: Int, val exerciseId: String, val amounts: List<Int>, val stageCount: Int)
+
+@Serializable
+data class StatsDto(val strength: Int, val endurance: Int, val agility: Int, val vitality: Int)
+
+@Serializable
+data class RankBestDto(val track: String, val minStage: Int, val minAmount: Int, val met: Boolean)
+
+@Serializable
+data class NextRankDto(val rank: String, val minLevel: Int, val minBestStreak: Int, val bests: List<RankBestDto>)
+
+@Serializable
+data class StatusDto(
+    val level: Int,
+    val xp: Int,
+    val xpIntoLevel: Int,
+    val xpForNextLevel: Int,
+    val rank: String,
+    val stats: StatsDto,
+    val streak: Int,
+    val bestStreak: Int,
+    val restDaysLeftThisWeek: Int,
+    val dungeonsCleared: Int,
+    val questsCompleted: Int,
+    val tracks: List<TrackProgressDto>,
+    val nextRank: NextRankDto? = null,
+)
+
+@Serializable
+data class MeDto(
+    val userId: String,
+    val email: String? = null,
+    val profile: ProfileDto? = null,
+    val settings: SettingsDto? = null,
+    val awakened: Boolean,
+    val today: String,
+    val status: StatusDto? = null,
+)
+
+@Serializable data class ProfileRequest(val username: String, val avatarId: String, val visibility: String = "friends", val birthYear: Int)
+
+@Serializable
+data class SettingsRequest(
+    val goals: List<String>,
+    val limitations: List<String>,
+    val limitationsNote: String? = null,
+    val trainingDays: List<Int>,
+    val reminderTime: String? = null,
+    val timezone: String,
+    val healthConsent: Boolean = true,
+)
+
+@Serializable
+data class AwakeningRequest(
+    val pushups: Int,
+    val pushupsPartial: Boolean,
+    val squats: Int,
+    val coreReps: Int,
+    val cardioMinutes: Int,
+    val cardioMode: String,
+)
+
+@Serializable
+data class AwakeningResultDto(val tracks: List<TrackProgressDto>, val stats: StatsDto, val rank: String, val startDate: String)
+
+@Serializable data class EquipTitleRequest(val titleId: String?)
+@Serializable data class EquipTitleResponse(val equippedTitleId: String?)
+@Serializable data class TitleDto(val id: String, val category: String, val rarity: String, val unlocked: Boolean)
+@Serializable data class TitlesDto(val titles: List<TitleDto>)
+
+// ------------------------------------------------------------------ quests
+@Serializable
+data class QuestExerciseDto(
+    val position: Int,
+    val track: String,
+    val exerciseId: String,
+    val stage: Int,
+    val unit: String,
+    val perSide: Boolean,
+    val amounts: List<Int>,
+    val restS: Int,
+    val done: List<Int?>,
+    val rating: String? = null,
+    val finalized: Boolean,
+)
+
+@Serializable
+data class QuestDto(
+    val id: String,
+    val date: String,
+    val kind: String,
+    val dayType: String,
+    val messageKey: String,
+    val completion: Int,
+    val completedAt: Long? = null,
+    val exercises: List<QuestExerciseDto>,
+)
+
+@Serializable data class QuestsDto(val today: String, val quests: List<QuestDto>)
+
+/** One offline action. `type` is set_done | exercise_rated | checkin; unused fields are omitted. */
+@Serializable
+data class SyncOpDto(
+    val opId: String,
+    val type: String,
+    val date: String,
+    val position: Int? = null,
+    val setIndex: Int? = null,
+    val amount: Int? = null,
+    val rating: String? = null,
+    val at: Long? = null,
+    val energy: Int? = null,
+    val soreness: Int? = null,
+    val sleep: Int? = null,
+    val pain: Boolean? = null,
+    val painArea: String? = null,
+)
+
+@Serializable data class SyncRequest(val ops: List<SyncOpDto>)
+@Serializable data class SkippedOpDto(val opId: String, val reason: String)
+
+@Serializable
+data class SyncResponseDto(
+    val applied: List<String>,
+    val skipped: List<SkippedOpDto>,
+    val events: List<JsonObject>,
+    val quests: List<QuestDto>,
+    val status: StatusDto? = null,
 )
