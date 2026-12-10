@@ -1,4 +1,4 @@
-# HANDOFF: read this first (updated 2026-12-10: Phase 1 wrapped up, waiting on Evren)
+# HANDOFF: read this first (updated 2026-12-10: Phase 1.5 built with AI off; ongoing UI polish; waiting on Evren)
 
 A new Claude session continues from here with no memory of the previous one.
 Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDOFF updates go through PRs like everything else (never pushed straight to main).
@@ -20,7 +20,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | #21 | ADR-0013 + safe decision menu (`backend/src/ai/decision.ts`, `prompt.ts`), `adapted` exercises never change progression (TS + Kotlin + vectors), `ai_reason_*` strings | merged |
 | next | Pipeline: provider client (`ai/client.ts`, OpenAI-compatible, optional AI Gateway), `ai/tune.ts`, hourly cron + queue consumer (`jobs/ai.ts`), check-in re-tune, migration 0004 (`ai_generations`, `quest_exercises.adapted`), API `source` + `adapted`, docs (deploy "Switching AI on", security) | #22 merged (`ec2b52b`) |
 | next | Android: `QuestDto.source` + `QuestExerciseDto.adapted` (defaults keep old servers working), offline quests marked `rules_local`, "System-tuned" marker on Today + exercise cards, `adapted_note` on the exercise screen, tests | #23 merged (`09a9eff`) |
-| next | Model eval: `npm run ai:eval` (`backend/src/ai/eval.ts`, 12 synthetic scenarios incl. 2 prompt-injection ones), optional `AI_REASONING_EFFORT` (sent only when set), results + recommendation in `docs/ai-eval.md` | open (branch `claude/upbeat-ride-jdm6nf`) |
+| next | Model eval: `npm run ai:eval` (`backend/src/ai/eval.ts`, 12 synthetic scenarios incl. 2 prompt-injection ones), optional `AI_REASONING_EFFORT` (sent only when set), results + recommendation in `docs/ai-eval.md` | #24 merged |
 
 ## 4. Next steps, in order
 1. Done: #24 merged; Deploy staging green for #23 and #24 (2026-12-10).
@@ -29,10 +29,29 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - Same flow as before, plus: API returns `source: rules` and `adapted: false`.
      - A no-pain check-in syncs in 0.83 s and keeps the rule quest (AI off).
      - Completing the quest (11 ops) syncs in 2.6 s.
-3. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
+3. **Ongoing UI polish with Evren's "Claude Duet" chat** (Evren's ask, 2026-12-10). Evren said: "Don't ask for ok. Just automate."
+   - Keep making small, mergeable improvements (UI and everything else), each through its own PR. Merge once CI is green.
+   - After each one, send a short report to the Duet session: what changed, what to improve next, and what's needed from Evren. Use `send_message` to the session that last messaged you from the Duet chat. It reviews and replies.
+   - Still Evren's call: the 7 decisions in section 8, anything costing money or outside the repo, and starting Phase 2.
+   - Done so far:
+     - #29: new app icon (`docs/brand/`) and the "System" look (`SystemFx.kt`).
+     - #30: Today opens on one "Next up" action, with a rank/XP/streak HUD and a "+N XP" pop.
+     - #31: check-in scales show words.
+   - Ideas queued:
+     - A warmer finish moment after the last exercise (quest-complete card with the XP total and streak).
+     - A Status screen pass.
+     - Empty, offline and first-day states.
+     - Screenshot tests (Paparazzi) so UI changes can be seen without a phone.
+4. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.
+- **Compiling Android in a Claude cloud session.** The container has no Android SDK. Install it once (a few minutes):
+  - Download the cmdline-tools zip from dl.google.com to `/root/android-sdk/cmdline-tools/latest`.
+  - Run `sdkmanager "platforms;android-37.1" "build-tools;37.0.0" platform-tools`.
+  - Write `sdk.dir=/root/android-sdk` to `android/local.properties` (git-ignored).
+  - `./gradlew :app:compileDebugKotlin` then works.
+  - Robolectric tests and lint usually fail here with 429s from Maven Central, so CI runs them.
 - **CI** (`.github/workflows/`): `ci.yml` on PRs/main (secret scan, backend, Android tests + lint + debug APK); `deploy-staging.yml` on push to main (Worker deploy + JWT secret if missing + smoke test; signed AAB + upload-key-signed debug APK); `deploy-production.yml` manual (type `deploy production`; production D1/KV don't exist yet: ask Evren first).
 - **Staging**: https://rank-zero-api-staging.assistant-service.workers.dev (Cloudflare account `43f672781197cf875864f0ec7e414d98`, free plan). D1 `rank-zero-staging`, KV `rank-zero-config-staging`. AI is **off** (`AI_ENABLED=false`, no NVIDIA key on the Worker).
 - **Secret names only** (values never in git or chat): GitHub Actions `CLOUDFLARE_API_TOKEN`, `RZ_UPLOAD_KEYSTORE_BASE64`, `RZ_UPLOAD_KEYSTORE_PASSWORD`. Worker secret `JWT_SECRET` (created by CI). Local `backend/.dev.vars`: `NVIDIA_API_KEY`, `JWT_SECRET` (git-ignored; recreate from `.dev.vars.example`). Signing-key backup: Evren's private Drive folder "Rank Zero - Signing Key (PRIVATE)".
