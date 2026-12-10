@@ -53,7 +53,9 @@ class WorkManagerSyncScheduler @Inject constructor(@ApplicationContext private v
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork("sync-now", ExistingWorkPolicy.REPLACE, req)
+        // APPEND_OR_REPLACE: never cancel a sync that is already sending (REPLACE did, so on a slow
+        // network every tap threw away the request in flight). The appended run picks up new ops.
+        WorkManager.getInstance(context).enqueueUniqueWork("sync-now", ExistingWorkPolicy.APPEND_OR_REPLACE, req)
     }
 
     /** Background refresh every 6 hours (pre-caches tomorrow's quest for offline use). */
