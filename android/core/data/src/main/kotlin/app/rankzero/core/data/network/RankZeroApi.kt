@@ -1,13 +1,39 @@
 package app.rankzero.core.data.network
 
+import okhttp3.ResponseBody
+import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
 
 interface RankZeroApi {
-    @GET("health")
-    suspend fun health(): HealthDto
+    @GET("health") suspend fun health(): HealthDto
+    @GET("v1/config") suspend fun config(): GameConfigDto
 
-    @GET("v1/config")
-    suspend fun config(): GameConfigDto
+    // auth (no access token needed)
+    @POST("v1/auth/google") suspend fun signInWithGoogle(@Body body: GoogleSignInRequest): TokenPairDto
+    @POST("v1/auth/magic-link") suspend fun requestMagicLink(@Body body: MagicLinkRequest): MagicLinkResponse
+    @POST("v1/auth/magic-link/verify") suspend fun verifyMagicLink(@Body body: MagicVerifyRequest): TokenPairDto
+    @POST("v1/auth/logout") suspend fun logout(@Body body: RefreshRequest)
+
+    // signed in
+    @GET("v1/me") suspend fun me(): MeDto
+    @PUT("v1/me/profile") suspend fun saveProfile(@Body body: ProfileRequest): ProfileDto
+    @PUT("v1/me/settings") suspend fun saveSettings(@Body body: SettingsRequest): SettingsDto
+    @POST("v1/awakening") suspend fun awakening(@Body body: AwakeningRequest): AwakeningResultDto
+    @GET("v1/status") suspend fun status(): StatusDto
+    @GET("v1/quests") suspend fun quests(): QuestsDto
+    @POST("v1/sync") suspend fun sync(@Body body: SyncRequest): SyncResponseDto
+    @GET("v1/titles") suspend fun titles(): TitlesDto
+    @PUT("v1/me/title") suspend fun equipTitle(@Body body: EquipTitleRequest): EquipTitleResponse
+    @GET("v1/me/export") suspend fun export(): ResponseBody
+    @DELETE("v1/me") suspend fun deleteAccount()
+}
+
+/** Refresh lives on its own client (no auth interceptor / authenticator) to avoid loops. */
+interface AuthRefreshApi {
+    @POST("v1/auth/refresh") suspend fun refresh(@Body body: RefreshRequest): TokenPairDto
 }
 
 /** Supplied by the app module (from BuildConfig), so data has no build-type knowledge. */
