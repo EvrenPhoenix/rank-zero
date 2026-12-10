@@ -153,7 +153,13 @@ private fun MainScaffold() {
                 composable<SettingsRoute> { SettingsScreen() }
                 composable<ExerciseRoute> { e ->
                     val r = e.toRoute<ExerciseRoute>()
-                    ExerciseScreen(date = r.date, position = r.position, onClose = { nav.popBackStack() })
+                    ExerciseScreen(
+                        date = r.date,
+                        position = r.position,
+                        onClose = { nav.popBackStack() },
+                        // Straight into the next exercise; Back still returns to Today, not to the finished one.
+                        onNext = { pos -> nav.navigate(ExerciseRoute(r.date, pos)) { popUpTo<TodayRoute>() } },
+                    )
                 }
                 composable<CheckinRoute> { e -> CheckinScreen(date = e.toRoute<CheckinRoute>().date, onDone = { nav.popBackStack() }) }
             }
