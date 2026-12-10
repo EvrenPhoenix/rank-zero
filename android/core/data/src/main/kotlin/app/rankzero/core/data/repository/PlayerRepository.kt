@@ -1,0 +1,103 @@
+package app.rankzero.core.data.repository
+
+import app.rankzero.core.data.auth.SessionManager
+import app.rankzero.core.data.database.GameDao
+import app.rankzero.core.data.database.SnapshotEntity
+import app.rankzero.core.data.network.AwakeningRequest
+import app.rankzero.core.data.network.AwakeningResultDto
+import app.rankzero.core.data.network.EquipTitleRequest
+import app.rankzero.core.data.network.GoogleSignInRequest
+import app.rankzero.core.data.network.MagicLinkRequest
+import app.rankzero.core.data.network.MagicVerifyRequest
+import app.rankzero.core.data.network.MeDto
+import app.rankzero.core.data.network.ProfileRequest
+import app.rankzero.core.data.network.RankZeroApi
+import app.rankzero.core.data.network.RefreshRequest
+import app.rankzero.core.data.network.SettingsRequest
+import app.rankzero.core.data.network.TitleDto
+import app.rankzero.core.data.network.TokenPairDto
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+import retrofit2.HttpException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** A readable message from an API error body ({ error: { message } }). */
+fun Throwable.userMessage(): String {
+    if (this is HttpException) {
+        val body = response()?.errorBody()?.string().orEmpty()
+        Regex("\"message\":\"([^\"]+)\"").find(body)?.let { return it.groupValues[1] }
+        return "Server error (${code()})"
+    }
+    return "No connection. Try again when you're online."
+}
+
+@Singleton
+class PlayerRepository @Inject constructor(
+    private val api: RankZeroApi,
+    private val dao: GameDao,
+    private val json: Json,
+    private val session: SessionManager,
+    private val quests: QuestRepository,
+    private val clock: Clock,
+) {
+    val me: Flow<MeDto?> = dao.observeSnapshot().map { s -> s?.let { json.decodeFromString(MeDto.serializer(), it.meJson) } }
+
+    suspend fun cachedMe(): MeDto? = dao.snapshot()?.let { json.decodeFromString(MeDto.serializer(), it.meJson) }
+
+    suspend fun refreshMe(): Result<MeDto> = runCatchingIo {
+        api.me().also { dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), it), updatedAtMillis = clock.nowMillis())) }
+    }
+
+    // auth
+    suspend fun signInWithGoogle(idToken: String) = signedIn { api.signInWithGoogle(GoogleSignInRequest(idToken)) }
+    suspend fun requestMagicLink(email: String) = runCatchingIo { api.requestMagicLink(MagicLinkRequest(email)) }
+    suspend fun verifyMagicLink(token: String) = signedIn { api.verifyMagicLink(MagicVerifyRequest(token.trim())) }
+
+    private suspend fun signedIn(call: suspend () -> TokenPairDto): Result<MeDto> = runCatchingIo {
+        session.onSignedIn(call())
+        refreshMe().getOrThrow()
+    }
+
+    // onboarding
+    suspend fun saveProfile(username: String, avatarId: String, birthYear: Int) =
+        runCatchingIo { api.saveProfile(ProfileRequest(username.trim(), avatarId, "friends", birthYear)); refreshMe().getOrThrow() }
+
+    suspend fun saveSettings(req: SettingsRequest) = runCatchingIo { api.saveSettings(req); refreshMe().getOrThrow() }
+
+    /** Submits the test; the result screen shows before [finishAwakening] moves the app on. */
+    suspend fun awakening(req: AwakeningRequest): Result<AwakeningResultDto> = runCatchingIo {
+        val r = api.awakening(req)
+        quests.clearAll()
+        r
+    }
+
+    suspend fun finishAwakening(): Result<MeDto> = runCatchingIo {
+        quests.refresh()
+        refreshMe().getOrThrow()
+    }
+
+    // titles
+    suspend fun titles(): Result<List<TitleDto>> = runCatchingIo { api.titles().titles }
+    suspend fun equipTitle(id: String?) = runCatchingIo { api.equipTitle(EquipTitleRequest(id)); refreshMe().getOrThrow() }
+
+    // privacy
+    suspend fun exportData(): Result<String> = runCatchingIo { api.export().string() }
+
+    suspend fun deleteAccount(): Result<Unit> = runCatchingIo {
+        api.deleteAccount()
+        clearLocal()
+    }
+
+    suspend fun signOut() {
+        session.refreshToken()?.let { runCatchingIo { api.logout(RefreshRequest(it)) } }
+        clearLocal()
+    }
+
+    private suspend fun clearLocal() {
+        session.signOut()
+        quests.clearAll()
+        dao.clearSnapshot()
+    }
+}
