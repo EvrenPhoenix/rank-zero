@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,7 @@ fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
             .defaultMinSize(minHeight = 44.dp)
             .border(BorderStroke(1.dp, if (selected) RzColors.Cyan else RzColors.Line), ChipShape)
             .background(if (selected) RzColors.Cyan.copy(alpha = 0.14f) else Color.Transparent, ChipShape)
+            .clip(ChipShape)
             .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -76,6 +78,7 @@ private fun StepButton(label: String, description: String, enabled: Boolean, onC
             .size(56.dp)
             .energyEdge(ChipShape, animated = false)
             .background(RzColors.PanelHigh, ChipShape)
+            .clip(ChipShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
