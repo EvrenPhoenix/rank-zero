@@ -1,8 +1,8 @@
 # Phase 1 demo: your own Awakening and first quest
 
 ## Before you start (once)
-- Google Cloud → `rank-zero-517304` → Google Auth Platform → Clients → **+ Create client → Android**: package `app.rankzero.android.debug`, SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88`.
-- Your Gmail must be a **test user** on the consent screen.
+- ✅ Android OAuth client exists (Google Cloud `rank-zero-517304`, package `app.rankzero.android.debug`, upload-key SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88`).
+- Sign in with a Google account that is a **test user** on the consent screen (other accounts are refused while the app is in Testing).
 
 ## Install
 1. GitHub → rank-zero → Actions → latest **Deploy staging** run on `main` → Artifacts → `rank-zero-debug-apk` (this build is signed for Google Sign-In).
