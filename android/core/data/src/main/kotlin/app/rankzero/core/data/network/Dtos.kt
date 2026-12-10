@@ -42,4 +42,6 @@ data class GameStringsDto(
     val version: Int,
     val terms: Map<String, String>,
     @SerialName("system_lines") val systemLines: Map<String, String>,
+    val exercises: Map<String, String> = emptyMap(),
+    val titles: Map<String, String> = emptyMap(),
 )
