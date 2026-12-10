@@ -51,6 +51,8 @@ data class GenerateInput(
     val history: List<DayRecord>,
     val painToday: Boolean,
     val painDaysLast7: Int,
+    /** Player's current local date; days on/after it are in progress, never "missed". */
+    val asOf: String? = null,
 ) {
     val context get() = PlayerContext(trainingDays, limitations, startDate)
 }

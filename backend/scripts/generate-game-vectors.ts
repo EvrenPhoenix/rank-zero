@@ -143,6 +143,23 @@ for (let i = 0; i < 150; i++) {
   };
   quests.push({ input, expected: generateQuest(input) });
 }
+// pre-generated "tomorrow" quests: today (asOf) is still in progress
+for (let i = 0; i < 40; i++) {
+  const asOf = addDays(baseDate, int(0, 13));
+  const startDate = addDays(asOf, -int(0, 30));
+  const input: GenerateInput = {
+    date: addDays(asOf, 1),
+    asOf,
+    startDate,
+    trainingDays: randomTrainingDays(),
+    limitations: randomLimitations(),
+    tracks: TRACKS.map(randomState),
+    history: randomHistory(asOf, startDate),
+    painToday: false,
+    painDaysLast7: 0,
+  };
+  quests.push({ input, expected: generateQuest(input) });
+}
 
 // ---------------------------------------------------------------- streak
 const streak: unknown[] = [];
