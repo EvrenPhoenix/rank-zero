@@ -661,6 +661,15 @@
               "rest"
             ]
           },
+          "source": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "rules_local",
+              "ai"
+            ],
+            "description": "ai = rule quest tuned by the AI (ADR-0013)"
+          },
           "messageKey": {
             "type": "string"
           },
@@ -685,6 +694,7 @@
           "date",
           "kind",
           "dayType",
+          "source",
           "messageKey",
           "completion",
           "completedAt",
@@ -755,6 +765,10 @@
           },
           "finalized": {
             "type": "boolean"
+          },
+          "adapted": {
+            "type": "boolean",
+            "description": "Eased by the AI for today (never changes progression)"
           }
         },
         "required": [
@@ -768,7 +782,8 @@
           "restS",
           "done",
           "rating",
-          "finalized"
+          "finalized",
+          "adapted"
         ]
       },
       "GameEvent": {

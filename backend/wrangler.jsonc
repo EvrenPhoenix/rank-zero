@@ -16,8 +16,12 @@
     "AI_PROVIDER": "nvidia",
     "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
     "AI_MODEL": "unset",
-    // AI stays OFF until Phase 1.5 ships auth + per-user limits (docs/security.md).
+    // AI stays OFF until the owner switches it on (ADR-0010, ADR-0013).
     "AI_ENABLED": "false",
+    // Optional Cloudflare AI Gateway URL in front of the provider (ADR-0013); empty = direct.
+    "AI_GATEWAY_URL": "",
+    // Max AI tuning attempts per day across all users (cost guard).
+    "AI_DAILY_CAP": "200",
     // Google Sign-In Web client ID (public). Project rank-zero-517304, Testing mode.
     "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
     // Email magic links are dev/staging only until there's a domain (ADR-0004).
@@ -34,6 +38,11 @@
     },
   ],
   "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "local-dev-config" }],
+  // AI tuning jobs (ADR-0013). Queues are on the free plan (10k ops/day). Not inherited: each env repeats.
+  "queues": {
+    "producers": [{ "binding": "AI_QUEUE", "queue": "rank-zero-ai-dev" }],
+    "consumers": [{ "queue": "rank-zero-ai-dev", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 1 }],
+  },
   // Rate limits (Workers Rate Limiting binding, free plan). Per Cloudflare location.
   // Not inherited by environments, so each env repeats them.
   "ratelimits": [
@@ -49,14 +58,16 @@
       // Public test address: https://rank-zero-api-staging.assistant-service.workers.dev
       "workers_dev": true,
       "preview_urls": false,
-      // Daily clean-up: purge accounts deleted > 30 days ago, expired tokens.
-      "triggers": { "crons": ["17 3 * * *"] },
+      // Daily clean-up (03:17 UTC) and hourly AI tuning enqueue (src/index.ts).
+      "triggers": { "crons": ["17 3 * * *", "7 * * * *"] },
       "vars": {
         "APP_ENV": "staging",
         "AI_PROVIDER": "nvidia",
         "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
         "AI_MODEL": "unset",
         "AI_ENABLED": "false",
+        "AI_GATEWAY_URL": "",
+        "AI_DAILY_CAP": "200",
         "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
         "MAGIC_LINKS_ENABLED": "true",
         "EMAIL_PROVIDER": "log",
@@ -70,6 +81,7 @@
         },
       ],
       "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "9433f935562c474991b2575c206c515c" }],
+      // AI_QUEUE (rank-zero-ai-staging) is added when AI is switched on here: see docs/deploy.md "Switching AI on".
       "ratelimits": [
         { "name": "RL_PUBLIC", "namespace_id": "7201", "simple": { "limit": 120, "period": 60 } },
         { "name": "RL_AI", "namespace_id": "7203", "simple": { "limit": 10, "period": 60 } },
@@ -80,13 +92,15 @@
       "name": "rank-zero-api",
       "workers_dev": false,
       "preview_urls": false,
-      "triggers": { "crons": ["17 3 * * *"] },
+      "triggers": { "crons": ["17 3 * * *", "7 * * * *"] },
       "vars": {
         "APP_ENV": "production",
         "AI_PROVIDER": "nvidia",
         "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
         "AI_MODEL": "unset",
         "AI_ENABLED": "false",
+        "AI_GATEWAY_URL": "",
+        "AI_DAILY_CAP": "200",
         "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
         "MAGIC_LINKS_ENABLED": "false",
         "EMAIL_PROVIDER": "log",
@@ -100,6 +114,7 @@
         },
       ],
       "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "REPLACE_WITH_PRODUCTION_KV_ID" }],
+      // AI_QUEUE (rank-zero-ai-production) is added when AI is switched on here: see docs/deploy.md "Switching AI on".
       "ratelimits": [
         { "name": "RL_PUBLIC", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } },
         { "name": "RL_AI", "namespace_id": "7303", "simple": { "limit": 10, "period": 60 } },

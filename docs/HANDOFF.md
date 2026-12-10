@@ -6,7 +6,7 @@ Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDO
 ## 1. Project and phase
 **Rank Zero**: original fitness RPG for Android ("Everyone starts at zero."). Real workouts as daily quests, XP/stats, ranks E→S; later parties, guilds, Rifts, dungeons. Owner: **Evren** (GitHub `EvrenPhoenix`), often on a phone: keep summaries short.
 Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, KV), `shared/` (game config, test vectors, OpenAPI), `docs/`.
-**Current phase: Phase 1 (solo MVP): built, merged, deployed to staging, E2E re-verified. Waiting for Evren's phone test + OK.** Next phase after OK: 1.5 (AI quests, `docs/roadmap.md`). Do not start it without that OK.
+**Current phase: Phase 1.5 (AI-tuned quests), in progress.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). Leave the phone test build as it is (optimised-build question still unanswered).
 
 ## 2. Merged to `main` and deployed to staging
 - Phase 0 foundation (PRs #1, #8, #9).
@@ -14,13 +14,17 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
 - **Debug APK for the phone** (signed with the upload key): Deploy staging run 48512583770, artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48512583770/artifacts/16388150277 (expires 2027-01-09; a newer Deploy staging run on main also works).
 
-## 3. Open PRs
-None from Phase 1. (This handoff update came in through its own small docs PR from `claude/upbeat-ride-jdm6nf`.)
+## 3. Phase 1.5 PRs
+| PR | What | State |
+|---|---|---|
+| #21 | ADR-0013 + safe decision menu (`backend/src/ai/decision.ts`, `prompt.ts`), `adapted` exercises never change progression (TS + Kotlin + vectors), `ai_reason_*` strings | merged |
+| next | Pipeline: provider client (`ai/client.ts`, OpenAI-compatible, optional AI Gateway), `ai/tune.ts`, hourly cron + queue consumer (`jobs/ai.ts`), check-in re-tune, migration 0004 (`ai_generations`, `quest_exercises.adapted`), API `source` + `adapted`, docs (deploy "Switching AI on", security) | open (branch `claude/upbeat-ride-jdm6nf`) |
 
 ## 4. Next steps, in order
-1. **Phone test feedback (2026-12-10):** "It's perfect", but buttons need to feel much more responsive. Fixed in **PR #19** (merged, deployed; new APK: Deploy staging run 48554819753, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48554819753/artifacts/16410632415): visible cyan press ripple everywhere (screens without a Surface rippled black-on-black), GlowButton press-in + spinner while busy, animated energy edge reads its phase only while drawing (it recomposed every button/panel/exercise card each frame), main nav fade 700 ms → 150 ms. Waiting for Evren to re-test. Open question for Evren (asked, no answer yet): make the phone build an optimised, non-debuggable build (same package `app.rankzero.android.debug`, so sign-in keeps working) since debuggable Compose builds are much slower.
-2. Wait for Evren's **OK for Phase 1.5**. Fix anything else they report first (small PRs).
-3. After the OK: start Phase 1.5 per `docs/roadmap.md` (AI stays behind `requireAi`; AI off on staging/production until Evren says otherwise).
+1. Merge the pipeline PR once CI is green (deploys migration 0004 to staging; AI stays off, staging has no queue binding on purpose).
+2. Android PR: parse `source`/`adapted`, show the `ai_reason_*` line and a small "System-tuned" marker on Today/exercise; tests. (Kotlin DTOs ignore unknown keys today, so nothing breaks before this.)
+3. Model eval PR: `npm run ai:eval` (fixed scenarios → valid-answer rate, chosen actions, latency) against NVIDIA candidates. Needs an NVIDIA key: ask Evren to add it with the session's credential form (host `integrate.api.nvidia.com`), never in chat.
+4. End of phase: docs (progress, roadmap, architecture), summary to Evren with the owner decisions from ADR-0013 (model, fresh key as Worker secret, CI token + Queues Edit, `AI_ENABLED` on staging, privacy text). AI is only switched on after Evren says so.
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.

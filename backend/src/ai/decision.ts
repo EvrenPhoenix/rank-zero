@@ -51,7 +51,15 @@ export function parseDecision(text: string): Checked<AiDecision> {
   try {
     raw = JSON.parse(body);
   } catch {
-    return { ok: false, reason: "not_json" };
+    // Some models wrap the object in a sentence; take the outermost {...} (still schema-checked).
+    const from = body.indexOf("{");
+    const to = body.lastIndexOf("}");
+    try {
+      raw = from >= 0 && to > from ? JSON.parse(body.slice(from, to + 1)) : undefined;
+    } catch {
+      raw = undefined;
+    }
+    if (raw === undefined) return { ok: false, reason: "not_json" };
   }
   const parsed = DecisionSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, reason: "schema" };
