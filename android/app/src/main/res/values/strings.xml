@@ -116,6 +116,27 @@
     <string name="checkin_energy">Energy</string>
     <string name="checkin_soreness">Soreness</string>
     <string name="checkin_sleep">Sleep</string>
+    <string-array name="checkin_energy_words">
+        <item>Drained</item>
+        <item>Low</item>
+        <item>Okay</item>
+        <item>Good</item>
+        <item>Charged</item>
+    </string-array>
+    <string-array name="checkin_soreness_words">
+        <item>None</item>
+        <item>A little</item>
+        <item>Noticeable</item>
+        <item>Sore</item>
+        <item>Very sore</item>
+    </string-array>
+    <string-array name="checkin_sleep_words">
+        <item>Barely slept</item>
+        <item>Short</item>
+        <item>Okay</item>
+        <item>Good</item>
+        <item>Great</item>
+    </string-array>
     <string name="checkin_pain">Any pain today?</string>
     <string name="checkin_pain_where">Where?</string>
     <string name="checkin_yes">Yes</string>
