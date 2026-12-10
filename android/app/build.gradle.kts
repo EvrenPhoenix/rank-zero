@@ -21,6 +21,9 @@ fun setting(env: String, prop: String): String? {
 
 // Default = local `wrangler dev` seen from the Android emulator.
 val apiBaseUrl = setting("RZ_API_BASE_URL", "rankzero.apiBaseUrl") ?: "http://10.0.2.2:8787/"
+// Google Sign-In Web client ID (public, not a secret): project rank-zero-517304.
+val googleWebClientId = setting("RZ_GOOGLE_WEB_CLIENT_ID", "rankzero.googleWebClientId")
+    ?: "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com"
 
 android {
     namespace = "app.rankzero.android"
@@ -30,6 +33,7 @@ android {
         versionCode = (setting("RZ_VERSION_CODE", "rankzero.versionCode") ?: "1").toInt()
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     // Release signing: keystore + passwords come ONLY from env/CI secrets.
@@ -51,6 +55,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // CI signs debug builds with the upload key too, so Google Sign-In's
+            // registered SHA-1 stays the same on every build (ADR-0012).
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
         release {
             isMinifyEnabled = true
@@ -82,6 +89,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

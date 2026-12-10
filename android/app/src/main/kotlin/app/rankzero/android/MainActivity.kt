@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import app.rankzero.android.navigation.RankZeroNavHost
+import app.rankzero.android.navigation.RankZeroRoot
 import app.rankzero.core.designsystem.theme.RankZeroTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -15,8 +15,6 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent {
-            RankZeroTheme { RankZeroNavHost() }
-        }
+        setContent { RankZeroTheme { RankZeroRoot() } }
     }
 }

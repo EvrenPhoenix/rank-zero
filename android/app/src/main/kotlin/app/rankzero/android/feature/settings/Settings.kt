@@ -1,0 +1,109 @@
+package app.rankzero.android.feature.settings
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.rankzero.android.BuildConfig
+import app.rankzero.android.R
+import app.rankzero.android.notifications.ReminderScheduler
+import app.rankzero.core.data.network.SettingsRequest
+import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.data.repository.userMessage
+import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.Stepper
+import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.theme.RzColors
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.io.File
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(private val player: PlayerRepository, private val reminders: ReminderScheduler) : ViewModel() {
+    val me = player.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private val _message = MutableStateFlow<String?>(null)
+    val message = _message.asStateFlow()
+
+    fun setReminder(hour: Int?) = viewModelScope.launch {
+        val s = player.cachedMe()?.settings ?: return@launch
+        val time = hour?.let { "%02d:00".format(it) }
+        val r = player.saveSettings(SettingsRequest(s.goals, s.limitations, s.limitationsNote, s.trainingDays, time, s.timezone))
+        if (r.isSuccess) reminders.schedule(time) else _message.value = r.exceptionOrNull()?.userMessage()
+    }
+
+    fun export(context: Context) = viewModelScope.launch {
+        player.exportData()
+            .onSuccess { json ->
+                val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+                val file = File(dir, "rank-zero-export.json").apply { writeText(json) }
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+            }
+            .onFailure { _message.value = it.userMessage() }
+    }
+
+    fun delete() = viewModelScope.launch { player.deleteAccount().onFailure { _message.value = it.userMessage() } }
+    fun signOut() = viewModelScope.launch { reminders.schedule(null); player.signOut() }
+}
+
+@Composable
+fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
+    val me by vm.me.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var confirmDelete by remember { mutableStateOf(false) }
+    val reminder = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SystemWindow(label = stringResource(R.string.settings_reminders), animatedEdge = false) {
+            if (reminder != null) {
+                Stepper(reminder, { vm.setReminder(it) }, min = 5, max = 22, suffix = ":00")
+                TextButton(onClick = { vm.setReminder(null) }) { Text("Turn off") }
+            } else TextButton(onClick = { vm.setReminder(18) }) { Text("Turn on (18:00)") }
+        }
+        SystemWindow(animatedEdge = false) {
+            Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+            GlowButton(stringResource(R.string.settings_export), onClick = { vm.export(context) }, modifier = Modifier.fillMaxWidth())
+            GlowButton(stringResource(R.string.settings_signout), onClick = vm::signOut, modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) }
+        }
+        message?.let { Text(it, color = RzColors.Warning) }
+        Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            text = { Text(stringResource(R.string.settings_delete_confirm)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete() }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
