@@ -2,15 +2,25 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
-## Phase 1 · MVP (solo): in progress
+## Phase 1 · MVP (solo) ✅ (built 2026-12-10)
 
-- [x] Game config: ladders (push starts at wall push-ups), rules, ranks, titles, exercise/title wording
-- [x] Engine (TS + Kotlin) + golden vectors, ADR-0011 (PR #10)
-- [ ] Backend: Google Sign-In + tokens, dev/staging magic links, game API, migration 0002
-- [ ] Android: sign-in, Awakening, daily quests, status, titles, rank-up, offline sync, reminders
-- [ ] Staging deploy + end-to-end check, docs, APK link
+**Done**
+- **Engine** (PR #11, #15): rule-based quests in TS (authoritative) + Kotlin (offline), golden vectors (190 quest cases). Push starts at **wall push-ups** (0 or partial push-ups). Safety in code: weekly volume ≤110%, one stage at a time after 2 target hits, 1-2 rest days + light days, recovery (70%) and slipping (one small set) after missed training days, pain → gentle mobility, limitations respected, no diet/weight wording.
+- **Backend** (PR #12, #13, #15): Google Sign-In (ID-token verification), rotating refresh tokens + JWT access tokens, dev/staging-only magic links via `EmailSender` (log), auth rate limit; profile (13+, built-in avatars), settings (health-data consent), Awakening, status, quests (today + tomorrow, rebuilt when stale), idempotent sync, titles, export, delete + 30-day purge cron. Migrations 0002-0003.
+- **Android** (PR #14): Credential Manager sign-in (+ debug test-token sign-in), onboarding, Awakening test + animated result, Today, exercise screen (sets, rest timer, hold timer, ratings, XP), check-in, Status, Titles, Settings (reminder, export, delete, sign out), rank-up sequence + share card, stage-up/title/level dialogs. Offline-first (Room + outbox + WorkManager), local reminders + midnight pre-build. Original avatars and exercise illustrations drawn in code.
+- **Verified on staging** (end-to-end script): sign-in → Awakening (partial push-up → wall push-ups 2×5) → today's quest → complete → 120 XP, level 2, streak 1, First Step → idempotent replay → export → no AI route → delete.
 
-Google Sign-In: Web client ID received (`580909247682-…apps.googleusercontent.com`, project `rank-zero-517304`, Testing mode). **Waiting on owner:** an Android OAuth client for `app.rankzero.android.debug` with SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88` (CI signs debug builds with the upload key so the SHA-1 is stable).
+**Incidents**
+- PR #8 hadn't actually fixed the rate-limit test (scripted edit silently matched nothing); it failed the PR #12 deploy. Fixed for real in #13.
+- E2E found tomorrow's pre-cached quest showing "recovery" while today was still in progress. Fixed in #15 (`asOf`, `generated_on`).
+
+**Owner actions**
+- Create the **Android OAuth client** in Google Cloud (`app.rankzero.android.debug`, SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88`). Until then Google Sign-In on the phone shows a set-up message.
+
+**Not in Phase 1 (by design):** AI (Phase 1.5), push notifications (Phase 2), avatar uploads (R2, Phase 3).
+
+## Next: Phase 1.5 · AI
+NVIDIA model selection, AI Gateway, cron + queue generation, strict validation + rule-engine fallback, check-ins into the prompt, slipping detection. AI stays behind `requireAi`.
 
 ## Phase 0 · Foundation ✅ (done 2026-12-08)
 

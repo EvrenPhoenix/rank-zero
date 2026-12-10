@@ -28,19 +28,25 @@ Android app (Compose, offline-first)          Cloudflare
 - `migrations/`: D1 SQL migrations (STRICT tables, epoch-ms timestamps, local dates as `YYYY-MM-DD`). Never edit a shipped migration.
 - Tests run inside the real Workers runtime (`@cloudflare/vitest-plugin`) against migrated D1/KV.
 
-### Endpoints (Phase 0)
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/health` | liveness + D1 check + feature flags (`features.ai`) |
-| GET | `/v1/config` | progression numbers + game wording (ETag) |
-| GET | `/openapi.json` | live contract |
+### Endpoints (Phase 1)
+Full contract: `shared/openapi/openapi.json` (also served at `/openapi.json`).
+
+| Area | Routes |
+|---|---|
+| System | `GET /health`, `GET /v1/config`, `GET /openapi.json` |
+| Auth (rate-limited) | `POST /v1/auth/google`, `/v1/auth/refresh`, `/v1/auth/logout`; dev/staging only: `/v1/auth/magic-link`, `/v1/auth/magic-link/verify` |
+| Me | `GET /v1/me`, `PUT /v1/me/profile`, `PUT /v1/me/settings`, `PUT /v1/me/title`, `GET /v1/me/export`, `DELETE /v1/me` |
+| Game | `POST /v1/awakening`, `GET /v1/status`, `GET /v1/quests`, `POST /v1/sync`, `GET /v1/titles` |
+
+Game state lives in D1 (`track_progress`, `daily_quests` + `quest_exercises`, `xp_events` ledger, `player_stats`, `personal_bests`, `player_titles`). `src/services/game.ts` runs the quest life cycle: ensure (generate/rebuild) → idempotent ops → finalize (progression, XP, stats, bests, streak, titles, rank).
 
 ## Android (`android/`)
 - `build-logic/`: convention plugins (`rankzero.android.application/library/compose`, `rankzero.hilt`, `rankzero.jvm.library`) and the game-strings generator.
 - `core:domain`: pure Kotlin/JVM, fastest tests.
 - `core:data`: Retrofit + kotlinx.serialization, Room (schemas exported to `core/data/schemas`), repositories, Hilt module.
 - `core:designsystem`: dark-only theme, `SystemWindow`, `GlowButton`, `EnergyBar`, `StatRow`, `RankBadge`, generated game strings.
-- `app`: activity, navigation (type-safe routes), feature screens. Feature modules split out as they grow (Phase 1+).
+- `core:data` also holds sessions (Keystore-encrypted refresh token, refresh on 401), the offline outbox + `SyncWorker`, and the bundled game config (ADR-0012).
+- `app`: root navigation (intro → sign-in → onboarding → Awakening → tabs), feature screens (`feature/*`), reminders (`notifications/`). Feature modules can be split out when they grow.
 - Min SDK 26, target/compile SDK 37 (compile 37.1).
 
 ## Data model
