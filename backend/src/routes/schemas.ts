@@ -1,0 +1,158 @@
+/** Request/response schemas shared by routes (they also generate the OpenAPI contract). */
+import { z } from "@hono/zod-openapi";
+import { LIMITATIONS, RANKS } from "../domain/game";
+
+export const TokenPairSchema = z
+  .object({
+    accessToken: z.string(),
+    refreshToken: z.string(),
+    expiresIn: z.number().int().openapi({ description: "Access token lifetime in seconds" }),
+    isNewUser: z.boolean(),
+  })
+  .openapi("TokenPair");
+
+export const LocalDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .openapi({ example: "2026-12-10" });
+export const TrackEnum = z.enum(["push", "legs", "core", "cardio"]);
+export const LimitationEnum = z.enum(LIMITATIONS);
+
+export const ProfileSchema = z
+  .object({
+    username: z.string(),
+    avatarId: z.string(),
+    visibility: z.enum(["public", "friends", "private"]),
+    equippedTitleId: z.string().nullable(),
+  })
+  .openapi("Profile");
+
+export const SettingsSchema = z
+  .object({
+    goals: z.array(z.string()),
+    limitations: z.array(LimitationEnum),
+    limitationsNote: z.string().nullable(),
+    trainingDays: z.array(z.number().int().min(1).max(7)),
+    restDays: z.array(z.number().int()),
+    reminderTime: z.string().nullable(),
+    timezone: z.string(),
+    healthConsent: z.boolean(),
+  })
+  .openapi("Settings");
+
+export const TrackStateSchema = z
+  .object({
+    track: TrackEnum,
+    stage: z.number().int(),
+    exerciseId: z.string(),
+    amounts: z.array(z.number().int()),
+    stageCount: z.number().int(),
+  })
+  .openapi("TrackProgress");
+
+export const StatusSchema = z
+  .object({
+    level: z.number().int(),
+    xp: z.number().int(),
+    xpIntoLevel: z.number().int(),
+    xpForNextLevel: z.number().int(),
+    rank: z.enum(RANKS),
+    stats: z.object({
+      strength: z.number().int(),
+      endurance: z.number().int(),
+      agility: z.number().int(),
+      vitality: z.number().int(),
+    }),
+    streak: z.number().int(),
+    bestStreak: z.number().int(),
+    restDaysLeftThisWeek: z.number().int(),
+    dungeonsCleared: z.number().int(),
+    questsCompleted: z.number().int(),
+    tracks: z.array(TrackStateSchema),
+    nextRank: z
+      .object({
+        rank: z.enum(RANKS),
+        minLevel: z.number().int(),
+        minBestStreak: z.number().int(),
+        bests: z.array(
+          z.object({ track: TrackEnum, minStage: z.number().int(), minAmount: z.number().int(), met: z.boolean() }),
+        ),
+      })
+      .nullable(),
+  })
+  .openapi("Status");
+
+export const MeSchema = z
+  .object({
+    userId: z.string(),
+    email: z.string().nullable(),
+    profile: ProfileSchema.nullable(),
+    settings: SettingsSchema.nullable(),
+    awakened: z.boolean(),
+    today: LocalDate,
+    status: StatusSchema.nullable(),
+  })
+  .openapi("Me");
+
+export const QuestExerciseSchema = z
+  .object({
+    position: z.number().int(),
+    track: z.enum(["push", "legs", "core", "cardio", "mobility"]),
+    exerciseId: z.string(),
+    stage: z.number().int(),
+    unit: z.enum(["reps", "seconds"]),
+    perSide: z.boolean(),
+    amounts: z.array(z.number().int()),
+    restS: z.number().int(),
+    done: z.array(z.number().int().nullable()),
+    rating: z.enum(["easy", "okay", "hard"]).nullable(),
+    finalized: z.boolean(),
+  })
+  .openapi("QuestExercise");
+
+export const QuestSchema = z
+  .object({
+    id: z.string(),
+    date: LocalDate,
+    kind: z.enum(["normal", "light", "rest", "recovery", "slipping", "mobility"]),
+    dayType: z.enum(["training", "light", "rest"]),
+    messageKey: z.string(),
+    completion: z.number().int(),
+    completedAt: z.number().int().nullable(),
+    exercises: z.array(QuestExerciseSchema),
+  })
+  .openapi("Quest");
+
+export const GameEventSchema = z
+  .object({ type: z.enum(["xp", "level_up", "stage_up", "title_unlocked", "rank_up", "quest_completed"]) })
+  .passthrough()
+  .openapi("GameEvent");
+
+const opBase = { opId: z.string().min(8).max(64), date: LocalDate };
+export const SyncOpSchema = z
+  .discriminatedUnion("type", [
+    z.object({
+      ...opBase,
+      type: z.literal("set_done"),
+      position: z.number().int().min(0).max(10),
+      setIndex: z.number().int().min(0).max(9),
+      amount: z.number().int().min(0).max(7200),
+    }),
+    z.object({
+      ...opBase,
+      type: z.literal("exercise_rated"),
+      position: z.number().int().min(0).max(10),
+      rating: z.enum(["easy", "okay", "hard"]),
+      at: z.number().int().optional(),
+    }),
+    z.object({
+      ...opBase,
+      type: z.literal("checkin"),
+      energy: z.number().int().min(1).max(5).optional(),
+      soreness: z.number().int().min(1).max(5).optional(),
+      sleep: z.number().int().min(1).max(5).optional(),
+      pain: z.boolean(),
+      painArea: z.string().max(80).optional(),
+    }),
+  ])
+  .openapi("SyncOp");

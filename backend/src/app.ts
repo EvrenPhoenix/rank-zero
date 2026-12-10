@@ -6,8 +6,11 @@ import { secureHeaders } from "hono/secure-headers";
 import { AppError, errorBody } from "./lib/errors";
 import { rateLimit } from "./middleware/rate-limit";
 import type { AppBindings } from "./lib/types";
+import { authRoutes } from "./routes/auth";
 import { configRoutes } from "./routes/config";
 import { healthRoutes } from "./routes/health";
+import { meRoutes } from "./routes/me";
+import { questRoutes } from "./routes/quests";
 
 export const API_VERSION = "0.1.0";
 
@@ -30,8 +33,17 @@ export function createApp() {
   app.use("*", rateLimit("RL_PUBLIC"));
   app.use("/v1/config", etag());
 
+  app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {
+    type: "http",
+    scheme: "bearer",
+    bearerFormat: "JWT",
+  });
+
   app.route("/", healthRoutes);
   app.route("/", configRoutes);
+  app.route("/", authRoutes);
+  app.route("/", meRoutes);
+  app.route("/", questRoutes);
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
