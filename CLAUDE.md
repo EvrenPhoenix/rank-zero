@@ -25,8 +25,19 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 - Any route that can call the AI must use `requireAi` (`backend/src/ai/guard.ts`): AI on + signed-in user + per-user `RL_AI` limit. A test checks the deployed config keeps AI off.
 - Hard progression safety rules live in code; the AI can never override them.
 
+## Game engine (Phase 1)
+- Rules: ADR-0011. TS `backend/src/domain/game` is authoritative; Kotlin `android/core/domain/.../game/Engine.kt` mirrors it for offline days. Change both, then `npm run vectors` and review the diff (CI runs `vectors:check`).
+- Safety rules are code, not config: weekly volume ≤110%, one stage at a time after 2 target hits, rest/light days, recovery 70% / slipping one set after missed training days, pain → mobility, limitations respected, no diet/weight wording.
+- Push starts at wall push-ups for 0 or partial push-ups. Never change that without the owner.
+
+## Android app
+- Flow: intro → sign-in → onboarding → Awakening → tabs (Today, Status, Titles, Settings). `navigation/RootViewModel` decides from session + `/v1/me`.
+- Offline-first (ADR-0012): every action updates Room at once + goes into the outbox; `SyncWorker` replays; pending ops are re-applied over server answers. Game config ships as assets copied from `shared/game-config` (`CopyGameConfigTask`).
+- Game wording via `ui/GameText.kt` (`R.string.system_*`, `ex_*`, `title_*`, `term_*`). Plain UI strings in `app/src/main/res/values/strings.xml`.
+- Google Sign-In: Web client ID is public config; Android client needs package + SHA-1. CI signs debug APKs with the upload key (SHA-1 `D6:C5:…:9D:88`), so test with the **Deploy staging** artifact.
+
 ## Original IP
-- All game wording lives in ONE file: `shared/game-config/game-strings.en.json` (Android generates `R.string.term_*`/`system_*` from it).
+- All game wording lives in ONE file: `shared/game-config/game-strings.en.json` (Android generates `R.string.term_*`/`system_*`/`ex_*`/`title_*` from it).
 - Terms: **Challenger** (never Hunter/Player), **Rift** (never Gate). Banned list: `shared/game-config/banned-terms.json` (enforced by a backend test). Flag anything that feels close to an existing series and propose an original alternative (`docs/glossary.md`).
 
 ## Commands
@@ -49,3 +60,7 @@ cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug :app:
 - Testing live per-IP limits from a Claude cloud session: egress IPs rotate per connection, so reuse one connection (one `curl` with many URLs).
 - Claude sessions can't write GitHub Actions secrets or use GraphQL (no Projects v2); the owner adds secrets.
 - Staging: https://rank-zero-api-staging.assistant-service.workers.dev (Cloudflare account `43f672781197cf875864f0ec7e414d98`).
+- **Verify scripted edits.** A Python `str.replace` that matches nothing fails silently (that's how PR #8 "fixed" nothing). Rewrite whole files or `assert old in s`, and grep for the new code before claiming a fix.
+- Robolectric's `nativeruntime-dist-compat` jar is often rate-limited (429) from Claude cloud sessions, so app UI tests and lint run in CI only.
+- Cloudflare blocks Python's default urllib user agent on workers.dev; send a User-Agent in scripts.
+- Staging E2E without Google: request a magic link, read the token from Workers logs (Cloudflare API `workers/observability/telemetry/query`, filter service `rank-zero-api-staging`; logs lag ~2 min), then delete the test account.

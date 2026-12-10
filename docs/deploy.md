@@ -18,6 +18,11 @@ Cloudflare dashboard → profile icon → **My Profile → API Tokens → Create
 Then GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret** → name `CLOUDFLARE_API_TOKEN`.
 `account_id` is in `wrangler.jsonc` (not a secret), so no account-ID secret is needed.
 
+## Google Sign-In
+- Google Cloud project `rank-zero-517304`, consent screen **External / Testing** (only listed test users can sign in until it's published, which needs the owner's OK).
+- **Web** client ID (public) is in `backend/wrangler.jsonc` (`GOOGLE_WEB_CLIENT_ID`) and `android/app/build.gradle.kts`.
+- **Android** client(s): package `app.rankzero.android.debug` (and `app.rankzero.android` for release tests) with the upload-key SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88`. CI signs debug builds with the upload key, so this SHA-1 covers CI APKs. Local builds use your own debug key: add its SHA-1 as another Android client.
+
 ## Android signing
 Release builds are signed with the **upload key** (Play App Signing holds the real app-signing key, so a lost upload key can be reset through Play Console).
 CI secrets: `RZ_UPLOAD_KEYSTORE_BASE64`, `RZ_UPLOAD_KEYSTORE_PASSWORD` (alias defaults to `rankzero-upload`; PKCS12 uses the same password for the key).
