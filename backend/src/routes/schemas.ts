@@ -37,6 +37,7 @@ export const SettingsSchema = z
     reminderTime: z.string().nullable(),
     timezone: z.string(),
     healthConsent: z.boolean(),
+    startDate: z.string().nullable().openapi({ description: "Local date of the Awakening (null before it)" }),
   })
   .openapi("Settings");
 
