@@ -111,6 +111,10 @@
     <string name="ex_rate_okay">Okay</string>
     <string name="ex_rate_hard">Hard</string>
     <string name="ex_xp_gained">+%1$d XP</string>
+    <string name="ex_complete">Exercise complete</string>
+    <string name="ex_quest_complete">Quest complete</string>
+    <string name="ex_next">Next: %1$s</string>
+    <string name="ex_back_today">Back to Today</string>
     <string name="ex_how_to">How to</string>
 
     <string name="checkin_energy">Energy</string>
