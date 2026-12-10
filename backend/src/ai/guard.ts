@@ -22,7 +22,7 @@ export const requireAi: MiddlewareHandler<AppBindings> = async (c, next) => {
   if (!isAiEnabled(c.env)) {
     return c.json(errorBody("forbidden", "AI features are switched off on this server.", c.get("requestId")), 503);
   }
-  const userId = (c.var as Record<string, unknown>)["userId"];
+  const userId = c.get("userId");
   if (typeof userId !== "string" || userId.length === 0) {
     return c.json(errorBody("unauthorized", "Sign in required.", c.get("requestId")), 401);
   }

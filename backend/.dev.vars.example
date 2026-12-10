@@ -1,2 +1,4 @@
 # Copy to .dev.vars (git-ignored) for local `wrangler dev`. Never commit real values.
 NVIDIA_API_KEY=nvapi-REPLACE_ME
+# >= 32 random chars. Signs access tokens. Deployed: `wrangler secret put JWT_SECRET --env staging` (CI creates it if missing).
+JWT_SECRET=replace-with-at-least-32-random-characters
