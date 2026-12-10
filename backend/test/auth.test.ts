@@ -1,0 +1,131 @@
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { GOOGLE_JWKS_URL } from "../src/lib/auth/google";
+import { call, env, signIn } from "./helpers";
+
+let privateKey: CryptoKey;
+const realFetch = globalThis.fetch;
+
+beforeAll(async () => {
+  const kp = await generateKeyPair("RS256");
+  privateKey = kp.privateKey as CryptoKey;
+  const jwk = { ...(await exportJWK(kp.publicKey)), kid: "test-key", alg: "RS256", use: "sig" };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url === GOOGLE_JWKS_URL)
+      return new Response(JSON.stringify({ keys: [jwk] }), { headers: { "content-type": "application/json" } });
+    return realFetch(input, init);
+  });
+});
+afterAll(() => vi.restoreAllMocks());
+
+async function googleToken(claims: Record<string, unknown> = {}, audience: string = env.GOOGLE_WEB_CLIENT_ID) {
+  return new SignJWT({ email: "challenger@example.com", email_verified: true, ...claims })
+    .setProtectedHeader({ alg: "RS256", kid: "test-key" })
+    .setIssuer("https://accounts.google.com")
+    .setAudience(audience)
+    .setSubject("google-sub-123")
+    .setIssuedAt()
+    .setExpirationTime("10m")
+    .sign(privateKey);
+}
+
+describe("Google Sign-In", () => {
+  it("creates the account on first sign-in, then signs the same account in", async () => {
+    const first = await call("/v1/auth/google", { body: { idToken: await googleToken() } });
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ isNewUser: true, expiresIn: 900 });
+    const again = await call("/v1/auth/google", { body: { idToken: await googleToken() } });
+    expect(again.body!.isNewUser).toBe(false);
+    const me = await call("/v1/me", { token: again.body!.accessToken });
+    expect(me.body).toMatchObject({ email: "challenger@example.com", awakened: false, profile: null });
+  });
+
+  it("rejects tokens for another app, unverified emails and forgeries", async () => {
+    expect(
+      (
+        await call("/v1/auth/google", {
+          body: { idToken: await googleToken({}, "someone-else.apps.googleusercontent.com") },
+        })
+      ).status,
+    ).toBe(401);
+    expect(
+      (await call("/v1/auth/google", { body: { idToken: await googleToken({ email_verified: false }) } })).status,
+    ).toBe(401);
+    const forged = (await googleToken()).slice(0, -4) + "AAAA";
+    expect((await call("/v1/auth/google", { body: { idToken: forged } })).status).toBe(401);
+  });
+});
+
+describe("sessions", () => {
+  it("protected routes need a valid access token", async () => {
+    expect((await call("/v1/me")).status).toBe(401);
+    expect((await call("/v1/me", { token: "not-a-jwt" })).status).toBe(401);
+  });
+
+  it("refresh tokens rotate; reusing an old one ends the whole session", async () => {
+    const t = await signIn();
+    const r1 = await call("/v1/auth/refresh", { body: { refreshToken: t.refreshToken } });
+    expect(r1.status).toBe(200);
+    expect(r1.body!.refreshToken).not.toBe(t.refreshToken);
+    // the old token again = theft signal -> family revoked
+    expect((await call("/v1/auth/refresh", { body: { refreshToken: t.refreshToken } })).status).toBe(401);
+    expect((await call("/v1/auth/refresh", { body: { refreshToken: r1.body!.refreshToken } })).status).toBe(401);
+  });
+
+  it("logout revokes the session", async () => {
+    const t = await signIn();
+    expect((await call("/v1/auth/logout", { body: { refreshToken: t.refreshToken } })).status).toBe(204);
+    expect((await call("/v1/auth/refresh", { body: { refreshToken: t.refreshToken } })).status).toBe(401);
+  });
+});
+
+describe("magic links (dev/staging only)", () => {
+  it("are single use", async () => {
+    const start = await call("/v1/auth/magic-link", { body: { email: "once@example.com" } });
+    const token = start.body!.devToken as string;
+    expect((await call("/v1/auth/magic-link/verify", { body: { token } })).status).toBe(200);
+    expect((await call("/v1/auth/magic-link/verify", { body: { token } })).status).toBe(401);
+  });
+
+  it("are limited to 3 per email per 15 minutes", async () => {
+    const email = "limit@example.com";
+    for (let i = 0; i < 3; i++) expect((await call("/v1/auth/magic-link", { body: { email } })).status).toBe(202);
+    expect((await call("/v1/auth/magic-link", { body: { email } })).status).toBe(429);
+  });
+
+  it("don't exist when switched off (production)", async () => {
+    const { app } = await import("../src/app");
+    const res = await app.request(
+      "/v1/auth/magic-link",
+      {
+        method: "POST",
+        body: JSON.stringify({ email: "x@example.com" }),
+        headers: { "content-type": "application/json" },
+      },
+      {
+        ...env,
+        MAGIC_LINKS_ENABLED: "false",
+      },
+    );
+    expect(res.status).toBe(404);
+  });
+
+  it("never return the token outside local dev", async () => {
+    const { app } = await import("../src/app");
+    const res = await app.request(
+      "/v1/auth/magic-link",
+      {
+        method: "POST",
+        body: JSON.stringify({ email: "stg@example.com" }),
+        headers: { "content-type": "application/json" },
+      },
+      {
+        ...env,
+        APP_ENV: "staging",
+      },
+    );
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ sent: true });
+  });
+});

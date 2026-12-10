@@ -10,7 +10,11 @@ export default defineConfig(async () => {
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
           // Never use real secrets in tests.
-          bindings: { TEST_MIGRATIONS: migrations, NVIDIA_API_KEY: "test-key-not-real" },
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            NVIDIA_API_KEY: "test-key-not-real",
+            JWT_SECRET: "test-only-jwt-secret-0123456789abcdef0123456789",
+          },
         },
       }),
     ],
