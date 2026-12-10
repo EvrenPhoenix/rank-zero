@@ -372,6 +372,13 @@
           },
           "healthConsent": {
             "type": "boolean"
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Local date of the Awakening (null before it)"
           }
         },
         "required": [
@@ -382,7 +389,8 @@
           "restDays",
           "reminderTime",
           "timezone",
-          "healthConsent"
+          "healthConsent",
+          "startDate"
         ]
       },
       "Status": {

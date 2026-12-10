@@ -90,6 +90,7 @@ meRoutes.openapi(
               reminderTime: s.reminderTime,
               timezone: tz,
               healthConsent: s.healthConsentAt !== null,
+              startDate: s.startDate,
             }
           : null,
         awakened: !!s?.startDate,
@@ -185,6 +186,7 @@ meRoutes.openapi(
   async (c) => {
     const userId = c.get("userId");
     const b = c.req.valid("json");
+    const startDate = (await getSettings(c.env.DB, userId))?.startDate ?? null;
     try {
       validateTrainingDays(cfg, b.trainingDays);
     } catch (e) {
@@ -226,6 +228,7 @@ meRoutes.openapi(
         reminderTime: b.reminderTime ?? null,
         timezone: b.timezone,
         healthConsent: true,
+        startDate,
       },
       200,
     );

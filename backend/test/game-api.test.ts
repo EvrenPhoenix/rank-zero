@@ -76,7 +76,11 @@ describe("onboarding", () => {
       amounts: [5, 5],
     });
     const me = await call("/v1/me", { token: u.accessToken });
-    expect(me.body).toMatchObject({ awakened: true, status: { level: 1, xp: 0, rank: "E", streak: 0 } });
+    expect(me.body).toMatchObject({
+      awakened: true,
+      settings: { startDate: todayUtc() },
+      status: { level: 1, xp: 0, rank: "E", streak: 0 },
+    });
   });
 
   it("the Awakening respects limitations", async () => {
