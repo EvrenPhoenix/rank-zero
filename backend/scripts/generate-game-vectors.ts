@@ -124,6 +124,30 @@ for (const [track, stage] of [
     progression.push({ state, result, limitations, expected: applySession(state, result, limitations) });
   }
 }
+// AI-adapted exercises (ADR-0013) never change the state: at target, all done + hard, and under 50% done
+for (const [track, stage] of [
+  ["push", 0],
+  ["legs", 2],
+] as const) {
+  const def = stagesOf(cfg, track)[stage]!;
+  const amounts = Array.from({ length: def.target.sets }, () => def.target.amount);
+  const state = { track, stage, amounts, hits: 1, hardStreak: 1 };
+  for (const [done, rating] of [
+    [amounts, "okay"],
+    [amounts, "hard"],
+    [amounts.map(() => 0), "hard"],
+  ] as const) {
+    const result = {
+      kind: "normal" as const,
+      exerciseStage: stage,
+      prescribed: amounts,
+      done: [...done],
+      rating,
+      adapted: true,
+    };
+    progression.push({ state, result, limitations: [], expected: applySession(state, result, []) });
+  }
+}
 
 // ---------------------------------------------------------------- quests
 const quests: unknown[] = [];

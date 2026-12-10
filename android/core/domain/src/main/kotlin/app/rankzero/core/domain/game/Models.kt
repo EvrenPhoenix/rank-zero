@@ -64,6 +64,8 @@ data class SessionResult(
     val prescribed: List<Int>,
     val done: List<Int>,
     val rating: Rating,
+    /** Prescription eased by the AI (ADR-0013): never changes progression. */
+    val adapted: Boolean = false,
 )
 
 @Serializable

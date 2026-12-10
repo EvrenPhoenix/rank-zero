@@ -32,6 +32,8 @@ export interface QuestExercise {
   perSide: boolean;
   amounts: number[];
   restS: number;
+  /** Eased by the AI (ADR-0013); never set by the rule engine. Never changes progression. */
+  adapted?: boolean;
 }
 
 export interface Quest {
