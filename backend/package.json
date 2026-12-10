@@ -15,7 +15,9 @@
     "openapi": "tsx scripts/generate-openapi.ts",
     "openapi:check": "tsx scripts/generate-openapi.ts --check",
     "cf-typegen": "wrangler types --strict-vars=false --env-file .dev.vars.example",
-    "build": "wrangler deploy --dry-run --outdir dist"
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "vectors": "tsx scripts/generate-game-vectors.ts",
+    "vectors:check": "tsx scripts/generate-game-vectors.ts --check"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.4",
