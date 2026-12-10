@@ -146,6 +146,8 @@ data class QuestExerciseDto(
     val done: List<Int?>,
     val rating: String? = null,
     val finalized: Boolean,
+    /** Eased by the AI (ADR-0013): shown as tuned and never moves the stage. */
+    val adapted: Boolean = false,
 )
 
 @Serializable
@@ -158,6 +160,8 @@ data class QuestDto(
     val completion: Int,
     val completedAt: Long? = null,
     val exercises: List<QuestExerciseDto>,
+    /** rules | rules_local | ai. "ai" = the System tuned today's quest (ADR-0013). */
+    val source: String = "rules",
 )
 
 @Serializable data class QuestsDto(val today: String, val quests: List<QuestDto>)

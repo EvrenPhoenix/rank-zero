@@ -100,6 +100,7 @@ fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Un
         }
         SystemWindow(label = term("system")) {
             Text(systemLine(q.messageKey), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
+            if (q.source == "ai") TunedMark()
             if (q.exercises.isNotEmpty()) {
                 EnergyBar(q.completion / 100f)
                 Text(
@@ -123,6 +124,7 @@ private fun ExerciseCard(e: QuestExerciseDto, onClick: () -> Unit) {
             ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(64.dp), animate = false)
             Column(Modifier.weight(1f)) {
                 Text(exerciseName(e.exerciseId), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
+                if (e.adapted) TunedMark()
                 Text(
                     stringResource(R.string.exercise_sets, e.amounts.size, amountText(e.amounts.first(), e.unit, e.perSide)) +
                         if (e.amounts.distinct().size > 1) " (" + e.amounts.joinToString(" · ") + ")" else "",
@@ -135,4 +137,10 @@ private fun ExerciseCard(e: QuestExerciseDto, onClick: () -> Unit) {
             if (e.finalized) RzIconView(RzIcon.CHECK, RzColors.Success, size = 28.dp) else androidx.compose.foundation.layout.Spacer(Modifier.width(28.dp).height(28.dp))
         }
     }
+}
+
+/** Small marker for a quest or exercise the System tuned (ADR-0013). */
+@Composable
+private fun TunedMark() {
+    Text(term("system_tuned"), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
 }
