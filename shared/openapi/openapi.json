@@ -157,12 +157,26 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "exercises": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "titles": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "version",
           "terms",
-          "system_lines"
+          "system_lines",
+          "exercises",
+          "titles"
         ]
       }
     },

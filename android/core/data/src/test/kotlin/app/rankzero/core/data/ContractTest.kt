@@ -28,5 +28,7 @@ class ContractTest {
         assertThat(dto.progression.ranks).containsExactly("E", "D", "C", "B", "A", "S").inOrder()
         assertThat(dto.strings.terms["player"]).isEqualTo("Challenger")
         assertThat(dto.strings.systemLines).containsKey("intro_line_1")
+        assertThat(dto.strings.exercises["wall_pushup_name"]).isEqualTo("Wall push-up")
+        assertThat(dto.strings.titles).containsKey("first_step_name")
     }
 }
