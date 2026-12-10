@@ -36,7 +36,7 @@ class GameEngine(private val cfg: GameConfig) {
 
     // ------------------------------------------------------------ progression
     fun applySession(state: TrackState, r: SessionResult, limitations: List<Limitation>): SessionOutcome {
-        if (r.kind != QuestKind.NORMAL || r.exerciseStage != state.stage || r.prescribed.isEmpty()) return SessionOutcome(state, false)
+        if (r.kind != QuestKind.NORMAL || r.adapted || r.exerciseStage != state.stage || r.prescribed.isEmpty()) return SessionOutcome(state, false)
         val p = cfg.rules.progression
         val def = cfg.stage(state.track, state.stage)
         val completedAll = r.done.size >= r.prescribed.size && r.prescribed.indices.all { (r.done.getOrNull(it) ?: 0) >= r.prescribed[it] }

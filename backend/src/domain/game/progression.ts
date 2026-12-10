@@ -9,11 +9,14 @@ export interface SessionResult {
   prescribed: number[];
   done: number[];
   rating: Rating;
+  /** Prescription eased by the AI (ADR-0013): never changes progression, up or down. */
+  adapted?: boolean;
 }
 
 /**
  * Progression after one finished exercise. Safety rules (cannot be overridden):
  * - only normal quests progress (recovery/slipping/light/mobility never do)
+ * - AI-adapted exercises never change the state (no hit, no step, no deload)
  * - +1 step at a time; one stage up at most, only after `hitsToAdvance`
  *   consecutive sessions at the stage target rated easy/okay
  * - never into a stage the Challenger's limitations rule out
@@ -25,7 +28,7 @@ export function applySession(
   limitations: readonly Limitation[],
   cfg: GameConfig = gameConfig,
 ): { state: TrackState; stageUp: boolean } {
-  if (r.kind !== "normal" || r.exerciseStage !== state.stage || r.prescribed.length === 0)
+  if (r.kind !== "normal" || r.adapted === true || r.exerciseStage !== state.stage || r.prescribed.length === 0)
     return { state, stageUp: false };
   const p = cfg.rules.progression;
   const def = stageDef(cfg, state.track, state.stage);
