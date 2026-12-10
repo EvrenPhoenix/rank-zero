@@ -1,0 +1,190 @@
+package app.rankzero.android.feature.awakening
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.rankzero.android.R
+import app.rankzero.android.ui.amountText
+import app.rankzero.android.ui.exerciseName
+import app.rankzero.android.ui.systemLine
+import app.rankzero.android.ui.term
+import app.rankzero.core.data.network.AwakeningRequest
+import app.rankzero.core.data.network.AwakeningResultDto
+import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.data.repository.userMessage
+import app.rankzero.core.designsystem.component.ExerciseFigure
+import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.Rank
+import app.rankzero.core.designsystem.component.RankBadge
+import app.rankzero.core.designsystem.component.RzChip
+import app.rankzero.core.designsystem.component.StatRow
+import app.rankzero.core.designsystem.component.Stepper
+import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.theme.RzColors
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+enum class AwkStep { PUSH, LEGS, CORE, CARDIO, RESULT }
+
+data class AwkUi(
+    val step: AwkStep = AwkStep.PUSH,
+    val pushups: Int = 0,
+    val partial: Boolean = false,
+    val squats: Int = 0,
+    val core: Int = 0,
+    val cardioMinutes: Int = 10,
+    val jog: Boolean = false,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val result: AwakeningResultDto? = null,
+)
+
+@HiltViewModel
+class AwakeningViewModel @Inject constructor(private val player: PlayerRepository, private val gameData: app.rankzero.core.data.repository.GameData) : ViewModel() {
+    fun unitOf(track: String, stage: Int): String =
+        gameData.config.stage(app.rankzero.core.domain.game.Track.valueOf(track.uppercase()), stage).unit.name.lowercase()
+
+    private val _ui = MutableStateFlow(AwkUi())
+    val ui = _ui.asStateFlow()
+
+    fun edit(f: (AwkUi) -> AwkUi) = _ui.update(f)
+    fun back() = _ui.update { it.copy(step = AwkStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)]) }
+
+    fun next() {
+        val s = _ui.value
+        if (s.step != AwkStep.CARDIO) { _ui.update { it.copy(step = AwkStep.entries[it.step.ordinal + 1]) }; return }
+        viewModelScope.launch {
+            _ui.update { it.copy(busy = true, error = null) }
+            val r = player.awakening(AwakeningRequest(s.pushups, s.partial, s.squats, s.core, s.cardioMinutes, if (s.jog) "jog" else "walk"))
+            _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage(), result = r.getOrNull(), step = if (r.isSuccess) AwkStep.RESULT else it.step) }
+        }
+    }
+
+    fun finish() = viewModelScope.launch {
+        _ui.update { it.copy(busy = true) }
+        val r = player.finishAwakening()
+        _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+    }
+}
+
+@Composable
+fun AwakeningScreen(vm: AwakeningViewModel = hiltViewModel()) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (ui.step != AwkStep.RESULT) {
+            Text("${term("awakening").uppercase()} · ${ui.step.ordinal + 1} / 4", style = MaterialTheme.typography.labelMedium, color = RzColors.Violet)
+            if (ui.step == AwkStep.PUSH) Text(systemLine("awakening_intro"), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextPrimary)
+        }
+        when (ui.step) {
+            AwkStep.PUSH -> TestStep(R.string.awk_pushups_title, R.string.awk_pushups_help, "full_pushup") {
+                Stepper(ui.pushups, { v -> vm.edit { it.copy(pushups = v, partial = false) } }, max = 200)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RzChip(stringResource(R.string.awk_pushups_zero), ui.pushups == 0 && !ui.partial, { vm.edit { it.copy(pushups = 0, partial = false) } })
+                    RzChip(stringResource(R.string.awk_pushups_partial), ui.partial, { vm.edit { it.copy(pushups = 0, partial = true) } })
+                }
+            }
+            AwkStep.LEGS -> TestStep(R.string.awk_squats_title, R.string.awk_squats_help, "bodyweight_squat") {
+                Stepper(ui.squats, { v -> vm.edit { it.copy(squats = v) } }, max = 300)
+            }
+            AwkStep.CORE -> TestStep(R.string.awk_core_title, R.string.awk_core_help, "crunch") {
+                Stepper(ui.core, { v -> vm.edit { it.copy(core = v) } }, max = 300)
+            }
+            AwkStep.CARDIO -> TestStep(R.string.awk_cardio_title, R.string.awk_cardio_help, if (ui.jog) "easy_jog" else "easy_walk") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RzChip(stringResource(R.string.awk_walk), !ui.jog, { vm.edit { it.copy(jog = false) } })
+                    RzChip(stringResource(R.string.awk_jog), ui.jog, { vm.edit { it.copy(jog = true) } })
+                }
+                Stepper(ui.cardioMinutes, { v -> vm.edit { it.copy(cardioMinutes = v) } }, max = 180, step = 1, suffix = " min")
+            }
+            AwkStep.RESULT -> ui.result?.let { AwakeningResult(it, busy = ui.busy, unitOf = vm::unitOf, onBegin = vm::finish) }
+        }
+        ui.error?.let { Text(it, color = RzColors.Warning) }
+        if (ui.step != AwkStep.RESULT) {
+            Text(systemLine("safety_stop"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (ui.step != AwkStep.PUSH) GlowButton(stringResource(R.string.action_back), onClick = vm::back, enabled = !ui.busy)
+                GlowButton(stringResource(if (ui.step == AwkStep.CARDIO) R.string.awk_submit else R.string.action_continue), onClick = vm::next, enabled = !ui.busy)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TestStep(title: Int, help: Int, figure: String, content: @Composable () -> Unit) {
+    SystemWindow(label = stringResource(title)) {
+        ExerciseFigure(figure, stringResource(title), Modifier.fillMaxWidth().height(150.dp))
+        Text(stringResource(help), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextPrimary)
+        content()
+    }
+}
+
+@Composable
+private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (String, Int) -> String, onBegin: () -> Unit) {
+    var shown by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { for (i in 1..6) { delay(350); shown = i } }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) { RankBadge(Rank.E, size = 96.dp) }
+        AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) {
+            Text(systemLine("awakening_result"), style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
+        }
+        SystemWindow(label = stringResource(R.string.awk_result_starting), modifier = Modifier.fillMaxWidth()) {
+            r.tracks.forEachIndexed { i, t ->
+                AnimatedVisibility(shown >= i + 2, enter = fadeIn(tween(500)) + slideInVertically { it / 2 }) {
+                    Column {
+                        Text("${term("track_${t.track}").uppercase()} · ${exerciseName(t.exerciseId)}", style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
+                        Text(
+                            stringResource(R.string.awk_result_stage, t.stage + 1, t.stageCount) + " · " +
+                                stringResource(R.string.exercise_sets, t.amounts.size, amountText(t.amounts.first(), unitOf(t.track, t.stage), false)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RzColors.TextMuted,
+                        )
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(shown >= 6, enter = fadeIn(tween(600))) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatRow(term("stat_strength"), r.stats.strength, r.stats.strength / 20f)
+                StatRow(term("stat_endurance"), r.stats.endurance, r.stats.endurance / 20f)
+                StatRow(term("stat_agility"), r.stats.agility, r.stats.agility / 20f)
+                StatRow(term("stat_vitality"), r.stats.vitality, r.stats.vitality / 20f)
+            }
+        }
+        GlowButton(stringResource(R.string.awk_begin_quests), onClick = onBegin, enabled = !busy && shown >= 6, modifier = Modifier.fillMaxWidth())
+    }
+}
