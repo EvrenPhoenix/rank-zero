@@ -29,5 +29,15 @@ CI secrets: `RZ_UPLOAD_KEYSTORE_BASE64`, `RZ_UPLOAD_KEYSTORE_PASSWORD` (alias de
 Backup: owner's private Google Drive folder **"Rank Zero - Signing Key (PRIVATE)"** (keystore as base64 text, credentials, restore steps). Never share it.
 Without them, CI still builds an **unsigned** AAB and warns.
 
+## Switching AI on (owner decision, ADR-0013)
+AI is off everywhere. To switch it on for **staging** only:
+1. Pick the model (`npm run ai:eval` results) and set `AI_MODEL` in `backend/wrangler.jsonc` (staging).
+2. Cloudflare API token used by CI: add *Account · Queues · Edit*. Create the queue once: `npx wrangler queues create rank-zero-ai-staging`.
+3. In `wrangler.jsonc` staging, add `"queues": { "producers": [{ "binding": "AI_QUEUE", "queue": "rank-zero-ai-staging" }], "consumers": [{ "queue": "rank-zero-ai-staging", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 1 }] }` (copy of the top-level block).
+4. A **fresh** NVIDIA key (rotate the test key): `npx wrangler secret put NVIDIA_API_KEY --env staging`.
+5. Optional: create an AI Gateway with a custom provider for `https://integrate.api.nvidia.com` and set `AI_GATEWAY_URL` (staging) to `https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/custom-<slug>/v1`.
+6. Set `AI_ENABLED` to `"true"` for staging, keep `AI_DAILY_CAP` low (e.g. `"50"`), and update the config test in `backend/test/ai-guard.test.ts` (it asserts AI is off everywhere) to allow it for staging only. Merge.
+Switch off: `AI_ENABLED="false"` (or delete the secret). Watch `ai_generations` (status counts) and the gateway's logs.
+
 ## Artifacts
 Actions → a run → *Artifacts*: `rank-zero-debug-apk` (install on a phone), `rank-zero-release-aab` (for Play Console).

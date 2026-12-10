@@ -108,6 +108,7 @@ export const QuestExerciseSchema = z
     done: z.array(z.number().int().nullable()),
     rating: z.enum(["easy", "okay", "hard"]).nullable(),
     finalized: z.boolean(),
+    adapted: z.boolean().openapi({ description: "Eased by the AI for today (never changes progression)" }),
   })
   .openapi("QuestExercise");
 
@@ -117,6 +118,9 @@ export const QuestSchema = z
     date: LocalDate,
     kind: z.enum(["normal", "light", "rest", "recovery", "slipping", "mobility"]),
     dayType: z.enum(["training", "light", "rest"]),
+    source: z
+      .enum(["rules", "rules_local", "ai"])
+      .openapi({ description: "ai = rule quest tuned by the AI (ADR-0013)" }),
     messageKey: z.string(),
     completion: z.number().int(),
     completedAt: z.number().int().nullable(),
