@@ -27090,6 +27090,7065 @@
      }
     ]
    }
+  },
+  {
+   "input": {
+    "date": "2027-01-04",
+    "asOf": "2027-01-03",
+    "startDate": "2026-12-05",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 1,
+      "amounts": [
+       6,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 1,
+      "amounts": [
+       14,
+       8,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 4,
+      "amounts": [
+       13,
+       11,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 1,
+      "amounts": [
+       1024
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2027-01-02",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 160,
+       "legs": 24,
+       "core": 385,
+       "cardio": 294
+      }
+     },
+     {
+      "date": "2027-01-01",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "legs": 26,
+       "core": 193,
+       "cardio": 125
+      }
+     },
+     {
+      "date": "2026-12-30",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "core": 125,
+       "cardio": 76
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "recovery",
+      "completion": 10,
+      "volume": {
+       "core": 314,
+       "cardio": 25
+      }
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 166,
+       "legs": 111,
+       "core": 141,
+       "cardio": 284
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "recovery",
+      "completion": 10,
+      "volume": {
+       "push": 87,
+       "legs": 172
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "legs": 200,
+       "core": 192,
+       "cardio": 113
+      }
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 178,
+       "core": 258,
+       "cardio": 389
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "core": 293,
+       "cardio": 240
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "light",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "slipping",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "recovery",
+      "completion": 0,
+      "volume": {
+       "legs": 371,
+       "core": 355,
+       "cardio": 356
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "light",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 231,
+       "legs": 96,
+       "core": 278,
+       "cardio": 314
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-04",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "incline_pushup_high",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       6,
+       5
+      ],
+      "restS": 60
+     },
+     {
+      "track": "legs",
+      "exerciseId": "box_squat",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       14,
+       8,
+       7
+      ],
+      "restS": 60
+     },
+     {
+      "track": "core",
+      "exerciseId": "sit_up",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       13,
+       11,
+       7
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       600
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-22",
+    "asOf": "2026-12-21",
+    "startDate": "2026-12-12",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [
+     "knees"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 2,
+      "amounts": [
+       8,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 4,
+      "amounts": [
+       10,
+       9
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 2,
+      "amounts": [
+       26,
+       25
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 1,
+      "amounts": [
+       891
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-20",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 222,
+       "core": 326,
+       "cardio": 32
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "slipping",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "cardio": 132
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-22",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "incline_pushup_low",
+      "stage": 2,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       8,
+       8
+      ],
+      "restS": 75
+     },
+     {
+      "track": "legs",
+      "exerciseId": "reverse_lunge",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       10,
+       9
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "knee_plank",
+      "stage": 2,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       26,
+       25
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       600
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-28",
+    "asOf": "2026-12-27",
+    "startDate": "2026-12-15",
+    "trainingDays": [
+     4,
+     5,
+     7
+    ],
+    "limitations": [
+     "neck"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 4,
+      "amounts": [
+       6,
+       4
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 2,
+      "amounts": [
+       18,
+       9
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 3,
+      "amounts": [
+       51,
+       29,
+       28
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 4,
+      "amounts": [
+       1469
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-26",
+      "kind": "recovery",
+      "completion": 100,
+      "volume": {
+       "push": 241,
+       "core": 268,
+       "cardio": 162
+      }
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 237,
+       "legs": 39,
+       "core": 131,
+       "cardio": 348
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 386,
+       "legs": 251,
+       "core": 321,
+       "cardio": 257
+      }
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 358,
+       "legs": 389,
+       "core": 348,
+       "cardio": 356
+      }
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 81,
+       "legs": 280,
+       "cardio": 215
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "push": 224,
+       "legs": 103,
+       "core": 98,
+       "cardio": 173
+      }
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "legs": 36,
+       "core": 318,
+       "cardio": 175
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-28",
+    "dayType": "rest",
+    "kind": "rest",
+    "messageKey": "quest_rest",
+    "exercises": []
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-26",
+    "asOf": "2026-12-25",
+    "startDate": "2026-12-24",
+    "trainingDays": [
+     1,
+     2,
+     7
+    ],
+    "limitations": [
+     "shoulders"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       12,
+       12,
+       12
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 5,
+      "amounts": [
+       8,
+       7,
+       7
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 1,
+      "amounts": [
+       9,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 0,
+      "amounts": [
+       511
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-24",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-26",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-25",
+    "asOf": "2026-12-24",
+    "startDate": "2026-12-03",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "limitations": [
+     "shoulders",
+     "neck"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 3,
+      "amounts": [
+       10,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 0,
+      "amounts": [
+       11,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 3,
+      "amounts": [
+       56,
+       25,
+       23
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 5,
+      "amounts": [
+       2648
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "legs": 113,
+       "cardio": 99
+      }
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "legs": 148,
+       "core": 218,
+       "cardio": 219
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "legs": 50,
+       "core": 72,
+       "cardio": 80
+      }
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "slipping",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "push": 60,
+       "legs": 388,
+       "core": 379,
+       "cardio": 132
+      }
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "light",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 103,
+       "core": 144,
+       "cardio": 68
+      }
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "legs": 116,
+       "core": 167,
+       "cardio": 122
+      }
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 70,
+       "legs": 157,
+       "core": 400,
+       "cardio": 212
+      }
+     },
+     {
+      "date": "2026-12-06",
+      "kind": "light",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-04",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 368,
+       "core": 389,
+       "cardio": 311
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-25",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "knee_pushup",
+      "stage": 3,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       5,
+       4
+      ],
+      "restS": 75
+     },
+     {
+      "track": "legs",
+      "exerciseId": "sit_to_stand",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       11,
+       7
+      ],
+      "restS": 60
+     },
+     {
+      "track": "core",
+      "exerciseId": "plank",
+      "stage": 3,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       14,
+       13,
+       13
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "long_jog",
+      "stage": 5,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1800
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-27",
+    "asOf": "2026-12-26",
+    "startDate": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [
+     "wrists",
+     "knees"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       6,
+       3
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       4,
+       3
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 1,
+      "amounts": [
+       12,
+       9,
+       9
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 4,
+      "amounts": [
+       1684
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-25",
+      "kind": "light",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 335
+      }
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 167,
+       "legs": 57,
+       "core": 339,
+       "cardio": 383
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-27",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "full_pushup",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       6,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "reverse_lunge",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       12,
+       12,
+       12
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "crunch",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       12,
+       9,
+       9
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1500
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-24",
+    "asOf": "2026-12-23",
+    "startDate": "2026-12-14",
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [
+     "ankles"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 6,
+      "amounts": [
+       10,
+       9,
+       8
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       5,
+       3
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 1,
+      "amounts": [
+       15,
+       12,
+       10
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 2,
+      "amounts": [
+       1106
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-22",
+      "kind": "mobility",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "light",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-24",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "diamond_pushup",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       3,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "rear_foot_split_squat",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       10,
+       10,
+       10
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "crunch",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       8,
+       8
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1500
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-23",
+    "asOf": "2026-12-22",
+    "startDate": "2026-12-17",
+    "trainingDays": [
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 1,
+      "amounts": [
+       9,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 3,
+      "amounts": [
+       9,
+       7,
+       7
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 2,
+      "amounts": [
+       25,
+       22
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 0,
+      "amounts": [
+       408
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-21",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-23",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-24",
+    "asOf": "2026-12-23",
+    "startDate": "2026-12-11",
+    "trainingDays": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "limitations": [
+     "knees"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 7,
+      "amounts": [
+       10,
+       5,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 0,
+      "amounts": [
+       8,
+       7,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 4,
+      "amounts": [
+       9,
+       9,
+       7
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 2,
+      "amounts": [
+       1381
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "legs": 210,
+       "core": 266,
+       "cardio": 331
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "slipping",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "light",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 297,
+       "legs": 192,
+       "core": 89,
+       "cardio": 61
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "legs": 122,
+       "core": 345
+      }
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "legs": 361,
+       "core": 189,
+       "cardio": 187
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-24",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "decline_pushup",
+      "stage": 7,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       10,
+       5,
+       5
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "sit_to_stand",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       8,
+       7,
+       5
+      ],
+      "restS": 60
+     },
+     {
+      "track": "core",
+      "exerciseId": "sit_up",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       9,
+       9,
+       7
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       600
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-28",
+    "asOf": "2026-12-27",
+    "startDate": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     4,
+     6
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       8,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 5,
+      "amounts": [
+       9,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 0,
+      "amounts": [
+       10,
+       9,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 6,
+      "amounts": [
+       3219
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-25",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 107,
+       "legs": 350,
+       "core": 214,
+       "cardio": 383
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "slipping",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "core": 271,
+       "cardio": 264
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-28",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "full_pushup",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       5,
+       4
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "rear_foot_split_squat",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       6,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "dead_bug",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       7,
+       6,
+       3
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "endurance_run",
+      "stage": 6,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       2253
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-02",
+    "asOf": "2027-01-01",
+    "startDate": "2026-12-11",
+    "trainingDays": [
+     4,
+     6,
+     7
+    ],
+    "limitations": [
+     "ankles"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 3,
+      "amounts": [
+       12,
+       9,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       4,
+       3
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 4,
+      "amounts": [
+       11,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 6,
+      "amounts": [
+       2740
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-29",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 172,
+       "legs": 256,
+       "core": 53,
+       "cardio": 385
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 173,
+       "legs": 80,
+       "core": 132,
+       "cardio": 400
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 79,
+       "core": 36,
+       "cardio": 39
+      }
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 78,
+       "legs": 57,
+       "cardio": 174
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "slipping",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 124,
+       "core": 164,
+       "cardio": 237
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "slipping",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "light",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 316,
+       "legs": 322,
+       "core": 296,
+       "cardio": 395
+      }
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "recovery",
+      "completion": 90,
+      "volume": {
+       "push": 77,
+       "legs": 175,
+       "core": 61,
+       "cardio": 224
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-02",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "knee_pushup",
+      "stage": 3,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       8,
+       6,
+       5
+      ],
+      "restS": 75
+     },
+     {
+      "track": "legs",
+      "exerciseId": "rear_foot_split_squat",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       7,
+       7,
+       7
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "sit_up",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       7,
+       5
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1050
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-29",
+    "asOf": "2026-12-28",
+    "startDate": "2026-12-22",
+    "trainingDays": [
+     2,
+     3,
+     6
+    ],
+    "limitations": [
+     "ankles"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 1,
+      "amounts": [
+       9,
+       8
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 1,
+      "amounts": [
+       10,
+       9,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 6,
+      "amounts": [
+       11,
+       5,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 1,
+      "amounts": [
+       985
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 280,
+       "legs": 152,
+       "core": 268,
+       "cardio": 309
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "legs": 385,
+       "core": 387
+      }
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-29",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "incline_pushup_high",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       9,
+       8
+      ],
+      "restS": 60
+     },
+     {
+      "track": "legs",
+      "exerciseId": "box_squat",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       10,
+       9,
+       7
+      ],
+      "restS": 60
+     },
+     {
+      "track": "core",
+      "exerciseId": "v_up",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       11,
+       5,
+       5
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       985
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-04",
+    "asOf": "2027-01-03",
+    "startDate": "2026-12-24",
+    "trainingDays": [
+     1,
+     2,
+     6,
+     7
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       11,
+       11,
+       11
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       8,
+       8,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 5,
+      "amounts": [
+       30,
+       16,
+       12
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 4,
+      "amounts": [
+       1442
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2027-01-02",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "legs": 206,
+       "core": 370,
+       "cardio": 295
+      }
+     },
+     {
+      "date": "2027-01-01",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-31",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "core": 257
+      }
+     },
+     {
+      "date": "2026-12-30",
+      "kind": "slipping",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "legs": 244,
+       "core": 319,
+       "cardio": 262
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "legs": 148,
+       "core": 142,
+       "cardio": 222
+      }
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 298,
+       "core": 314
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-04",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "full_pushup",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       7,
+       7,
+       7
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "assisted_single_leg_squat",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       5,
+       5,
+       4
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "hollow_hold",
+      "stage": 5,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       21,
+       11,
+       8
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "steady_jog",
+      "stage": 4,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1009
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-31",
+    "asOf": "2026-12-30",
+    "startDate": "2026-12-25",
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [
+     "shoulders",
+     "ankles"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       12,
+       9
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 1,
+      "amounts": [
+       10,
+       9,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 2,
+      "amounts": [
+       18,
+       15
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 6,
+      "amounts": [
+       3114
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-28",
+      "kind": "slipping",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "core": 395,
+       "cardio": 31
+      }
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 238,
+       "legs": 312,
+       "cardio": 155
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-31",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "full_pushup",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       8,
+       6
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "box_squat",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       7,
+       6,
+       4
+      ],
+      "restS": 60
+     },
+     {
+      "track": "core",
+      "exerciseId": "knee_plank",
+      "stage": 2,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       12,
+       10
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1050
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-04",
+    "asOf": "2027-01-03",
+    "startDate": "2026-12-10",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       12,
+       9,
+       3
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 2,
+      "amounts": [
+       12,
+       10
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 4,
+      "amounts": [
+       13,
+       11,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 6,
+      "amounts": [
+       2808
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2027-01-02",
+      "kind": "slipping",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2027-01-01",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "push": 193,
+       "legs": 347,
+       "cardio": 329
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 264,
+       "legs": 95,
+       "core": 26
+      }
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 192,
+       "legs": 302,
+       "core": 300,
+       "cardio": 236
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "mobility",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "slipping",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 169,
+       "legs": 183,
+       "core": 247,
+       "cardio": 239
+      }
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 236,
+       "legs": 153,
+       "core": 192,
+       "cardio": 228
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "slipping",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 173,
+       "cardio": 383
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-04",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "full_pushup",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       12,
+       9,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "bodyweight_squat",
+      "stage": 2,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       12,
+       10
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "sit_up",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       13,
+       11,
+       8
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "endurance_run",
+      "stage": 6,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       2700
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-26",
+    "asOf": "2026-12-25",
+    "startDate": "2026-12-05",
+    "trainingDays": [
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [
+     "lower_back"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       12,
+       4
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       6,
+       6,
+       4
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 6,
+      "amounts": [
+       11,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 6,
+      "amounts": [
+       3075
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 354,
+       "core": 323
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "legs": 353,
+       "core": 132,
+       "cardio": 329
+      }
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 268,
+       "cardio": 106
+      }
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 22,
+       "legs": 43
+      }
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "legs": 81,
+       "core": 334,
+       "cardio": 387
+      }
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "recovery",
+      "completion": 74,
+      "volume": {
+       "push": 148,
+       "legs": 327,
+       "core": 279,
+       "cardio": 237
+      }
+     },
+     {
+      "date": "2026-12-07",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 36,
+       "legs": 299,
+       "core": 359,
+       "cardio": 21
+      }
+     },
+     {
+      "date": "2026-12-06",
+      "kind": "light",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-05",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 345,
+       "legs": 52,
+       "core": 365,
+       "cardio": 399
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-26",
+    "dayType": "rest",
+    "kind": "slipping",
+    "messageKey": "slipping_short_quest",
+    "exercises": [
+     {
+      "track": "legs",
+      "exerciseId": "assisted_single_leg_squat",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       3
+      ],
+      "restS": 90
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-29",
+    "asOf": "2026-12-28",
+    "startDate": "2026-11-28",
+    "trainingDays": [
+     3,
+     4,
+     6
+    ],
+    "limitations": [
+     "shoulders",
+     "knees",
+     "neck"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 1,
+      "amounts": [
+       7,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 2,
+      "amounts": [
+       20,
+       14,
+       12
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 6,
+      "amounts": [
+       11,
+       10
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 0,
+      "amounts": [
+       696
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-27",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 285,
+       "cardio": 62
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 57,
+       "legs": 105,
+       "core": 143,
+       "cardio": 45
+      }
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 196,
+       "legs": 24,
+       "core": 246,
+       "cardio": 355
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 234,
+       "legs": 156,
+       "core": 310,
+       "cardio": 35
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 267,
+       "legs": 107,
+       "core": 143,
+       "cardio": 71
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 367,
+       "legs": 75,
+       "core": 135
+      }
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "light",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "recovery",
+      "completion": 74,
+      "volume": {
+       "push": 54,
+       "legs": 144,
+       "core": 136,
+       "cardio": 152
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-29",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-03",
+    "asOf": "2027-01-02",
+    "startDate": "2026-12-27",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [
+     "wrists"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 7,
+      "amounts": [
+       7,
+       5,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 5,
+      "amounts": [
+       10,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 2,
+      "amounts": [
+       23,
+       18
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 3,
+      "amounts": [
+       1173
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2027-01-01",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 362,
+       "legs": 196,
+       "core": 348,
+       "cardio": 120
+      }
+     },
+     {
+      "date": "2026-12-31",
+      "kind": "recovery",
+      "completion": 100,
+      "volume": {
+       "push": 89,
+       "cardio": 200
+      }
+     },
+     {
+      "date": "2026-12-30",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 293,
+       "legs": 71,
+       "core": 71,
+       "cardio": 112
+      }
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "slipping",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 269,
+       "legs": 144,
+       "core": 50
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-03",
+    "dayType": "rest",
+    "kind": "rest",
+    "messageKey": "quest_rest",
+    "exercises": []
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-27",
+    "asOf": "2026-12-26",
+    "startDate": "2026-12-06",
+    "trainingDays": [
+     1,
+     2,
+     4,
+     6,
+     7
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 1,
+      "amounts": [
+       9,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 0,
+      "amounts": [
+       12,
+       10,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 1,
+      "amounts": [
+       15,
+       11,
+       10
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 0,
+      "amounts": [
+       607
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-25",
+      "kind": "light",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 20,
+       "legs": 222,
+       "core": 192
+      }
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 67,
+       "legs": 321,
+       "core": 266
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "light",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 102,
+       "legs": 205,
+       "core": 399
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "light",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 398,
+       "legs": 271,
+       "core": 241,
+       "cardio": 278
+      }
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "light",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "recovery",
+      "completion": 74,
+      "volume": {
+       "push": 76,
+       "legs": 308,
+       "cardio": 209
+      }
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 42,
+       "legs": 282,
+       "core": 261,
+       "cardio": 47
+      }
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 102,
+       "legs": 254,
+       "core": 232,
+       "cardio": 204
+      }
+     },
+     {
+      "date": "2026-12-06",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-27",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "incline_pushup_high",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       9,
+       5
+      ],
+      "restS": 60
+     },
+     {
+      "track": "legs",
+      "exerciseId": "sit_to_stand",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       4,
+       3,
+       3
+      ],
+      "restS": 60
+     },
+     {
+      "track": "core",
+      "exerciseId": "crunch",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       15,
+       11,
+       10
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "easy_walk",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       300
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-01",
+    "asOf": "2026-12-31",
+    "startDate": "2026-12-19",
+    "trainingDays": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [
+     "ankles"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 1,
+      "amounts": [
+       12,
+       7,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 2,
+      "amounts": [
+       16,
+       11
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 6,
+      "amounts": [
+       11,
+       10
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 4,
+      "amounts": [
+       1649
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-30",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 139,
+       "legs": 29,
+       "core": 144,
+       "cardio": 400
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 328,
+       "legs": 31,
+       "core": 372
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "mobility",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 330,
+       "core": 330,
+       "cardio": 272
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "slipping",
+      "completion": 0,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-01",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "incline_pushup_high",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       8,
+       4,
+       4
+      ],
+      "restS": 60
+     },
+     {
+      "track": "legs",
+      "exerciseId": "bodyweight_squat",
+      "stage": 2,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       11,
+       7
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "v_up",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       7,
+       7
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1050
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-28",
+    "asOf": "2026-12-27",
+    "startDate": "2026-12-26",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [
+     "ankles"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 0,
+      "amounts": [
+       11,
+       9,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 4,
+      "amounts": [
+       12,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 0,
+      "amounts": [
+       7,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 2,
+      "amounts": [
+       1173
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-28",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "wall_pushup",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       11,
+       9,
+       5
+      ],
+      "restS": 60
+     },
+     {
+      "track": "legs",
+      "exerciseId": "reverse_lunge",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       12,
+       6
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "dead_bug",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       7,
+       6
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1500
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-03",
+    "asOf": "2027-01-02",
+    "startDate": "2026-12-07",
+    "trainingDays": [
+     2,
+     6,
+     7
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 4,
+      "amounts": [
+       8,
+       7,
+       7
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 5,
+      "amounts": [
+       10,
+       8,
+       7
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 6,
+      "amounts": [
+       11,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 2,
+      "amounts": [
+       978
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2027-01-01",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 109,
+       "legs": 111,
+       "core": 281,
+       "cardio": 113
+      }
+     },
+     {
+      "date": "2026-12-30",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 395,
+       "legs": 378,
+       "core": 247,
+       "cardio": 378
+      }
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 125,
+       "legs": 197,
+       "core": 53
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 395,
+       "legs": 80
+      }
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 25,
+       "legs": 99,
+       "core": 246,
+       "cardio": 112
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "push": 182,
+       "legs": 202,
+       "core": 373,
+       "cardio": 170
+      }
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 345,
+       "legs": 199,
+       "cardio": 172
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 255,
+       "legs": 282,
+       "core": 398,
+       "cardio": 60
+      }
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "light",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "slipping",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 297,
+       "legs": 133,
+       "core": 37,
+       "cardio": 194
+      }
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "legs": 117
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "light",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "legs": 131,
+       "cardio": 212
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-03",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "negative_pushup",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       2,
+       2,
+       2
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "rear_foot_split_squat",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       4,
+       3,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "v_up",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       11,
+       6
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "walk_jog_intervals",
+      "stage": 2,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       900
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-28",
+    "asOf": "2026-12-27",
+    "startDate": "2026-12-26",
+    "trainingDays": [
+     4,
+     6
+    ],
+    "limitations": [
+     "knees"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 3,
+      "amounts": [
+       9,
+       6,
+       4
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 4,
+      "amounts": [
+       9,
+       8
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 3,
+      "amounts": [
+       52,
+       47,
+       27
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 1,
+      "amounts": [
+       1427
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-26",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 148,
+       "legs": 196,
+       "core": 60,
+       "cardio": 203
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-28",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-24",
+    "asOf": "2026-12-23",
+    "startDate": "2026-12-23",
+    "trainingDays": [
+     1,
+     4,
+     6
+    ],
+    "limitations": [
+     "neck"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       12,
+       10,
+       3
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 5,
+      "amounts": [
+       7,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 2,
+      "amounts": [
+       38,
+       32
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 5,
+      "amounts": [
+       1892
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-24",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "full_pushup",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       12,
+       10,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "rear_foot_split_squat",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       7,
+       5
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "knee_plank",
+      "stage": 2,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       38,
+       32
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "long_jog",
+      "stage": 5,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1892
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-27",
+    "asOf": "2026-12-26",
+    "startDate": "2026-12-13",
+    "trainingDays": [
+     2,
+     3,
+     5,
+     6,
+     7
+    ],
+    "limitations": [
+     "shoulders"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 0,
+      "amounts": [
+       10,
+       9,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       7,
+       5,
+       4
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 2,
+      "amounts": [
+       36,
+       20
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 3,
+      "amounts": [
+       1196
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-25",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "legs": 304,
+       "core": 129
+      }
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 87,
+       "core": 243,
+       "cardio": 217
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "slipping",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "recovery",
+      "completion": 0,
+      "volume": {
+       "push": 211,
+       "legs": 71,
+       "core": 155,
+       "cardio": 81
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "light",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 59,
+       "cardio": 182
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "light",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 124,
+       "legs": 93,
+       "core": 65,
+       "cardio": 287
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-27",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "wall_pushup",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       10,
+       9,
+       8
+      ],
+      "restS": 60
+     },
+     {
+      "track": "legs",
+      "exerciseId": "assisted_single_leg_squat",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       2,
+       2,
+       2
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "knee_plank",
+      "stage": 2,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       15,
+       15
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "easy_jog",
+      "stage": 3,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       600
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-25",
+    "asOf": "2026-12-24",
+    "startDate": "2026-12-15",
+    "trainingDays": [
+     1,
+     2,
+     5,
+     6,
+     7
+    ],
+    "limitations": [
+     "ankles"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 3,
+      "amounts": [
+       9,
+       4
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 3,
+      "amounts": [
+       11,
+       11,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 3,
+      "amounts": [
+       38,
+       32
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 4,
+      "amounts": [
+       1647
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-23",
+      "kind": "slipping",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 258,
+       "legs": 219,
+       "core": 392,
+       "cardio": 247
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "light",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 106,
+       "legs": 321,
+       "cardio": 151
+      }
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 372,
+       "core": 358,
+       "cardio": 71
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-25",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "knee_pushup",
+      "stage": 3,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       9,
+       4
+      ],
+      "restS": 75
+     },
+     {
+      "track": "legs",
+      "exerciseId": "split_squat",
+      "stage": 3,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       7,
+       6,
+       6
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "plank",
+      "stage": 3,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       20,
+       20
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       600
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-24",
+    "asOf": "2026-12-23",
+    "startDate": "2026-12-05",
+    "trainingDays": [
+     1,
+     6
+    ],
+    "limitations": [
+     "knees"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 3,
+      "amounts": [
+       11,
+       8,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 0,
+      "amounts": [
+       8,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 1,
+      "amounts": [
+       14,
+       13
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 0,
+      "amounts": [
+       321
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-20",
+      "kind": "light",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "light",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 98,
+       "legs": 228,
+       "core": 75,
+       "cardio": 353
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 308,
+       "legs": 344,
+       "core": 288,
+       "cardio": 343
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "slipping",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "light",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 68,
+       "core": 62,
+       "cardio": 194
+      }
+     },
+     {
+      "date": "2026-12-10",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 101,
+       "legs": 238,
+       "core": 48
+      }
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "light",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 164,
+       "legs": 349,
+       "core": 242,
+       "cardio": 183
+      }
+     },
+     {
+      "date": "2026-12-07",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 129,
+       "legs": 178,
+       "core": 125,
+       "cardio": 253
+      }
+     },
+     {
+      "date": "2026-12-06",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-24",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-03",
+    "asOf": "2027-01-02",
+    "startDate": "2026-12-08",
+    "trainingDays": [
+     1,
+     4,
+     5
+    ],
+    "limitations": [
+     "lower_back"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 0,
+      "amounts": [
+       10,
+       8,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 1,
+      "amounts": [
+       14,
+       13,
+       10
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 2,
+      "amounts": [
+       28,
+       23,
+       18
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 3,
+      "amounts": [
+       1046
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2027-01-01",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 337,
+       "legs": 380,
+       "core": 233,
+       "cardio": 32
+      }
+     },
+     {
+      "date": "2026-12-31",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 201,
+       "legs": 242,
+       "core": 145,
+       "cardio": 22
+      }
+     },
+     {
+      "date": "2026-12-30",
+      "kind": "mobility",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 330,
+       "core": 49,
+       "cardio": 301
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "recovery",
+      "completion": 0,
+      "volume": {
+       "push": 213,
+       "legs": 132,
+       "core": 203,
+       "cardio": 89
+      }
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 247,
+       "legs": 141,
+       "core": 230,
+       "cardio": 67
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "recovery",
+      "completion": 90,
+      "volume": {
+       "push": 211,
+       "legs": 56,
+       "core": 388,
+       "cardio": 215
+      }
+     },
+     {
+      "date": "2026-12-25",
+      "kind": "light",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "recovery",
+      "completion": 90,
+      "volume": {
+       "push": 103,
+       "legs": 252,
+       "core": 376,
+       "cardio": 127
+      }
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "recovery",
+      "completion": 90,
+      "volume": {
+       "push": 109,
+       "legs": 74,
+       "core": 161,
+       "cardio": 172
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "mobility",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 142,
+       "legs": 191,
+       "core": 335,
+       "cardio": 86
+      }
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 148,
+       "legs": 174,
+       "cardio": 354
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 249,
+       "core": 292,
+       "cardio": 251
+      }
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 359,
+       "legs": 198,
+       "core": 299,
+       "cardio": 211
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 138,
+       "core": 337
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 261,
+       "legs": 394,
+       "core": 306,
+       "cardio": 393
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-03",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-24",
+    "asOf": "2026-12-23",
+    "startDate": "2026-11-25",
+    "trainingDays": [
+     1,
+     2,
+     4,
+     7
+    ],
+    "limitations": [
+     "wrists",
+     "lower_back"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 2,
+      "amounts": [
+       10,
+       9
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 5,
+      "amounts": [
+       9,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 0,
+      "amounts": [
+       8,
+       7,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 5,
+      "amounts": [
+       2146
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-22",
+      "kind": "light",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "legs": 202,
+       "core": 134,
+       "cardio": 127
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "legs": 83,
+       "core": 28,
+       "cardio": 135
+      }
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "recovery",
+      "completion": 10,
+      "volume": {
+       "legs": 48,
+       "core": 364,
+       "cardio": 214
+      }
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "light",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "core": 232,
+       "cardio": 38
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 304,
+       "legs": 58,
+       "core": 393,
+       "cardio": 330
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 30,
+       "legs": 292,
+       "core": 92,
+       "cardio": 99
+      }
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "recovery",
+      "completion": 74,
+      "volume": {
+       "push": 144,
+       "legs": 201,
+       "core": 44,
+       "cardio": 313
+      }
+     },
+     {
+      "date": "2026-12-10",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-06",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-04",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 221,
+       "legs": 254,
+       "core": 156,
+       "cardio": 204
+      }
+     },
+     {
+      "date": "2026-12-03",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-24",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "incline_pushup_low",
+      "stage": 2,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       10,
+       9
+      ],
+      "restS": 75
+     },
+     {
+      "track": "legs",
+      "exerciseId": "rear_foot_split_squat",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       9,
+       6
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "dead_bug",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       8,
+       7,
+       6
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "long_jog",
+      "stage": 5,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1800
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-01",
+    "asOf": "2026-12-31",
+    "startDate": "2026-12-07",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 0,
+      "amounts": [
+       7,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 4,
+      "amounts": [
+       12,
+       10,
+       9
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 3,
+      "amounts": [
+       58,
+       37
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 6,
+      "amounts": [
+       3518
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-30",
+      "kind": "recovery",
+      "completion": 0,
+      "volume": {
+       "push": 333,
+       "legs": 262,
+       "core": 183,
+       "cardio": 140
+      }
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "legs": 45,
+       "core": 209,
+       "cardio": 370
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 324,
+       "legs": 338,
+       "core": 276,
+       "cardio": 108
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 309,
+       "core": 272,
+       "cardio": 200
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "light",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "light",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "core": 179
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 266,
+       "legs": 268
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 347,
+       "core": 33
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "push": 202,
+       "core": 108,
+       "cardio": 246
+      }
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 239,
+       "legs": 45,
+       "core": 183,
+       "cardio": 112
+      }
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "legs": 117,
+       "core": 335
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-01",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "wall_pushup",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       4,
+       4
+      ],
+      "restS": 60
+     },
+     {
+      "track": "legs",
+      "exerciseId": "reverse_lunge",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       8,
+       7,
+       6
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "plank",
+      "stage": 3,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       40,
+       25
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "endurance_run",
+      "stage": 6,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       2462
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-01",
+    "asOf": "2026-12-31",
+    "startDate": "2026-12-02",
+    "trainingDays": [
+     1,
+     2,
+     7
+    ],
+    "limitations": [
+     "shoulders"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 0,
+      "amounts": [
+       12,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 0,
+      "amounts": [
+       10,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 4,
+      "amounts": [
+       15,
+       13
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 5,
+      "amounts": [
+       2509
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-30",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 134,
+       "legs": 348,
+       "core": 147
+      }
+     },
+     {
+      "date": "2026-12-28",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 320,
+       "core": 116
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 351,
+       "legs": 122,
+       "core": 169
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "recovery",
+      "completion": 10,
+      "volume": {
+       "push": 342,
+       "legs": 82,
+       "core": 305,
+       "cardio": 300
+      }
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 267,
+       "core": 104
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 22,
+       "core": 300,
+       "cardio": 161
+      }
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 165,
+       "legs": 369,
+       "core": 236,
+       "cardio": 66
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-01",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-27",
+    "asOf": "2026-12-26",
+    "startDate": "2026-12-07",
+    "trainingDays": [
+     3,
+     4,
+     7
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       12,
+       4
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       8,
+       8,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 4,
+      "amounts": [
+       14,
+       13,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 1,
+      "amounts": [
+       1094
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 389,
+       "legs": 280,
+       "core": 107,
+       "cardio": 242
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "slipping",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 118,
+       "legs": 85
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 270,
+       "legs": 113,
+       "cardio": 114
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "light",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "legs": 102,
+       "core": 308,
+       "cardio": 123
+      }
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 72,
+       "legs": 398,
+       "core": 321,
+       "cardio": 210
+      }
+     },
+     {
+      "date": "2026-12-10",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "mobility",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-07",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-27",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "full_pushup",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       8,
+       2
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "assisted_single_leg_squat",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       5,
+       5,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "sit_up",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       9,
+       9,
+       5
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "brisk_walk",
+      "stage": 1,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       765
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-02",
+    "asOf": "2027-01-01",
+    "startDate": "2026-12-12",
+    "trainingDays": [
+     3,
+     4
+    ],
+    "limitations": [
+     "lower_back"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 6,
+      "amounts": [
+       9,
+       7,
+       3
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 6,
+      "amounts": [
+       8,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 0,
+      "amounts": [
+       8,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 2,
+      "amounts": [
+       1333
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-31",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "legs": 266,
+       "core": 371,
+       "cardio": 291
+      }
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 296,
+       "legs": 381,
+       "core": 28
+      }
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "push": 223,
+       "legs": 231,
+       "core": 267,
+       "cardio": 56
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 92,
+       "legs": 286,
+       "cardio": 151
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "mobility",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "light",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "core": 55
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "mobility",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "legs": 291,
+       "core": 138,
+       "cardio": 146
+      }
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-02",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2027-01-01",
+    "asOf": "2026-12-31",
+    "startDate": "2026-12-22",
+    "trainingDays": [
+     1,
+     2
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 5,
+      "amounts": [
+       10,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 4,
+      "amounts": [
+       11,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 5,
+      "amounts": [
+       30,
+       23,
+       20
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 5,
+      "amounts": [
+       2374
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-30",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-29",
+      "kind": "slipping",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-27",
+      "kind": "recovery",
+      "completion": 90,
+      "volume": {
+       "push": 270,
+       "legs": 171,
+       "core": 324,
+       "cardio": 151
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2027-01-01",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-27",
+    "asOf": "2026-12-26",
+    "startDate": "2026-12-10",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     5,
+     6,
+     7
+    ],
+    "limitations": [
+     "shoulders"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 3,
+      "amounts": [
+       10,
+       6,
+       5
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 2,
+      "amounts": [
+       18,
+       10
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 0,
+      "amounts": [
+       7,
+       7,
+       7
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 5,
+      "amounts": [
+       2644
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-25",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "cardio": 257
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "push": 344,
+       "legs": 271,
+       "core": 265,
+       "cardio": 374
+      }
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "recovery",
+      "completion": 100,
+      "volume": {
+       "push": 39,
+       "legs": 60,
+       "cardio": 296
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-18",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 217,
+       "legs": 119,
+       "core": 100
+      }
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "legs": 140,
+       "core": 58,
+       "cardio": 235
+      }
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "light",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "normal",
+      "completion": 10,
+      "volume": {
+       "push": 239,
+       "legs": 91,
+       "core": 262,
+       "cardio": 193
+      }
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 295,
+       "core": 245,
+       "cardio": 251
+      }
+     },
+     {
+      "date": "2026-12-10",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 70,
+       "cardio": 116
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-27",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "knee_pushup",
+      "stage": 3,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       7,
+       4,
+       3
+      ],
+      "restS": 75
+     },
+     {
+      "track": "legs",
+      "exerciseId": "bodyweight_squat",
+      "stage": 2,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       12,
+       7
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "dead_bug",
+      "stage": 0,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       4,
+       4,
+       4
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "long_jog",
+      "stage": 5,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1850
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-26",
+    "asOf": "2026-12-25",
+    "startDate": "2026-11-25",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 1,
+      "amounts": [
+       11,
+       8,
+       7
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 3,
+      "amounts": [
+       12,
+       10
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 1,
+      "amounts": [
+       12,
+       10,
+       8
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 1,
+      "amounts": [
+       990
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-24",
+      "kind": "light",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 74,
+      "volume": {
+       "legs": 241,
+       "core": 76
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "light",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "light",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "normal",
+      "completion": 100,
+      "volume": {
+       "push": 400,
+       "core": 151,
+       "cardio": 242
+      }
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "legs": 116,
+       "core": 73
+      }
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 110,
+       "legs": 369,
+       "core": 310,
+       "cardio": 155
+      }
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-07",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 29,
+       "core": 339,
+       "cardio": 316
+      }
+     },
+     {
+      "date": "2026-12-06",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 159,
+       "legs": 215,
+       "core": 43
+      }
+     },
+     {
+      "date": "2026-12-05",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "push": 398,
+       "legs": 38,
+       "core": 181,
+       "cardio": 331
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-26",
+    "dayType": "rest",
+    "kind": "rest",
+    "messageKey": "quest_rest",
+    "exercises": []
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-26",
+    "asOf": "2026-12-25",
+    "startDate": "2026-12-01",
+    "trainingDays": [
+     4,
+     5,
+     6
+    ],
+    "limitations": [
+     "wrists"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 4,
+      "amounts": [
+       5,
+       5
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "legs",
+      "stage": 3,
+      "amounts": [
+       8,
+       6
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 1,
+      "amounts": [
+       15,
+       15,
+       13
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 4,
+      "amounts": [
+       1741
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-24",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "legs": 115,
+       "core": 123,
+       "cardio": 60
+      }
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 106,
+       "core": 145
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "recovery",
+      "completion": 90,
+      "volume": {
+       "push": 203,
+       "legs": 44,
+       "core": 364,
+       "cardio": 259
+      }
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "recovery",
+      "completion": 74,
+      "volume": {
+       "legs": 240,
+       "core": 72,
+       "cardio": 256
+      }
+     },
+     {
+      "date": "2026-12-17",
+      "kind": "slipping",
+      "completion": 90,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-15",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-14",
+      "kind": "recovery",
+      "completion": 74,
+      "volume": {
+       "push": 134,
+       "legs": 54,
+       "core": 245,
+       "cardio": 351
+      }
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "slipping",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-12",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-10",
+      "kind": "slipping",
+      "completion": 0,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-09",
+      "kind": "normal",
+      "completion": 0,
+      "volume": {
+       "push": 42,
+       "legs": 293,
+       "core": 33
+      }
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "mobility",
+      "completion": 100,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-26",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "negative_pushup",
+      "stage": 4,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       3,
+       3
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "split_squat",
+      "stage": 3,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       8,
+       6
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "crunch",
+      "stage": 1,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       6,
+       5,
+       5
+      ],
+      "restS": 45
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "steady_jog",
+      "stage": 4,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       1200
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-27",
+    "asOf": "2026-12-26",
+    "startDate": "2026-12-22",
+    "trainingDays": [
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 6,
+      "amounts": [
+       10,
+       7
+      ],
+      "hits": 1,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 5,
+      "amounts": [
+       10,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 3,
+      "amounts": [
+       45,
+       27,
+       25
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 0,
+      "amounts": [
+       477
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-25",
+      "kind": "slipping",
+      "completion": 10,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 274,
+       "legs": 271,
+       "core": 349,
+       "cardio": 91
+      }
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "mobility",
+      "completion": 90,
+      "volume": {}
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-27",
+    "dayType": "training",
+    "kind": "recovery",
+    "messageKey": "quest_recovery",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "diamond_pushup",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       7,
+       4
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "rear_foot_split_squat",
+      "stage": 5,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       7,
+       4
+      ],
+      "restS": 90
+     },
+     {
+      "track": "core",
+      "exerciseId": "plank",
+      "stage": 3,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       31,
+       18,
+       17
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "easy_walk",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       333
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-27",
+    "asOf": "2026-12-26",
+    "startDate": "2026-12-23",
+    "trainingDays": [
+     1,
+     4,
+     7
+    ],
+    "limitations": [
+     "neck"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 7,
+      "amounts": [
+       9,
+       4
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 3,
+      "amounts": [
+       11,
+       11,
+       11
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "core",
+      "stage": 6,
+      "amounts": [
+       12,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 1
+     },
+     {
+      "track": "cardio",
+      "stage": 3,
+      "amounts": [
+       905
+      ],
+      "hits": 1,
+      "hardStreak": 1
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-25",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "slipping",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "push": 315,
+       "legs": 144,
+       "core": 362,
+       "cardio": 228
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-27",
+    "dayType": "training",
+    "kind": "normal",
+    "messageKey": "quest_normal",
+    "exercises": [
+     {
+      "track": "push",
+      "exerciseId": "decline_pushup",
+      "stage": 7,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       9,
+       4
+      ],
+      "restS": 90
+     },
+     {
+      "track": "legs",
+      "exerciseId": "split_squat",
+      "stage": 3,
+      "unit": "reps",
+      "perSide": true,
+      "amounts": [
+       11,
+       11,
+       11
+      ],
+      "restS": 75
+     },
+     {
+      "track": "core",
+      "exerciseId": "v_up",
+      "stage": 6,
+      "unit": "reps",
+      "perSide": false,
+      "amounts": [
+       12,
+       6
+      ],
+      "restS": 60
+     },
+     {
+      "track": "cardio",
+      "exerciseId": "easy_jog",
+      "stage": 3,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       905
+      ],
+      "restS": 0
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "date": "2026-12-29",
+    "asOf": "2026-12-28",
+    "startDate": "2026-11-29",
+    "trainingDays": [
+     3,
+     4,
+     6,
+     7
+    ],
+    "limitations": [
+     "shoulders"
+    ],
+    "tracks": [
+     {
+      "track": "push",
+      "stage": 4,
+      "amounts": [
+       8,
+       3,
+       3
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "legs",
+      "stage": 4,
+      "amounts": [
+       11,
+       8,
+       6
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "core",
+      "stage": 4,
+      "amounts": [
+       14,
+       10
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     },
+     {
+      "track": "cardio",
+      "stage": 0,
+      "amounts": [
+       865
+      ],
+      "hits": 0,
+      "hardStreak": 0
+     }
+    ],
+    "history": [
+     {
+      "date": "2026-12-27",
+      "kind": "normal",
+      "completion": 40,
+      "volume": {
+       "push": 80,
+       "legs": 190,
+       "core": 99,
+       "cardio": 127
+      }
+     },
+     {
+      "date": "2026-12-26",
+      "kind": "normal",
+      "completion": 75,
+      "volume": {
+       "push": 113,
+       "legs": 216,
+       "core": 145,
+       "cardio": 370
+      }
+     },
+     {
+      "date": "2026-12-24",
+      "kind": "slipping",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-23",
+      "kind": "light",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-22",
+      "kind": "slipping",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-21",
+      "kind": "recovery",
+      "completion": 75,
+      "volume": {
+       "legs": 183,
+       "core": 114,
+       "cardio": 261
+      }
+     },
+     {
+      "date": "2026-12-20",
+      "kind": "normal",
+      "completion": 90,
+      "volume": {
+       "legs": 106,
+       "core": 290,
+       "cardio": 314
+      }
+     },
+     {
+      "date": "2026-12-19",
+      "kind": "recovery",
+      "completion": 90,
+      "volume": {
+       "push": 393,
+       "legs": 155,
+       "core": 181,
+       "cardio": 161
+      }
+     },
+     {
+      "date": "2026-12-16",
+      "kind": "mobility",
+      "completion": 40,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-13",
+      "kind": "recovery",
+      "completion": 40,
+      "volume": {
+       "push": 154,
+       "legs": 241,
+       "core": 385,
+       "cardio": 254
+      }
+     },
+     {
+      "date": "2026-12-11",
+      "kind": "mobility",
+      "completion": 75,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-10",
+      "kind": "mobility",
+      "completion": 74,
+      "volume": {}
+     },
+     {
+      "date": "2026-12-08",
+      "kind": "recovery",
+      "completion": 74,
+      "volume": {
+       "push": 259,
+       "legs": 310,
+       "core": 56,
+       "cardio": 201
+      }
+     }
+    ],
+    "painToday": false,
+    "painDaysLast7": 0
+   },
+   "expected": {
+    "date": "2026-12-29",
+    "dayType": "light",
+    "kind": "light",
+    "messageKey": "quest_light",
+    "exercises": [
+     {
+      "track": "mobility",
+      "exerciseId": "mobility_flow",
+      "stage": 0,
+      "unit": "seconds",
+      "perSide": false,
+      "amounts": [
+       120
+      ],
+      "restS": 0
+     }
+    ]
+   }
   }
  ]
 }

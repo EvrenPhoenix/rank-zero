@@ -21,6 +21,11 @@ export interface GenerateInput extends PlayerContext {
   painToday: boolean;
   /** Check-ins reporting pain in the last 7 days, including today. */
   painDaysLast7: number;
+  /**
+   * The player's current local date. Days on or after it haven't finished yet,
+   * so they never count as missed (matters when pre-generating tomorrow's quest).
+   */
+  asOf?: string;
 }
 
 const byDate = (history: DayRecord[]) => new Map(history.map((h) => [h.date, h]));
@@ -36,6 +41,7 @@ export function missedStreak(cfg: GameConfig, input: GenerateInput): number {
   for (let i = 1; i <= 60; i++) {
     const d = addDays(input.date, -i);
     if (daysBetween(input.startDate, d) < 0) break;
+    if (input.asOf !== undefined && daysBetween(input.asOf, d) >= 0) continue; // still in progress
     const rec = records.get(d);
     if (rec && (rec.completion >= cfg.rules.missedDays.missedBelowPercent || rec.kind === "mobility")) break;
     if (dayType(cfg, d, input.trainingDays) === "training") missed++;

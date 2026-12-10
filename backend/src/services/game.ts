@@ -127,17 +127,17 @@ export async function loadQuest(db: D1Database, userId: string, date: string): P
 
 const touched = (q: StoredQuest) => q.exercises.some((e) => e.finalized || e.done.some((d) => d !== null));
 
-async function insertQuest(db: D1Database, userId: string, quest: Quest, stateVersion: number) {
+async function insertQuest(db: D1Database, userId: string, quest: Quest, stateVersion: number, generatedOn: string) {
   const id = uuid();
   const now = Date.now();
   await db.batch([
     db.prepare("DELETE FROM daily_quests WHERE user_id = ? AND local_date = ?").bind(userId, quest.date),
     db
       .prepare(
-        `INSERT INTO daily_quests (id, user_id, local_date, kind, day_type, source, message_key, state_version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'rules', ?, ?, ?, ?)`,
+        `INSERT INTO daily_quests (id, user_id, local_date, kind, day_type, source, message_key, state_version, generated_on, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'rules', ?, ?, ?, ?, ?)`,
       )
-      .bind(id, userId, quest.date, quest.kind, quest.dayType, quest.messageKey, stateVersion, now, now),
+      .bind(id, userId, quest.date, quest.kind, quest.dayType, quest.messageKey, stateVersion, generatedOn, now, now),
     ...quest.exercises.map((e, i) =>
       db
         .prepare(
@@ -161,9 +161,9 @@ async function insertQuest(db: D1Database, userId: string, quest: Quest, stateVe
 }
 
 /**
- * The quest for `date`, generating it if needed. An untouched future/today
- * quest is regenerated when the player's state changed since (so tomorrow's
- * pre-cached quest reflects today's progress).
+ * The quest for `date`, generating it if needed. An untouched quest for today
+ * or tomorrow is regenerated when the player's state changed since, or when it
+ * was pre-generated on an earlier day (so it reflects how yesterday really went).
  */
 export async function ensureQuest(db: D1Database, userId: string, date: string, today: string): Promise<StoredQuest> {
   const off = daysBetween(today, date);
@@ -175,10 +175,11 @@ export async function ensureQuest(db: D1Database, userId: string, date: string, 
   const existing = await loadQuest(db, userId, date);
   if (existing) {
     const row = await db
-      .prepare("SELECT state_version FROM daily_quests WHERE id = ?")
+      .prepare("SELECT state_version, generated_on FROM daily_quests WHERE id = ?")
       .bind(existing.id)
-      .first<{ state_version: number }>();
-    if (off < 0 || touched(existing) || row?.state_version === stats.stateVersion) return existing;
+      .first<{ state_version: number; generated_on: string | null }>();
+    const stale = row?.state_version !== stats.stateVersion || (off === 0 && (row?.generated_on ?? today) < today);
+    if (off < 0 || touched(existing) || !stale) return existing;
   }
   const checkin = await getCheckin(db, userId, date);
   const quest = generateQuest({
@@ -190,8 +191,9 @@ export async function ensureQuest(db: D1Database, userId: string, date: string, 
     history: await getHistory(db, userId, date),
     painToday: checkin?.pain === 1,
     painDaysLast7: await painDaysLast7(db, userId, date),
+    asOf: today,
   });
-  await insertQuest(db, userId, quest, stats.stateVersion);
+  await insertQuest(db, userId, quest, stats.stateVersion, today);
   return (await loadQuest(db, userId, date))!;
 }
 

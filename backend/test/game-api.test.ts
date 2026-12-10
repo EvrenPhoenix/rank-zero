@@ -199,3 +199,28 @@ describe("privacy", () => {
     expect(left!.n).toBe(0);
   });
 });
+
+describe("pre-cached tomorrow", () => {
+  it("is not a recovery quest just because today isn't finished yet", async () => {
+    const u = await awakenedUser({}, { trainingDays: [1, 2, 3, 4, 5, 6] });
+    const r = await call("/v1/quests", { token: u.accessToken });
+    const tomorrow = (r.body!.quests as Quest[])[1]!;
+    expect(["normal", "rest", "light"]).toContain(tomorrow.kind);
+  });
+
+  it("is rebuilt when its day arrives if it was generated earlier and untouched", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const today = todayUtc();
+    // pretend today's quest was pre-generated yesterday with stale content
+    await env.DB.prepare(
+      "UPDATE daily_quests SET generated_on = '2000-01-01', message_key = 'stale' WHERE user_id = ? AND local_date = ?",
+    )
+      .bind(me.userId, today)
+      .run();
+    const q = (
+      (await call("/v1/quests", { token: u.accessToken })).body!.quests as (Quest & { messageKey: string })[]
+    )[0]!;
+    expect(q.messageKey).not.toBe("stale");
+  });
+});
