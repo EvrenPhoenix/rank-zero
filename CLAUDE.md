@@ -33,6 +33,7 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 ## Android app
 - Flow: intro → sign-in → onboarding → Awakening → tabs (Today, Status, Titles, Settings). `navigation/RootViewModel` decides from session + `/v1/me`.
 - Offline-first (ADR-0012): every action updates Room at once + goes into the outbox; `SyncWorker` replays; pending ops are re-applied over server answers. Game config ships as assets copied from `shared/game-config` (`CopyGameConfigTask`).
+- "System" look: `core/designsystem/.../component/SystemFx.kt` (grid backdrop, windows that materialise, typed System lines, haptics, status readout). Keep effects in the draw phase (no per-frame recomposition); they follow the phone's remove-animations setting. App icon source: `docs/brand/`.
 - Game wording via `ui/GameText.kt` (`R.string.system_*`, `ex_*`, `title_*`, `term_*`). Plain UI strings in `app/src/main/res/values/strings.xml`.
 - Google Sign-In: Web client ID is public config; Android client needs package + SHA-1. CI signs debug APKs with the upload key (SHA-1 `D6:C5:…:9D:88`), so test with the **Deploy staging** artifact.
 
