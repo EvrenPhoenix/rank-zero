@@ -12,7 +12,7 @@ Nothing is merged or deployed beyond what's listed. Open PRs (all mine, none mer
 Already merged + deployed to staging: #11 (engine), #12 (backend API), #13 (real rate-limit test fix). Staging E2E passed (see "Verified on staging" below).
 
 **Exact next steps on resume**
-1. Check CI on #14 (head `3224439`) and #15 (head `dfb596a`). If red: read the job log, fix the root cause on that branch, push, re-check.
+1. **#14 CI failed on Android lint** (5 errors, run 48475526419). First: `NonObservableLocale` at `android/app/src/main/kotlin/app/rankzero/android/feature/onboarding/Onboarding.kt:179` (`Locale.getDefault()` inside a composable; use `LocalConfiguration.current.locales[0]` or format day names outside composition). Get the full list from the job log (`Lint found 5 errors`), fix all on `phase-1/android-app`, push, re-check. **#15 CI is green** (head `dfb596a`).
 2. Merge #14, then rebase #15 onto main (only `android/core/domain` overlaps: Models.kt/Engine.kt `asOf`), re-run CI, merge #15 (deploys migration 0003 to staging).
 3. Rebase this docs branch onto main, mark the PR ready, merge.
 4. Re-run the staging E2E (`/tmp/.../e2e/run.py` is gone after a restart: see CLAUDE.md "Staging E2E without Google") and check the pre-cached tomorrow quest is no longer "recovery".
