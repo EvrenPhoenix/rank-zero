@@ -6,7 +6,7 @@ Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDO
 ## 1. Project and phase
 **Rank Zero**: original fitness RPG for Android ("Everyone starts at zero."). Real workouts as daily quests, XP/stats, ranks E→S; later parties, guilds, Rifts, dungeons. Owner: **Evren** (GitHub `EvrenPhoenix`), often on a phone: keep summaries short.
 Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, KV), `shared/` (game config, test vectors, OpenAPI), `docs/`.
-**Current phase: Phase 1.5 (AI-tuned quests), in progress.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). Leave the phone test build as it is (optimised-build question still unanswered).
+**Current phase: Phase 1.5 (AI-tuned quests): built and deployed to staging with AI off; waiting for Evren's decisions and OK.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). Leave the phone test build as it is (optimised-build question still unanswered).
 
 ## 2. Merged to `main` and deployed to staging
 - Phase 0 foundation (PRs #1, #8, #9).
@@ -23,8 +23,8 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | next | Model eval: `npm run ai:eval` (`backend/src/ai/eval.ts`, 12 synthetic scenarios incl. 2 prompt-injection ones), optional `AI_REASONING_EFFORT` (sent only when set), results + recommendation in `docs/ai-eval.md` | open (branch `claude/upbeat-ride-jdm6nf`) |
 
 ## 4. Next steps, in order
-1. Merge the eval PR once CI is green.
-2. End of phase: docs (progress, roadmap, architecture), summary to Evren with the owner decisions from ADR-0013: model (recommendation in `docs/ai-eval.md`: `poolside/laguna-xs-2.1` + `AI_REASONING_EFFORT="none"`), fresh key as Worker secret (the eval key lives only as a network secret on Evren's Default Claude cloud environment, host `integrate.api.nvidia.com`; rotate it after), CI token + Queues Edit, `AI_ENABLED` on staging, privacy text. AI is only switched on after Evren says so.
+1. Merge the eval + wrap-up PR once CI is green; check Deploy staging.
+2. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.
@@ -49,5 +49,6 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - NVIDIA key must be rotated before going public (Evren).
 
 ## 8. Waiting on Evren
-- Test the Phase 1 APK on the phone and give the OK for Phase 1.5.
-- Later: rotate the NVIDIA test key before anything goes public.
+- Phase 1.5 owner decisions (`docs/progress.md`, `docs/deploy.md` "Switching AI on"): model, fresh NVIDIA key as Worker secret, CI token Queues Edit + staging queue, `AI_ENABLED` on staging only, privacy text. Then the OK for the next phase.
+- Rotate the NVIDIA key used for the eval (stored as a network secret on Evren's Default Claude cloud environment) and any older test key.
+- Optimised phone test build: still unanswered; the test build stays as it is.
