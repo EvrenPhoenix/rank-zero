@@ -3,10 +3,12 @@ package app.rankzero.android.feature.status
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -26,6 +29,7 @@ import app.rankzero.android.R
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
+import app.rankzero.core.data.network.NextRankDto
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.designsystem.component.AvatarSigil
@@ -33,9 +37,12 @@ import app.rankzero.core.designsystem.component.AvatarSpec
 import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
+import app.rankzero.core.designsystem.component.RzIcon
+import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.StatRow
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
+import app.rankzero.core.domain.game.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -48,7 +55,7 @@ class StatusViewModel @Inject constructor(private val player: PlayerRepository, 
     fun refresh() = viewModelScope.launch { player.refreshMe() }
 }
 
-/** The Status window. Stat bars fill toward 100. */
+/** The Status window: who you are, the next goal, your numbers and your ladders. Bars charge up on open. */
 @Composable
 fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
@@ -65,7 +72,7 @@ fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
                     p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Violet) }
                     Text(stringResource(R.string.status_level, s.level), style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
                 }
-                RankBadge(Rank.valueOf(s.rank), size = 64.dp)
+                RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 64.dp)
             }
             EnergyBar(if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
             Text(stringResource(R.string.status_xp, s.xpIntoLevel, s.xpForNextLevel), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
@@ -74,30 +81,73 @@ fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
             StatRow(term("stat_agility"), s.stats.agility, s.stats.agility / 100f)
             StatRow(term("stat_vitality"), s.stats.vitality, s.stats.vitality / 100f)
         }
-        SystemWindow(animatedEdge = false) {
-            Text(stringResource(R.string.status_streak, s.streak) + " · " + stringResource(R.string.status_best_streak, s.bestStreak), color = RzColors.Warning, style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.status_rest_left, s.restDaysLeftThisWeek), color = RzColors.TextMuted)
-            Text(stringResource(R.string.status_quests, s.questsCompleted), color = RzColors.TextMuted)
-            Text(stringResource(R.string.status_dungeons, s.dungeonsCleared), color = RzColors.TextMuted)
+        s.nextRank?.let { n -> NextRankGoal(n, s.level, s.bestStreak, vm.gameData) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(s.streak.toString(), stringResource(R.string.status_tile_streak), RzColors.Warning, Modifier.weight(1f), RzIcon.FLAME)
+            Tile(s.bestStreak.toString(), stringResource(R.string.status_tile_best), RzColors.TextPrimary, Modifier.weight(1f))
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(s.questsCompleted.toString(), stringResource(R.string.status_tile_quests), RzColors.Cyan, Modifier.weight(1f))
+            Tile(s.restDaysLeftThisWeek.toString(), stringResource(R.string.status_tile_rest), RzColors.Success, Modifier.weight(1f))
+        }
+        if (s.dungeonsCleared > 0) Text(stringResource(R.string.status_dungeons, s.dungeonsCleared), color = RzColors.TextMuted)
         SystemWindow(label = stringResource(R.string.status_tracks), animatedEdge = false) {
             s.tracks.forEach { t ->
-                Column(Modifier.fillMaxWidth()) {
-                    Text("${term("track_${t.track}").uppercase()} · ${exerciseName(t.exerciseId)}", style = MaterialTheme.typography.labelMedium, color = RzColors.TextPrimary)
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${term("track_${t.track}").uppercase()} · ${exerciseName(t.exerciseId)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = RzColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(stringResource(R.string.status_stage, t.stage + 1, t.stageCount), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
+                    }
                     EnergyBar((t.stage + 1) / t.stageCount.toFloat(), segments = t.stageCount)
                 }
             }
         }
-        s.nextRank?.let { n ->
-            SystemWindow(label = stringResource(R.string.status_next_rank, n.rank), animatedEdge = false) {
-                Text((if (s.level >= n.minLevel) "✓ " else "· ") + stringResource(R.string.status_need_level, n.minLevel), color = if (s.level >= n.minLevel) RzColors.Success else RzColors.TextMuted)
-                if (n.minBestStreak > 0) Text((if (s.bestStreak >= n.minBestStreak) "✓ " else "· ") + stringResource(R.string.status_need_streak, n.minBestStreak), color = if (s.bestStreak >= n.minBestStreak) RzColors.Success else RzColors.TextMuted)
-                n.bests.forEach { b ->
-                    val ex = vm.gameData.config.stage(app.rankzero.core.domain.game.Track.valueOf(b.track.uppercase()), b.minStage)
-                    val amount = if (ex.unit.name == "SECONDS") "${b.minAmount / 60} min" else "${b.minAmount}"
-                    Text((if (b.met) "✓ " else "· ") + "${exerciseName(ex.id)}: $amount", color = if (b.met) RzColors.Success else RzColors.TextMuted)
-                }
+    }
+}
+
+/** The next rank as a goal: how much is done, and a tick per requirement. */
+@Composable
+private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: GameData) {
+    val items = buildList<Pair<Boolean, String>> {
+        add((level >= n.minLevel) to stringResource(R.string.status_need_level, n.minLevel))
+        if (n.minBestStreak > 0) add((bestStreak >= n.minBestStreak) to stringResource(R.string.status_need_streak, n.minBestStreak))
+        n.bests.forEach { b ->
+            val ex = gameData.config.stage(Track.valueOf(b.track.uppercase()), b.minStage)
+            val amount = if (ex.unit.name == "SECONDS") "${b.minAmount / 60} min" else "${b.minAmount}"
+            add(b.met to "${exerciseName(ex.id)}: $amount")
+        }
+    }
+    val met = items.count { it.first }
+    SystemWindow(label = stringResource(R.string.status_next_rank, n.rank), animatedEdge = false) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RankBadge(runCatching { Rank.valueOf(n.rank) }.getOrDefault(Rank.D), size = 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                EnergyBar(if (items.isEmpty()) 1f else met / items.size.toFloat(), segments = items.size.coerceAtLeast(1))
+                Text(stringResource(R.string.status_goal_progress, met, items.size), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
             }
         }
+        items.forEach { (ok, text) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (ok) RzIconView(RzIcon.CHECK, RzColors.Success, size = 18.dp) else Spacer(Modifier.size(18.dp))
+                Text(text, color = if (ok) RzColors.Success else RzColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** A big number with a small label. */
+@Composable
+private fun Tile(value: String, label: String, color: Color, modifier: Modifier = Modifier, icon: RzIcon? = null) {
+    SystemWindow(modifier = modifier, animatedEdge = false, contentPadding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            icon?.let { RzIconView(it, color, size = 20.dp) }
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = color)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
     }
 }
