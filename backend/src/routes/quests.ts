@@ -1,4 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { isAiEnabled } from "../ai/guard";
+import type { TuneJob } from "../ai/tune";
 import { addDays, gameConfig as cfg } from "../domain/game";
 import { AppError, ErrorResponseSchema } from "../lib/errors";
 import { localDate } from "../lib/time";
@@ -75,6 +77,15 @@ questRoutes.openapi(
     const today = localDate(await getTimezone(c.env.DB, userId));
     const { ops } = c.req.valid("json");
     const r = await applyOps(c.env.DB, userId, ops, today);
+    // A check-in today may change how today should feel: let the AI re-tune (ADR-0013).
+    // Pain needs no AI: the rule engine already turns the day into gentle mobility.
+    const queue = c.env.AI_QUEUE;
+    if (
+      queue &&
+      isAiEnabled(c.env) &&
+      ops.some((o) => o.type === "checkin" && o.date === today && !o.pain && r.applied.includes(o.opId))
+    )
+      await queue.send({ userId, date: today, trigger: "checkin" } satisfies TuneJob);
     const dates = [...new Set([today, addDays(today, 1), ...r.dates])].sort();
     const quests: StoredQuest[] = [];
     for (const d of dates) {
