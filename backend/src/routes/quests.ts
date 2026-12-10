@@ -1,0 +1,135 @@
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { addDays, gameConfig as cfg } from "../domain/game";
+import { AppError, ErrorResponseSchema } from "../lib/errors";
+import { localDate } from "../lib/time";
+import type { AppBindings } from "../lib/types";
+import { requireAuth } from "../middleware/auth";
+import { applyOps, ensureQuest, type StoredQuest } from "../services/game";
+import { getOwnedTitles, getTimezone } from "../services/player";
+import { buildStatus } from "../services/status";
+import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema } from "./schemas";
+
+const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
+const errors = {
+  400: { description: "Bad request", ...json(ErrorResponseSchema) },
+  401: { description: "Not signed in", ...json(ErrorResponseSchema) },
+  409: { description: "Conflict", ...json(ErrorResponseSchema) },
+};
+const security = [{ bearer: [] }];
+const view = (q: StoredQuest) => q;
+
+export const questRoutes = new OpenAPIHono<AppBindings>();
+questRoutes.use("/v1/quests", requireAuth);
+questRoutes.use("/v1/sync", requireAuth);
+questRoutes.use("/v1/titles", requireAuth);
+
+questRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/quests",
+    tags: ["game"],
+    security,
+    summary: "Today's and tomorrow's quests (for offline pre-cache)",
+    responses: {
+      200: { description: "Quests", ...json(z.object({ today: LocalDate, quests: z.array(QuestSchema) })) },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const today = localDate(await getTimezone(c.env.DB, userId));
+    const quests = [
+      await ensureQuest(c.env.DB, userId, today, today),
+      await ensureQuest(c.env.DB, userId, addDays(today, 1), today),
+    ];
+    return c.json({ today, quests: quests.map(view) }, 200);
+  },
+);
+
+questRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/sync",
+    tags: ["game"],
+    security,
+    summary: "Apply offline actions (idempotent by opId) and get results",
+    request: { body: json(z.object({ ops: z.array(SyncOpSchema).max(200) })) },
+    responses: {
+      200: {
+        description: "Applied",
+        ...json(
+          z.object({
+            applied: z.array(z.string()),
+            skipped: z.array(z.object({ opId: z.string(), reason: z.string() })),
+            events: z.array(GameEventSchema),
+            quests: z.array(QuestSchema),
+            status: StatusSchema.nullable(),
+          }),
+        ),
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const today = localDate(await getTimezone(c.env.DB, userId));
+    const { ops } = c.req.valid("json");
+    const r = await applyOps(c.env.DB, userId, ops, today);
+    const dates = [...new Set([today, addDays(today, 1), ...r.dates])].sort();
+    const quests: StoredQuest[] = [];
+    for (const d of dates) {
+      try {
+        quests.push(await ensureQuest(c.env.DB, userId, d, today));
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+      }
+    }
+    return c.json(
+      {
+        applied: r.applied,
+        skipped: r.skipped,
+        events: r.events,
+        quests: quests.map(view),
+        status: await buildStatus(c.env.DB, userId, today),
+      },
+      200,
+    );
+  },
+);
+
+questRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/titles",
+    tags: ["game"],
+    security,
+    summary: "All titles with unlock state",
+    responses: {
+      200: {
+        description: "Titles",
+        ...json(
+          z.object({
+            titles: z.array(
+              z.object({ id: z.string(), category: z.string(), rarity: z.string(), unlocked: z.boolean() }),
+            ),
+          }),
+        ),
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const owned = await getOwnedTitles(c.env.DB, c.get("userId"));
+    return c.json(
+      {
+        titles: cfg.titles.map((t) => ({
+          id: t.id,
+          category: t.category,
+          rarity: t.rarity,
+          unlocked: owned.includes(t.id),
+        })),
+      },
+      200,
+    );
+  },
+);

@@ -1,0 +1,197 @@
+import { describe, expect, it } from "vitest";
+import { dailyCleanup, PURGE_AFTER_MS } from "../src/jobs/cleanup";
+import { awakenedUser, call, env, signIn, todayUtc } from "./helpers";
+
+type Quest = {
+  date: string;
+  kind: string;
+  exercises: { position: number; exerciseId: string; amounts: number[]; finalized: boolean }[];
+};
+let opCounter = 0;
+const opId = () => `op-${Date.now()}-${opCounter++}-${crypto.randomUUID().slice(0, 6)}`;
+
+/** Ops that complete every set of every exercise exactly as prescribed, then rate it. */
+function completeOps(q: Quest, rating = "okay", scale = 1) {
+  return q.exercises.flatMap((e) => [
+    ...e.amounts.map((a, i) => ({
+      opId: opId(),
+      type: "set_done",
+      date: q.date,
+      position: e.position,
+      setIndex: i,
+      amount: Math.round(a * scale),
+    })),
+    { opId: opId(), type: "exercise_rated", date: q.date, position: e.position, rating },
+  ]);
+}
+
+describe("onboarding", () => {
+  it("validates the profile: name rules, 13+ only, unique names", async () => {
+    const t = await signIn();
+    const put = (body: object) => call("/v1/me/profile", { method: "PUT", token: t.accessToken, body });
+    expect((await put({ username: "a", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
+    expect((await put({ username: "System_Admin", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
+    expect(
+      (await put({ username: "young_one", avatarId: "a01", birthYear: new Date().getUTCFullYear() - 10 })).status,
+    ).toBe(403);
+    expect((await put({ username: "ok_name", avatarId: "zz9", birthYear: 1990 })).status).toBe(400);
+    const name = `dup_${crypto.randomUUID().slice(0, 6)}`;
+    expect((await put({ username: name, avatarId: "a02", birthYear: 1990 })).status).toBe(200);
+    const other = await signIn();
+    expect(
+      (
+        await call("/v1/me/profile", {
+          method: "PUT",
+          token: other.accessToken,
+          body: { username: name.toUpperCase(), avatarId: "a01", birthYear: 1990 },
+        })
+      ).status,
+    ).toBe(409);
+  });
+
+  it("settings need 2-6 training days, a real timezone and health-data consent", async () => {
+    const t = await signIn();
+    const put = (body: object) =>
+      call("/v1/me/settings", {
+        method: "PUT",
+        token: t.accessToken,
+        body: { goals: [], limitations: [], timezone: "UTC", healthConsent: true, ...body },
+      });
+    expect((await put({ trainingDays: [1] })).status).toBe(400);
+    expect((await put({ trainingDays: [1, 2, 3, 4, 5, 6, 7] })).status).toBe(400);
+    expect((await put({ trainingDays: [1, 3], timezone: "Mars/Olympus" })).status).toBe(400);
+    expect((await put({ trainingDays: [1, 3], healthConsent: false })).status).toBe(400);
+    expect((await put({ trainingDays: [1, 3], goals: ["lose_weight"] })).status).toBe(400); // no weight goals exist
+    const ok = await put({ trainingDays: [5, 1, 3], limitations: ["knees"] });
+    expect(ok.body).toMatchObject({ trainingDays: [1, 3, 5], restDays: [2, 4] });
+  });
+
+  it("the Awakening places a partial push-up at wall push-ups, Rank E", async () => {
+    const u = await awakenedUser({ pushups: 0, pushupsPartial: true });
+    expect(u.awakening.rank).toBe("E");
+    expect(u.awakening.tracks[0]).toMatchObject({
+      track: "push",
+      stage: 0,
+      exerciseId: "wall_pushup",
+      amounts: [5, 5],
+    });
+    const me = await call("/v1/me", { token: u.accessToken });
+    expect(me.body).toMatchObject({ awakened: true, status: { level: 1, xp: 0, rank: "E", streak: 0 } });
+  });
+
+  it("the Awakening respects limitations", async () => {
+    const u = await awakenedUser({ squats: 80, cardioMinutes: 30, cardioMode: "jog" }, { limitations: ["knees"] });
+    expect(u.awakening.tracks.map((t: { exerciseId: string }) => t.exerciseId)).toEqual([
+      "wall_pushup",
+      "reverse_lunge",
+      "dead_bug",
+      "brisk_walk",
+    ]);
+  });
+});
+
+describe("daily quests", () => {
+  it("serves today's and tomorrow's quests (pre-cache for offline)", async () => {
+    const u = await awakenedUser();
+    const r = await call("/v1/quests", { token: u.accessToken });
+    expect(r.status).toBe(200);
+    expect(r.body!.quests).toHaveLength(2);
+    const [today] = r.body!.quests as Quest[];
+    expect(today!.date).toBe(todayUtc());
+    expect(today!.kind).toBe("normal");
+    expect(today!.exercises.map((e) => e.exerciseId)).toEqual(["wall_pushup", "box_squat", "dead_bug", "brisk_walk"]);
+  });
+
+  it("completing the first quest gives XP, stats, a streak and the First Step title", async () => {
+    const u = await awakenedUser();
+    const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const r = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(today) } });
+    expect(r.status).toBe(200);
+    expect(r.body!.skipped).toEqual([]);
+    const types = (r.body!.events as { type: string }[]).map((e) => e.type);
+    expect(types).toContain("quest_completed");
+    expect(r.body!.events).toContainEqual(expect.objectContaining({ type: "title_unlocked", titleId: "first_step" }));
+    // 4 exercises x 20 XP + 30 bonus (stages 0/1/0/1 -> 20+25+20+25 = 90) + 30
+    expect(r.body!.status).toMatchObject({
+      xp: 120,
+      streak: 1,
+      questsCompleted: 1,
+      stats: { strength: 2, agility: 4, vitality: 2, endurance: 4 },
+    });
+    // progression: wall push-ups [5,5] -> [6,5] next time
+    expect(r.body!.status.tracks[0].amounts).toEqual([6, 5]);
+  });
+
+  it("replaying the same ops is a no-op (offline sync is idempotent)", async () => {
+    const u = await awakenedUser();
+    const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const ops = completeOps(today);
+    const first = await call("/v1/sync", { token: u.accessToken, body: { ops } });
+    const again = await call("/v1/sync", { token: u.accessToken, body: { ops } });
+    expect(again.body!.applied).toEqual(ops.map((o) => o.opId));
+    expect(again.body!.events).toEqual([]);
+    expect(again.body!.status.xp).toBe(first.body!.status.xp);
+  });
+
+  it("reporting pain before starting turns the day into gentle mobility, with no progression", async () => {
+    const u = await awakenedUser();
+    const r = await call("/v1/sync", {
+      token: u.accessToken,
+      body: { ops: [{ opId: opId(), type: "checkin", date: todayUtc(), pain: true, painArea: "knee", energy: 2 }] },
+    });
+    const today = (r.body!.quests as Quest[]).find((q) => q.date === todayUtc())!;
+    expect(today.kind).toBe("mobility");
+    expect(today.exercises.map((e) => e.exerciseId)).toEqual(["gentle_mobility"]);
+    const done = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(today, "easy") } });
+    expect(done.body!.status.tracks[0].amounts).toEqual([5, 5]);
+    expect(done.body!.status.streak).toBe(1);
+  });
+
+  it("implausible numbers are capped and flagged (no XP farming)", async () => {
+    const u = await awakenedUser();
+    const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const r = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(today, "okay", 10) } });
+    expect(r.body!.status.xp).toBe(120); // same as an honest full quest
+    const flagged = await env.DB.prepare("SELECT COUNT(*) AS n FROM quest_exercises WHERE flagged = 1").first<{
+      n: number;
+    }>();
+    expect(flagged!.n).toBeGreaterThan(0);
+  });
+
+  it("titles can only be equipped once unlocked", async () => {
+    const u = await awakenedUser();
+    expect(
+      (await call("/v1/me/title", { method: "PUT", token: u.accessToken, body: { titleId: "first_step" } })).status,
+    ).toBe(403);
+    const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(today) } });
+    expect(
+      (await call("/v1/me/title", { method: "PUT", token: u.accessToken, body: { titleId: "first_step" } })).body,
+    ).toEqual({ equippedTitleId: "first_step" });
+    const titles = await call("/v1/titles", { token: u.accessToken });
+    expect(titles.body!.titles).toContainEqual(expect.objectContaining({ id: "first_step", unlocked: true }));
+  });
+});
+
+describe("privacy", () => {
+  it("exports everything and deletes the account (signed out at once, purged after 30 days)", async () => {
+    const u = await awakenedUser();
+    const exp = await call("/v1/me/export", { token: u.accessToken });
+    expect(exp.status).toBe(200);
+    expect(exp.body!.profiles).toHaveLength(1);
+    expect(exp.body!.track_progress).toHaveLength(4);
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+
+    expect((await call("/v1/me", { method: "DELETE", token: u.accessToken })).status).toBe(204);
+    expect((await call("/v1/me", { token: u.accessToken })).status).toBe(401);
+    expect((await call("/v1/auth/refresh", { body: { refreshToken: u.refreshToken } })).status).toBe(401);
+
+    await dailyCleanup(env, Date.now() + PURGE_AFTER_MS + 1000);
+    const left = await env.DB.prepare(
+      "SELECT (SELECT COUNT(*) FROM users WHERE id = ?1) + (SELECT COUNT(*) FROM track_progress WHERE user_id = ?1) AS n",
+    )
+      .bind(me.userId)
+      .first<{ n: number }>();
+    expect(left!.n).toBe(0);
+  });
+});

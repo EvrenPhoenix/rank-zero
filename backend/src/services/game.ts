@@ -1,0 +1,513 @@
+/**
+ * Quest life cycle on the server (source of truth):
+ *   ensureQuest  -> generate (or regenerate an untouched quest) with the engine
+ *   applyOps     -> idempotent client ops: set_done, exercise_rated, checkin
+ *   finalize     -> progression, XP, stats, personal bests, streak, titles, rank
+ */
+import { bundledProgression } from "../config/game-config";
+import { levelForTotalXp } from "../domain/leveling";
+import {
+  addDays,
+  applySession,
+  currentStreak,
+  daysBetween,
+  evaluateRank,
+  exerciseCompletion,
+  exerciseXp,
+  gameConfig as cfg,
+  generateQuest,
+  newTitles,
+  questBonusXp,
+  questCompletion,
+  restDays,
+  isoWeekday,
+  type DayRecord,
+  type Quest,
+  type QuestExercise,
+  type Rating,
+  type Track,
+  type TrackState,
+} from "../domain/game";
+import { AppError } from "../lib/errors";
+import { uuid } from "../lib/auth/crypto";
+import { localHour } from "../lib/time";
+import {
+  getBests,
+  getCheckin,
+  getHistory,
+  getOwnedTitles,
+  getSettings,
+  getStats,
+  getTimezone,
+  getTracks,
+  painDaysLast7,
+  saveTrackStmt,
+  type PlayerSettings,
+} from "./player";
+
+export interface StoredExercise extends QuestExercise {
+  position: number;
+  done: (number | null)[];
+  rating: Rating | null;
+  finalized: boolean;
+}
+
+export interface StoredQuest extends Omit<Quest, "exercises"> {
+  id: string;
+  completion: number;
+  completedAt: number | null;
+  exercises: StoredExercise[];
+}
+
+export type GameEvent =
+  | { type: "xp"; amount: number; reason: "exercise" | "quest_bonus"; exerciseId?: string }
+  | { type: "level_up"; from: number; to: number }
+  | { type: "stage_up"; track: Track; fromStage: number; toStage: number; exerciseId: string }
+  | { type: "title_unlocked"; titleId: string }
+  | {
+      type: "rank_up";
+      from: string;
+      to: string;
+      statsBefore: Record<string, number>;
+      statsAfter: Record<string, number>;
+    }
+  | { type: "quest_completed"; date: string; completion: number };
+
+const MAX_SET = { reps: 200, seconds: 7200 } as const;
+const STAT_OF: Record<Track, "strength" | "agility" | "vitality" | "endurance"> = {
+  push: "strength",
+  legs: "agility",
+  core: "vitality",
+  cardio: "endurance",
+};
+
+async function requireReady(
+  db: D1Database,
+  userId: string,
+): Promise<{ settings: PlayerSettings & { startDate: string }; tracks: TrackState[] }> {
+  const settings = await getSettings(db, userId);
+  const tracks = await getTracks(db, userId);
+  if (!settings?.startDate || tracks.length !== 4) throw new AppError("conflict", "Complete the Awakening first.");
+  return { settings: settings as PlayerSettings & { startDate: string }, tracks };
+}
+
+export async function loadQuest(db: D1Database, userId: string, date: string): Promise<StoredQuest | null> {
+  const q = await db
+    .prepare("SELECT * FROM daily_quests WHERE user_id = ? AND local_date = ?")
+    .bind(userId, date)
+    .first<Record<string, string | number | null>>();
+  if (!q) return null;
+  const { results } = await db
+    .prepare("SELECT * FROM quest_exercises WHERE quest_id = ? ORDER BY position")
+    .bind(q.id)
+    .all<Record<string, string | number | null>>();
+  return {
+    id: String(q.id),
+    date: String(q.local_date),
+    kind: q.kind as Quest["kind"],
+    dayType: q.day_type as Quest["dayType"],
+    messageKey: String(q.message_key),
+    completion: Number(q.completion),
+    completedAt: (q.completed_at as number | null) ?? null,
+    exercises: results.map((e) => ({
+      position: Number(e.position),
+      track: e.track as QuestExercise["track"],
+      exerciseId: String(e.exercise_id),
+      stage: Number(e.stage),
+      unit: e.unit as QuestExercise["unit"],
+      perSide: e.per_side === 1,
+      amounts: JSON.parse(String(e.amounts_json)) as number[],
+      restS: Number(e.rest_s),
+      done: JSON.parse(String(e.done_json)) as (number | null)[],
+      rating: (e.rating as Rating | null) ?? null,
+      finalized: e.finalized_at !== null,
+    })),
+  };
+}
+
+const touched = (q: StoredQuest) => q.exercises.some((e) => e.finalized || e.done.some((d) => d !== null));
+
+async function insertQuest(db: D1Database, userId: string, quest: Quest, stateVersion: number) {
+  const id = uuid();
+  const now = Date.now();
+  await db.batch([
+    db.prepare("DELETE FROM daily_quests WHERE user_id = ? AND local_date = ?").bind(userId, quest.date),
+    db
+      .prepare(
+        `INSERT INTO daily_quests (id, user_id, local_date, kind, day_type, source, message_key, state_version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'rules', ?, ?, ?, ?)`,
+      )
+      .bind(id, userId, quest.date, quest.kind, quest.dayType, quest.messageKey, stateVersion, now, now),
+    ...quest.exercises.map((e, i) =>
+      db
+        .prepare(
+          `INSERT INTO quest_exercises (quest_id, position, track, exercise_id, stage, unit, per_side, amounts_json, done_json, rest_s)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          id,
+          i,
+          e.track,
+          e.exerciseId,
+          e.stage,
+          e.unit,
+          e.perSide ? 1 : 0,
+          JSON.stringify(e.amounts),
+          JSON.stringify(e.amounts.map(() => null)),
+          e.restS,
+        ),
+    ),
+  ]);
+}
+
+/**
+ * The quest for `date`, generating it if needed. An untouched future/today
+ * quest is regenerated when the player's state changed since (so tomorrow's
+ * pre-cached quest reflects today's progress).
+ */
+export async function ensureQuest(db: D1Database, userId: string, date: string, today: string): Promise<StoredQuest> {
+  const off = daysBetween(today, date);
+  if (off > 1 || off < -7) throw new AppError("bad_request", "Quests are available from 7 days ago to tomorrow.");
+  const { settings, tracks } = await requireReady(db, userId);
+  if (daysBetween(settings.startDate, date) < 0)
+    throw new AppError("bad_request", "That day is before your Awakening.");
+  const stats = (await getStats(db, userId))!;
+  const existing = await loadQuest(db, userId, date);
+  if (existing) {
+    const row = await db
+      .prepare("SELECT state_version FROM daily_quests WHERE id = ?")
+      .bind(existing.id)
+      .first<{ state_version: number }>();
+    if (off < 0 || touched(existing) || row?.state_version === stats.stateVersion) return existing;
+  }
+  const checkin = await getCheckin(db, userId, date);
+  const quest = generateQuest({
+    date,
+    startDate: settings.startDate,
+    trainingDays: settings.trainingDays,
+    limitations: settings.limitations,
+    tracks,
+    history: await getHistory(db, userId, date),
+    painToday: checkin?.pain === 1,
+    painDaysLast7: await painDaysLast7(db, userId, date),
+  });
+  await insertQuest(db, userId, quest, stats.stateVersion);
+  return (await loadQuest(db, userId, date))!;
+}
+
+// ------------------------------------------------------------------ ops
+
+export type SyncOp =
+  | { opId: string; type: "set_done"; date: string; position: number; setIndex: number; amount: number }
+  | { opId: string; type: "exercise_rated"; date: string; position: number; rating: Rating; at?: number }
+  | {
+      opId: string;
+      type: "checkin";
+      date: string;
+      energy?: number;
+      soreness?: number;
+      sleep?: number;
+      pain: boolean;
+      painArea?: string;
+    };
+
+export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], today: string) {
+  const applied: string[] = [];
+  const skipped: { opId: string; reason: string }[] = [];
+  const events: GameEvent[] = [];
+  const dates = new Set<string>();
+  for (const op of ops) {
+    const seen = await db
+      .prepare("SELECT 1 FROM sync_ops WHERE client_op_id = ? AND user_id = ?")
+      .bind(op.opId, userId)
+      .first();
+    if (seen) {
+      applied.push(op.opId); // already applied earlier: idempotent replay
+      continue;
+    }
+    try {
+      dates.add(op.date);
+      if (op.type === "checkin") await applyCheckin(db, userId, op, today);
+      else {
+        const quest = await ensureQuest(db, userId, op.date, today);
+        const ex = quest.exercises.find((e) => e.position === op.position);
+        if (!ex) throw new AppError("bad_request", "No such exercise");
+        if (op.type === "set_done") await applySetDone(db, quest, ex, op.setIndex, op.amount);
+        else events.push(...(await finalizeExercise(db, userId, quest, ex, op.rating, today, op.at)));
+      }
+      await db
+        .prepare("INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at) VALUES (?, ?, ?, ?)")
+        .bind(op.opId, userId, op.type, Date.now())
+        .run();
+      applied.push(op.opId);
+    } catch (e) {
+      if (!(e instanceof AppError)) throw e;
+      skipped.push({ opId: op.opId, reason: e.message });
+    }
+  }
+  return { applied, skipped, events, dates: [...dates] };
+}
+
+async function applyCheckin(db: D1Database, userId: string, op: Extract<SyncOp, { type: "checkin" }>, today: string) {
+  if (Math.abs(daysBetween(today, op.date)) > 1) throw new AppError("bad_request", "Check-ins are for today.");
+  await db
+    .prepare(
+      `INSERT INTO checkins (user_id, local_date, energy, soreness, sleep, pain, pain_area, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (user_id, local_date) DO UPDATE SET energy = excluded.energy, soreness = excluded.soreness, sleep = excluded.sleep,
+         pain = excluded.pain, pain_area = excluded.pain_area`,
+    )
+    .bind(
+      userId,
+      op.date,
+      op.energy ?? null,
+      op.soreness ?? null,
+      op.sleep ?? null,
+      op.pain ? 1 : 0,
+      op.pain ? (op.painArea ?? null) : null,
+      Date.now(),
+    )
+    .run();
+  // Pain changes the day: an untouched quest is regenerated (pain -> gentle mobility only).
+  const quest = await loadQuest(db, userId, op.date);
+  if (quest && !touched(quest)) await db.prepare("DELETE FROM daily_quests WHERE id = ?").bind(quest.id).run();
+}
+
+async function applySetDone(db: D1Database, quest: StoredQuest, ex: StoredExercise, setIndex: number, amount: number) {
+  if (ex.finalized) throw new AppError("conflict", "Exercise already finished");
+  if (setIndex < 0 || setIndex >= ex.amounts.length) throw new AppError("bad_request", "No such set");
+  const done = [...ex.done];
+  done[setIndex] = amount;
+  await db
+    .prepare("UPDATE quest_exercises SET done_json = ? WHERE quest_id = ? AND position = ?")
+    .bind(JSON.stringify(done), quest.id, ex.position)
+    .run();
+  ex.done = done;
+}
+
+/** Plausibility: a set can't exceed 3x its prescription or the absolute maximum; clamp and flag. */
+function plausible(ex: StoredExercise): { done: number[]; flagged: boolean } {
+  let flagged = false;
+  const done = ex.amounts.map((a, i) => {
+    const d = Math.max(0, Math.floor(ex.done[i] ?? 0));
+    const cap = Math.min(a * 3, MAX_SET[ex.unit]);
+    if (d > cap) flagged = true;
+    return Math.min(d, cap);
+  });
+  return { done, flagged };
+}
+
+async function finalizeExercise(
+  db: D1Database,
+  userId: string,
+  quest: StoredQuest,
+  ex: StoredExercise,
+  rating: Rating,
+  today: string,
+  at?: number,
+): Promise<GameEvent[]> {
+  if (ex.finalized) return [];
+  const events: GameEvent[] = [];
+  const { settings, tracks } = await requireReady(db, userId);
+  const stats = (await getStats(db, userId))!;
+  const before = { ...stats };
+  const { done, flagged } = plausible(ex);
+  const pct = exerciseCompletion(ex.amounts, done);
+  const history = await getHistory(db, userId, quest.date);
+  const ctx = { trainingDays: settings.trainingDays, limitations: settings.limitations, startDate: settings.startDate };
+  const streakBefore = currentStreak(ctx, history, addDays(quest.date, -1));
+  const stmts: D1PreparedStatement[] = [];
+
+  // progression (normal quests only; the engine enforces that)
+  if (ex.track !== "mobility") {
+    const st = tracks.find((t) => t.track === ex.track)!;
+    const r = applySession(
+      st,
+      { kind: quest.kind, exerciseStage: ex.stage, prescribed: ex.amounts, done, rating },
+      settings.limitations,
+    );
+    if (r.state !== st) {
+      stmts.push(saveTrackStmt(db, userId, r.state));
+      stats.stateVersion++;
+    }
+    if (r.stageUp) {
+      events.push({
+        type: "stage_up",
+        track: ex.track,
+        fromStage: st.stage,
+        toStage: r.state.stage,
+        exerciseId: cfg.ladders.tracks[ex.track][r.state.stage]!.id,
+      });
+    }
+    const best = Math.max(0, ...done);
+    if (best > 0) {
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO personal_bests (user_id, track, stage, best_amount, updated_at) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (user_id, track, stage) DO UPDATE SET best_amount = MAX(best_amount, excluded.best_amount), updated_at = excluded.updated_at`,
+          )
+          .bind(userId, ex.track, ex.stage, best, Date.now()),
+      );
+    }
+    if (pct === 100) stats[STAT_OF[ex.track]]++;
+  }
+  if (rating === "hard") stats.hardRatings++;
+
+  // XP for this exercise
+  const xp = exerciseXp(ex.stage, pct, streakBefore);
+  if (xp > 0) {
+    events.push({ type: "xp", amount: xp, reason: "exercise", exerciseId: ex.exerciseId });
+    stats.xp += xp;
+    stmts.push(
+      db
+        .prepare(
+          "INSERT INTO xp_events (id, user_id, source, source_id, amount, multiplier, created_at) VALUES (?, ?, 'exercise', ?, ?, ?, ?)",
+        )
+        .bind(uuid(), userId, `${quest.id}:${ex.position}`, xp, 1 + Math.min(streakBefore, 10) * 0.05, Date.now()),
+    );
+  }
+
+  stmts.push(
+    db
+      .prepare(
+        "UPDATE quest_exercises SET done_json = ?, rating = ?, finalized_at = ?, flagged = ? WHERE quest_id = ? AND position = ?",
+      )
+      .bind(JSON.stringify(done), rating, Date.now(), flagged ? 1 : 0, quest.id, ex.position),
+  );
+  ex.done = done;
+  ex.finalized = true;
+  ex.rating = rating;
+
+  // quest completion + volume
+  const allDone = quest.exercises.map((e) => (e.finalized ? (e.done as number[]) : e.done.map((d) => d ?? 0)));
+  const completion = questCompletion(quest.exercises, allDone);
+  const volume: DayRecord["volume"] = {};
+  for (const e of quest.exercises) {
+    if (e.track === "mobility") continue;
+    const sumDone = (e.done as (number | null)[]).reduce<number>((a, b) => a + (b ?? 0), 0);
+    volume[e.track] = (volume[e.track] ?? 0) + sumDone * (cfg.rules.progression.stageWeightQuarters + e.stage);
+  }
+  const finished = quest.exercises.every((e) => e.finalized);
+  const nowMs = at ?? Date.now();
+  stmts.push(
+    db
+      .prepare("UPDATE daily_quests SET completion = ?, volume_json = ?, completed_at = ?, updated_at = ? WHERE id = ?")
+      .bind(completion, JSON.stringify(volume), finished ? nowMs : null, Date.now(), quest.id),
+  );
+
+  if (finished) {
+    events.push({ type: "quest_completed", date: quest.date, completion });
+    const bonus = questBonusXp(quest.kind, completion, streakBefore);
+    if (bonus > 0) {
+      events.push({ type: "xp", amount: bonus, reason: "quest_bonus" });
+      stats.xp += bonus;
+      stmts.push(
+        db
+          .prepare(
+            "INSERT INTO xp_events (id, user_id, source, source_id, amount, multiplier, created_at) VALUES (?, ?, 'quest_bonus', ?, ?, ?, ?)",
+          )
+          .bind(uuid(), userId, quest.id, bonus, 1 + Math.min(streakBefore, 10) * 0.05, Date.now()),
+      );
+    }
+    if (completion >= cfg.streakMinPercent) stats.questsCompleted++;
+    if (quest.kind === "slipping" && completion >= cfg.streakMinPercent) stats.slippingCompleted++;
+  }
+
+  // streak (including this quest), level, titles, rank
+  const historyNow = [...history, { date: quest.date, kind: quest.kind, completion, volume }];
+  stats.streak = currentStreak(ctx, historyNow, today);
+  stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+  const level = levelForTotalXp(stats.xp, bundledProgression.levelCurve).level;
+  if (level > stats.level) events.push({ type: "level_up", from: stats.level, to: level });
+  stats.level = level;
+
+  await db.batch(stmts);
+  const bests = await getBests(db, userId);
+  const trackStages = Object.fromEntries((await getTracks(db, userId)).map((t) => [t.track, t.stage])) as Record<
+    Track,
+    number
+  >;
+  const tz = await getTimezone(db, userId);
+  const titles = newTitles(
+    {
+      questsCompleted: stats.questsCompleted,
+      bestStreak: stats.bestStreak,
+      trackStages,
+      bests,
+      slippingCompleted: stats.slippingCompleted,
+      hardRatings: stats.hardRatings,
+      lastCompletionHour: finished && completion >= cfg.streakMinPercent ? localHour(tz, nowMs) : undefined,
+    },
+    await getOwnedTitles(db, userId),
+  );
+  const rank = evaluateRank({ level: stats.level, bests, bestStreak: stats.bestStreak, currentRank: stats.rank });
+  const after: D1PreparedStatement[] = titles.map((t) =>
+    db
+      .prepare("INSERT OR IGNORE INTO player_titles (user_id, title_id, unlocked_at) VALUES (?, ?, ?)")
+      .bind(userId, t, Date.now()),
+  );
+  titles.forEach((t) => events.push({ type: "title_unlocked", titleId: t }));
+  const statsOf = (s: typeof stats) => ({
+    strength: s.strength,
+    endurance: s.endurance,
+    agility: s.agility,
+    vitality: s.vitality,
+    level: s.level,
+  });
+  if (rank !== stats.rank) {
+    events.push({
+      type: "rank_up",
+      from: stats.rank,
+      to: rank,
+      statsBefore: statsOf(before),
+      statsAfter: statsOf(stats),
+    });
+    after.push(
+      db
+        .prepare(
+          "INSERT INTO rank_history (id, user_id, from_rank, to_rank, stats_snapshot, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .bind(
+          uuid(),
+          userId,
+          stats.rank,
+          rank,
+          JSON.stringify({ before: statsOf(before), after: statsOf(stats) }),
+          Date.now(),
+        ),
+    );
+    stats.rank = rank;
+  }
+  after.push(
+    db
+      .prepare(
+        `UPDATE player_stats SET level = ?, xp = ?, strength = ?, endurance = ?, agility = ?, vitality = ?, rank = ?, streak = ?, best_streak = ?,
+           state_version = ?, quests_completed = ?, slipping_completed = ?, hard_ratings = ?, updated_at = ? WHERE user_id = ?`,
+      )
+      .bind(
+        stats.level,
+        stats.xp,
+        stats.strength,
+        stats.endurance,
+        stats.agility,
+        stats.vitality,
+        stats.rank,
+        stats.streak,
+        stats.bestStreak,
+        stats.stateVersion,
+        stats.questsCompleted,
+        stats.slippingCompleted,
+        stats.hardRatings,
+        Date.now(),
+        userId,
+      ),
+  );
+  await db.batch(after);
+  return events;
+}
+
+/** Scheduled rest days left in the current ISO week, counting today. */
+export function restDaysLeftThisWeek(trainingDays: number[], today: string): number {
+  const wd = isoWeekday(today);
+  return restDays(cfg, trainingDays).filter((d) => d >= wd).length;
+}
