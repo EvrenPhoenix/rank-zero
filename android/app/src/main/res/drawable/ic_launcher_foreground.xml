@@ -1,24 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rank Zero mark: an open "zero" ring with a rising slash (original artwork). -->
+<!-- Rank Zero mark (original artwork): an angular zero with the app's cut-corner
+     panel shape, broken at the top-right by a rising slash. Fits the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path
-        android:pathData="M54,33 A21,21 0 1,1 38.2,40.2"
-        android:strokeWidth="6"
-        android:strokeLineCap="square"
+        android:pathData="M60,30 L46,30 L37,39 L37,80 L62,80 L71,71 L71,46"
+        android:strokeWidth="7"
+        android:strokeLineJoin="miter"
         android:fillColor="#00000000">
         <aapt:attr name="android:strokeColor">
             <gradient android:type="linear"
-                android:startX="33" android:startY="33" android:endX="75" android:endY="75"
-                android:startColor="#3DF2FF" android:endColor="#8B5CFF" />
+                android:startX="37" android:startY="80" android:endX="71" android:endY="28"
+                android:startColor="#8B5CFF" android:endColor="#3DF2FF" />
         </aapt:attr>
     </path>
     <path
-        android:pathData="M40,70 L70,36"
-        android:strokeWidth="5"
-        android:strokeColor="#E6F1FF"
-        android:strokeLineCap="square"
+        android:pathData="M43,74 L75,26"
+        android:strokeWidth="13"
+        android:strokeColor="#3DF2FF"
+        android:strokeAlpha="0.22"
         android:fillColor="#00000000" />
+    <path
+        android:pathData="M43,74 L75,26"
+        android:strokeWidth="6"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear"
+                android:startX="42" android:startY="76" android:endX="76" android:endY="24"
+                android:startColor="#3DF2FF" android:endColor="#FFFFFF" />
+        </aapt:attr>
+    </path>
 </vector>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CutCornerShape
@@ -42,24 +43,57 @@ import app.rankzero.core.designsystem.theme.RzColors
  */
 val SystemWindowShape: Shape = CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp)
 
+/**
+ * @param code small readout on the right of the label (e.g. a date or "LV 3").
+ * @param materialize reveal the window with a scan line when it appears.
+ */
 @Composable
 fun SystemWindow(
     modifier: Modifier = Modifier,
     label: String? = null,
+    code: String? = null,
     animatedEdge: Boolean = true,
+    materialize: Boolean = true,
     contentPadding: Dp = 20.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = modifier
+            .materialize(materialize)
             .energyEdge(SystemWindowShape, animated = animatedEdge)
-            .background(RzColors.Panel.copy(alpha = 0.92f), SystemWindowShape)
+            .background(
+                Brush.verticalGradient(listOf(RzColors.PanelHigh.copy(alpha = 0.94f), RzColors.Panel.copy(alpha = 0.92f))),
+                SystemWindowShape,
+            )
+            .cornerTicks()
             .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (label != null) SystemLabel(label)
+        if (label != null || code != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (label != null) SystemLabel(label, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+                if (code != null) {
+                    Text(code.uppercase(), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+                }
+            }
+        }
         content()
     }
+}
+
+/** Bracket ticks on the two square corners (top-right, bottom-left): a HUD frame. */
+private fun Modifier.cornerTicks(): Modifier = drawWithContent {
+    drawContent()
+    val len = 10.dp.toPx()
+    val inset = 5.dp.toPx()
+    val w = 1.5.dp.toPx()
+    val c = RzColors.Cyan.copy(alpha = 0.7f)
+    // top-right
+    drawLine(c, Offset(size.width - inset - len, inset), Offset(size.width - inset, inset), w)
+    drawLine(c, Offset(size.width - inset, inset), Offset(size.width - inset, inset + len), w)
+    // bottom-left
+    drawLine(c, Offset(inset, size.height - inset - len), Offset(inset, size.height - inset), w)
+    drawLine(c, Offset(inset, size.height - inset), Offset(inset + len, size.height - inset), w)
 }
 
 /** Small monospace header with a diamond marker, e.g. "◆ DAILY QUEST". */
