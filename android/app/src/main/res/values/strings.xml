@@ -149,12 +149,14 @@
 
     <string name="status_level">Lv. %1$d</string>
     <string name="status_xp">%1$d / %2$d XP</string>
-    <string name="status_streak">%1$d-day streak</string>
-    <string name="status_best_streak">Best %1$d</string>
-    <string name="status_rest_left">%1$d rest days left this week</string>
     <string name="status_dungeons">%1$d dungeons cleared</string>
-    <string name="status_quests">%1$d quests completed</string>
     <string name="status_tracks">Your ladders</string>
+    <string name="status_stage">Stage %1$d of %2$d</string>
+    <string name="status_goal_progress">%1$d of %2$d done</string>
+    <string name="status_tile_streak">Day streak</string>
+    <string name="status_tile_best">Best streak</string>
+    <string name="status_tile_quests">Quests done</string>
+    <string name="status_tile_rest">Rest days left this week</string>
     <string name="status_next_rank">Next: Rank %1$s</string>
     <string name="status_need_level">Reach level %1$d</string>
     <string name="status_need_streak">Best streak %1$d days</string>
