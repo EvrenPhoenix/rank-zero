@@ -49,7 +49,15 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Verify scripted edits (a `str.replace` that matches nothing fails silently; PR #8's "fix" changed nothing). Rate-limit tests must tolerate 60 s window rollover.
 - NVIDIA key must be rotated before going public (Evren).
 
-## 8. Waiting on Evren
-- Phase 1.5 owner decisions (`docs/progress.md`, `docs/deploy.md` "Switching AI on"): model, fresh NVIDIA key as Worker secret, CI token Queues Edit + staging queue, `AI_ENABLED` on staging only, privacy text. Then the OK for the next phase.
-- Rotate the NVIDIA key used for the eval (stored as a network secret on Evren's Default Claude cloud environment) and any older test key.
-- Optimised phone test build: still unanswered; the test build stays as it is.
+## 8. Waiting on Evren (with recommendations)
+1. **Phone:** re-test Save check-in with the latest debug APK (section 2).
+2. **AI model:** `poolside/laguna-xs-2.1` with `AI_REASONING_EFFORT="none"` (`docs/ai-eval.md`). Fallback: `nvidia/nemotron-3.5-super-vl-120b-a12b`.
+3. **NVIDIA key:** create a fresh key and add it only as the staging Worker secret (`wrangler secret put NVIDIA_API_KEY --env staging`). Then revoke the eval key (network secret on the Default Claude cloud environment) and the older chat-shared test key.
+4. **Cloudflare:** add *Account · Queues · Edit* to the CI token; Claude then creates `rank-zero-ai-staging` and binds it.
+5. **AI on:** staging only, `AI_DAILY_CAP="50"`, for about a week of own testing before any production talk.
+6. **Privacy / consent** (recommended: explicit opt-in, off by default, because health data goes to a third party):
+   - Settings toggle "System tuning (AI)": "Let the System adjust your daily quest to how you feel. To do this, your goals, limitations, note, recent quests and check-ins are sent to our AI provider, NVIDIA. Never your name, email or account ID. You can turn this off any time."
+   - Settings privacy line once AI exists: "…Nothing is sold. If you turn on System tuning, that info (without your name or email) is sent to our AI provider to adjust your quest."
+   - The pipeline would skip players without the opt-in.
+   - Check NVIDIA's API terms on data retention and use for training before real users (not legal advice).
+7. **Optimised phone test build:** recommended yes. A minified (R8) staging build feels much faster than a debug build, so it is the fairer test of responsiveness. Same package (`app.rankzero.android.debug`) and the same signing key as today's test APK, so Google Sign-In keeps working. The Play release build is unchanged.
