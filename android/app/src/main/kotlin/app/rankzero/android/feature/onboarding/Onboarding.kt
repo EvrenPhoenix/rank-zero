@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -56,7 +57,6 @@ import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.ZoneId
 import java.time.format.TextStyle
-import java.util.Locale
 import javax.inject.Inject
 
 enum class OnbStep { PROFILE, GOALS, LIMITS, SCHEDULE, SAFETY }
@@ -174,13 +174,14 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
             }
             OnbStep.SCHEDULE -> SystemWindow(label = stringResource(R.string.onb_schedule_title)) {
                 Text(stringResource(R.string.onb_schedule_help), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+                val locale = LocalConfiguration.current.locales[0]
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     (1..7).forEach { d ->
-                        RzChip(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.getDefault()), d in ui.days, { vm.edit { it.copy(days = it.days.toggle(d)) } })
+                        RzChip(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, locale), d in ui.days, { vm.edit { it.copy(days = it.days.toggle(d)) } })
                     }
                 }
                 if (ui.days.size in 2..6) {
-                    val rest = vm.restDaysFor(ui.days).joinToString { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+                    val rest = vm.restDaysFor(ui.days).joinToString { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
                     Text(stringResource(R.string.onb_rest_days, rest), style = MaterialTheme.typography.bodyMedium, color = RzColors.Cyan)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
