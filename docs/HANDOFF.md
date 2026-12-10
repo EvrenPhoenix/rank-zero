@@ -12,7 +12,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Phase 0 foundation (PRs #1, #8, #9).
 - Phase 1: #11 quest engine, #12 backend API, #13 rate-limit test fix, #14 Android app, #15 pre-generated quest fix (migration 0003), #16 Phase 1 docs + phone checklist (`docs/demo/phase-1.md`). All merged 2026-12-10; Deploy staging green.
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
-- **Debug APK for the phone** (signed with the upload key): Deploy staging run 48554819753 (includes the #19 tap fixes), artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48554819753/artifacts/16410632415 (expires 2027-01-09; a newer Deploy staging run on main also works).
+- **Debug APK for the phone** (signed with the upload key): Deploy staging run 48567223096 (main `449f6d8`, all of Phase 1.5; AI off), artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48567223096/artifacts/16416009136 (expires 2027-01-09; a newer Deploy staging run on main also works).
 
 ## 3. Phase 1.5 PRs
 | PR | What | State |
@@ -23,7 +23,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | next | Model eval: `npm run ai:eval` (`backend/src/ai/eval.ts`, 12 synthetic scenarios incl. 2 prompt-injection ones), optional `AI_REASONING_EFFORT` (sent only when set), results + recommendation in `docs/ai-eval.md` | open (branch `claude/upbeat-ride-jdm6nf`) |
 
 ## 4. Next steps, in order
-1. Merge the eval + wrap-up PR once CI is green; check Deploy staging.
+1. Done: #24 merged; Deploy staging green for #23 and #24 (2026-12-10).
 2. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
 
 ## 5. Setup facts
