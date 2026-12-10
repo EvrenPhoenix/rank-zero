@@ -1,0 +1,18 @@
+{
+  "$comment": "Built-in original avatars (no uploads until R2 is enabled). Each is drawn on the device from a shape + palette + glyph; no image files. Ids are stable forever.",
+  "version": 1,
+  "avatars": [
+    { "id": "a01", "shape": "hexagon", "palette": ["#3DF2FF", "#8B5CFF"], "glyph": "zero" },
+    { "id": "a02", "shape": "diamond", "palette": ["#8B5CFF", "#E04BFF"], "glyph": "spark" },
+    { "id": "a03", "shape": "circle", "palette": ["#3DFFB0", "#3DF2FF"], "glyph": "wave" },
+    { "id": "a04", "shape": "shield", "palette": ["#FFD166", "#FF8A3D"], "glyph": "peak" },
+    { "id": "a05", "shape": "hexagon", "palette": ["#FF4D6D", "#8B5CFF"], "glyph": "flame" },
+    { "id": "a06", "shape": "diamond", "palette": ["#4D8DFF", "#3DF2FF"], "glyph": "bolt" },
+    { "id": "a07", "shape": "circle", "palette": ["#E6F1FF", "#8A9BB8"], "glyph": "moon" },
+    { "id": "a08", "shape": "shield", "palette": ["#3DF2FF", "#3DFFB0"], "glyph": "leaf" },
+    { "id": "a09", "shape": "hexagon", "palette": ["#A66BFF", "#4D8DFF"], "glyph": "star" },
+    { "id": "a10", "shape": "diamond", "palette": ["#FFC857", "#FF4D6D"], "glyph": "sun" },
+    { "id": "a11", "shape": "circle", "palette": ["#8B5CFF", "#3DF2FF"], "glyph": "orbit" },
+    { "id": "a12", "shape": "shield", "palette": ["#9AA5B8", "#E6F1FF"], "glyph": "mountain" }
+  ]
+}

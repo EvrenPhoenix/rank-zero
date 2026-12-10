@@ -1,0 +1,447 @@
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import avatarsJson from "../../../shared/game-config/avatars.json";
+import banned from "../../../shared/game-config/banned-terms.json";
+import { gameConfig as cfg, placeAwakening, restDays, validateTrainingDays } from "../domain/game";
+import { revokeAllForUser } from "../lib/auth/session";
+import { AppError, ErrorResponseSchema } from "../lib/errors";
+import { isValidTimeZone, localDate } from "../lib/time";
+import type { AppBindings } from "../lib/types";
+import { requireAuth } from "../middleware/auth";
+import { getSettings, getTimezone, saveTrackStmt } from "../services/player";
+import { buildStatus } from "../services/status";
+import { LimitationEnum, MeSchema, ProfileSchema, SettingsSchema, StatusSchema, TrackStateSchema } from "./schemas";
+
+const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
+const errors = {
+  400: { description: "Bad request", ...json(ErrorResponseSchema) },
+  401: { description: "Not signed in", ...json(ErrorResponseSchema) },
+  409: { description: "Conflict", ...json(ErrorResponseSchema) },
+};
+const security = [{ bearer: [] }];
+const AVATAR_IDS = avatarsJson.avatars.map((a) => a.id) as [string, ...string[]];
+const GOALS = ["strength", "energy", "habit", "mobility", "confidence", "stress"] as const;
+const RESERVED = ["admin", "system", "rankzero", "rank_zero", "support", "moderator", "official", "staff"];
+
+export function validateUsername(name: string) {
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) throw new AppError("bad_request", "3-20 letters, numbers or _");
+  const lower = name.toLowerCase();
+  if (RESERVED.some((r) => lower.includes(r))) throw new AppError("bad_request", "That name is reserved.");
+  if (banned.terms.some((t) => !t.includes(" ") && lower.includes(t.replace(/\s/g, ""))))
+    throw new AppError("bad_request", "Please choose another name.");
+}
+
+async function today(c: { env: Env; get: (k: "userId") => string }) {
+  return localDate(await getTimezone(c.env.DB, c.get("userId")));
+}
+
+export const meRoutes = new OpenAPIHono<AppBindings>();
+meRoutes.use("/v1/me", requireAuth);
+meRoutes.use("/v1/me/*", requireAuth);
+meRoutes.use("/v1/awakening", requireAuth);
+meRoutes.use("/v1/status", requireAuth);
+
+meRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/me",
+    tags: ["me"],
+    security,
+    summary: "Who am I + onboarding state",
+    responses: { 200: { description: "Me", ...json(MeSchema) }, ...errors },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const db = c.env.DB;
+    const identity = await db
+      .prepare("SELECT email FROM auth_identities WHERE user_id = ? ORDER BY created_at LIMIT 1")
+      .bind(userId)
+      .first<{ email: string | null }>();
+    const p = await db
+      .prepare("SELECT username, avatar_id, visibility, equipped_title_id FROM profiles WHERE user_id = ?")
+      .bind(userId)
+      .first<{
+        username: string;
+        avatar_id: string;
+        visibility: "public" | "friends" | "private";
+        equipped_title_id: string | null;
+      }>();
+    const s = await getSettings(db, userId);
+    const tz = await getTimezone(db, userId);
+    const t = localDate(tz);
+    return c.json(
+      {
+        userId,
+        email: identity?.email ?? null,
+        profile: p
+          ? {
+              username: p.username,
+              avatarId: p.avatar_id,
+              visibility: p.visibility,
+              equippedTitleId: p.equipped_title_id,
+            }
+          : null,
+        settings: s
+          ? {
+              goals: s.goals,
+              limitations: s.limitations,
+              limitationsNote: s.limitationsNote,
+              trainingDays: s.trainingDays,
+              restDays: restDays(cfg, s.trainingDays),
+              reminderTime: s.reminderTime,
+              timezone: tz,
+              healthConsent: s.healthConsentAt !== null,
+            }
+          : null,
+        awakened: !!s?.startDate,
+        today: t,
+        status: await buildStatus(db, userId, t),
+      },
+      200,
+    );
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "put",
+    path: "/v1/me/profile",
+    tags: ["me"],
+    security,
+    summary: "Set username, built-in avatar, visibility and confirm age (13+)",
+    request: {
+      body: json(
+        z.object({
+          username: z.string(),
+          avatarId: z.enum(AVATAR_IDS),
+          visibility: z.enum(["public", "friends", "private"]).default("friends"),
+          birthYear: z.number().int().min(1900).max(2100),
+        }),
+      ),
+    },
+    responses: { 200: { description: "Saved", ...json(ProfileSchema) }, ...errors },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const b = c.req.valid("json");
+    validateUsername(b.username);
+    if (new Date().getUTCFullYear() - b.birthYear < 13)
+      throw new AppError("forbidden", "Rank Zero is for ages 13 and up.");
+    const taken = await c.env.DB.prepare("SELECT user_id FROM profiles WHERE username_lower = ? AND user_id != ?")
+      .bind(b.username.toLowerCase(), userId)
+      .first();
+    if (taken) throw new AppError("conflict", "That name is taken.");
+    const now = Date.now();
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO profiles (user_id, username, username_lower, avatar_id, visibility, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET username = excluded.username, username_lower = excluded.username_lower,
+           avatar_id = excluded.avatar_id, visibility = excluded.visibility, updated_at = excluded.updated_at`,
+      ).bind(userId, b.username, b.username.toLowerCase(), b.avatarId, b.visibility, now),
+      c.env.DB.prepare("UPDATE users SET birth_year = ?, updated_at = ? WHERE id = ?").bind(b.birthYear, now, userId),
+    ]);
+    const eq = await c.env.DB.prepare("SELECT equipped_title_id FROM profiles WHERE user_id = ?")
+      .bind(userId)
+      .first<{ equipped_title_id: string | null }>();
+    return c.json(
+      {
+        username: b.username,
+        avatarId: b.avatarId,
+        visibility: b.visibility,
+        equippedTitleId: eq?.equipped_title_id ?? null,
+      },
+      200,
+    );
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "put",
+    path: "/v1/me/settings",
+    tags: ["me"],
+    security,
+    summary: "Goals, limitations (health data: needs consent), training days, reminder, timezone",
+    request: {
+      body: json(
+        z.object({
+          goals: z.array(z.enum(GOALS)).max(6),
+          limitations: z.array(LimitationEnum).max(6),
+          limitationsNote: z.string().max(200).nullable().optional(),
+          trainingDays: z.array(z.number().int().min(1).max(7)),
+          reminderTime: z
+            .string()
+            .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+            .nullable()
+            .optional(),
+          timezone: z.string().max(64),
+          healthConsent: z
+            .literal(true)
+            .openapi({ description: "Explicit consent to process injury/pain information" }),
+        }),
+      ),
+    },
+    responses: { 200: { description: "Saved", ...json(SettingsSchema) }, ...errors },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const b = c.req.valid("json");
+    try {
+      validateTrainingDays(cfg, b.trainingDays);
+    } catch (e) {
+      throw new AppError("bad_request", (e as Error).message);
+    }
+    if (!isValidTimeZone(b.timezone)) throw new AppError("bad_request", "Unknown timezone");
+    const now = Date.now();
+    const days = [...b.trainingDays].sort((x, y) => x - y);
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO player_settings (user_id, goals_json, limitations_json, limitations_note, training_days_json, days_per_week, reminder_time, health_consent_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET goals_json = excluded.goals_json, limitations_json = excluded.limitations_json,
+           limitations_note = excluded.limitations_note, training_days_json = excluded.training_days_json, days_per_week = excluded.days_per_week,
+           reminder_time = excluded.reminder_time, health_consent_at = COALESCE(player_settings.health_consent_at, excluded.health_consent_at),
+           updated_at = excluded.updated_at`,
+      ).bind(
+        userId,
+        JSON.stringify(b.goals),
+        JSON.stringify(b.limitations),
+        b.limitationsNote ?? null,
+        JSON.stringify(days),
+        days.length,
+        b.reminderTime ?? null,
+        now,
+        now,
+      ),
+      c.env.DB.prepare("UPDATE users SET timezone = ?, updated_at = ? WHERE id = ?").bind(b.timezone, now, userId),
+      // schedule/limitation changes affect upcoming quests
+      c.env.DB.prepare("UPDATE player_stats SET state_version = state_version + 1 WHERE user_id = ?").bind(userId),
+    ]);
+    return c.json(
+      {
+        goals: b.goals,
+        limitations: b.limitations,
+        limitationsNote: b.limitationsNote ?? null,
+        trainingDays: days,
+        restDays: restDays(cfg, days),
+        reminderTime: b.reminderTime ?? null,
+        timezone: b.timezone,
+        healthConsent: true,
+      },
+      200,
+    );
+  },
+);
+
+const AwakeningResultSchema = z
+  .object({
+    tracks: z.array(TrackStateSchema),
+    stats: z.object({
+      strength: z.number().int(),
+      endurance: z.number().int(),
+      agility: z.number().int(),
+      vitality: z.number().int(),
+    }),
+    rank: z.literal("E"),
+    startDate: z.string(),
+  })
+  .openapi("AwakeningResult");
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/awakening",
+    tags: ["game"],
+    security,
+    summary: "Submit the Awakening test: sets starting stages, stats and Rank E",
+    request: {
+      body: json(
+        z.object({
+          pushups: z.number().int().min(0).max(500),
+          pushupsPartial: z.boolean(),
+          squats: z.number().int().min(0).max(1000),
+          coreReps: z.number().int().min(0).max(1000),
+          cardioMinutes: z.number().int().min(0).max(300),
+          cardioMode: z.enum(["walk", "jog"]),
+        }),
+      ),
+    },
+    responses: { 200: { description: "Awakened", ...json(AwakeningResultSchema) }, ...errors },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const db = c.env.DB;
+    const settings = await getSettings(db, userId);
+    if (!settings) throw new AppError("conflict", "Set up your schedule first.");
+    const completed = await db
+      .prepare("SELECT COUNT(*) AS n FROM daily_quests WHERE user_id = ? AND completed_at IS NOT NULL")
+      .bind(userId)
+      .first<{ n: number }>();
+    if ((completed?.n ?? 0) > 0)
+      throw new AppError("conflict", "The Awakening can only be redone before your first quest.");
+    const a = c.req.valid("json");
+    const placed = placeAwakening({ ...a, limitations: settings.limitations });
+    const start = await today(c);
+    const now = Date.now();
+    await db.batch([
+      db.prepare("DELETE FROM daily_quests WHERE user_id = ?").bind(userId),
+      db
+        .prepare(
+          "INSERT INTO awakening_results (id, user_id, pushups, pushups_partial, squats, core_reps, cardio_minutes, cardio_mode, taken_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(
+          crypto.randomUUID(),
+          userId,
+          a.pushups,
+          a.pushupsPartial ? 1 : 0,
+          a.squats,
+          a.coreReps,
+          a.cardioMinutes,
+          a.cardioMode,
+          now,
+        ),
+      ...placed.tracks.map((t) => saveTrackStmt(db, userId, t)),
+      db
+        .prepare(
+          `INSERT INTO player_stats (user_id, level, xp, strength, endurance, agility, vitality, rank, streak, best_streak, state_version, updated_at)
+         VALUES (?, 1, 0, ?, ?, ?, ?, 'E', 0, 0, 1, ?)
+         ON CONFLICT (user_id) DO UPDATE SET level = 1, xp = 0, strength = excluded.strength, endurance = excluded.endurance,
+           agility = excluded.agility, vitality = excluded.vitality, rank = 'E', streak = 0, best_streak = 0,
+           state_version = player_stats.state_version + 1, updated_at = excluded.updated_at`,
+        )
+        .bind(userId, placed.stats.strength, placed.stats.endurance, placed.stats.agility, placed.stats.vitality, now),
+      db
+        .prepare("UPDATE player_settings SET start_date = ?, updated_at = ? WHERE user_id = ?")
+        .bind(start, now, userId),
+    ]);
+    return c.json(
+      {
+        tracks: placed.tracks.map((t) => ({
+          track: t.track,
+          stage: t.stage,
+          exerciseId: cfg.ladders.tracks[t.track][t.stage]!.id,
+          amounts: t.amounts,
+          stageCount: cfg.ladders.tracks[t.track].length,
+        })),
+        stats: placed.stats,
+        rank: "E" as const,
+        startDate: start,
+      },
+      200,
+    );
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/status",
+    tags: ["game"],
+    security,
+    summary: "Status window",
+    responses: { 200: { description: "Status", ...json(StatusSchema) }, ...errors },
+  }),
+  async (c) => {
+    const status = await buildStatus(c.env.DB, c.get("userId"), await today(c));
+    if (!status) throw new AppError("conflict", "Complete the Awakening first.");
+    return c.json(status, 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "put",
+    path: "/v1/me/title",
+    tags: ["me"],
+    security,
+    summary: "Equip an unlocked title (or null to clear)",
+    request: { body: json(z.object({ titleId: z.string().nullable() })) },
+    responses: {
+      200: { description: "Equipped", ...json(z.object({ equippedTitleId: z.string().nullable() })) },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const { titleId } = c.req.valid("json");
+    if (titleId) {
+      const owned = await c.env.DB.prepare("SELECT 1 FROM player_titles WHERE user_id = ? AND title_id = ?")
+        .bind(userId, titleId)
+        .first();
+      if (!owned) throw new AppError("forbidden", "You haven't unlocked that title yet.");
+    }
+    const r = await c.env.DB.prepare("UPDATE profiles SET equipped_title_id = ?, updated_at = ? WHERE user_id = ?")
+      .bind(titleId, Date.now(), userId)
+      .run();
+    if (r.meta.changes === 0) throw new AppError("conflict", "Create your profile first.");
+    return c.json({ equippedTitleId: titleId }, 200);
+  },
+);
+
+const EXPORT_TABLES = [
+  ["users", "id"],
+  ["auth_identities", "user_id"],
+  ["profiles", "user_id"],
+  ["player_settings", "user_id"],
+  ["awakening_results", "user_id"],
+  ["track_progress", "user_id"],
+  ["personal_bests", "user_id"],
+  ["daily_quests", "user_id"],
+  ["checkins", "user_id"],
+  ["xp_events", "user_id"],
+  ["player_stats", "user_id"],
+  ["rank_history", "user_id"],
+  ["player_titles", "user_id"],
+] as const;
+
+meRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/me/export",
+    tags: ["me"],
+    security,
+    summary: "Download all your data (GDPR)",
+    responses: {
+      200: {
+        description: "Everything we store about you",
+        ...json(z.record(z.string(), z.array(z.record(z.string(), z.unknown())))),
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const db = c.env.DB;
+    const out: Record<string, Record<string, unknown>[]> = {};
+    for (const [table, col] of EXPORT_TABLES)
+      out[table] = (await db.prepare(`SELECT * FROM ${table} WHERE ${col} = ?`).bind(userId).all()).results;
+    out.quest_exercises = (
+      await db
+        .prepare("SELECT e.* FROM quest_exercises e JOIN daily_quests q ON q.id = e.quest_id WHERE q.user_id = ?")
+        .bind(userId)
+        .all()
+    ).results;
+    c.header("Content-Disposition", 'attachment; filename="rank-zero-export.json"');
+    return c.json(out, 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "delete",
+    path: "/v1/me",
+    tags: ["me"],
+    security,
+    summary: "Delete your account (signed out everywhere now; data purged after 30 days)",
+    responses: { 204: { description: "Deleted" }, ...errors },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const now = Date.now();
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE users SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(now, now, userId),
+      c.env.DB.prepare("UPDATE profiles SET visibility = 'private' WHERE user_id = ?").bind(userId),
+    ]);
+    await revokeAllForUser(c.env, userId);
+    return c.body(null, 204);
+  },
+);
