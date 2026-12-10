@@ -58,13 +58,24 @@ jobs:
       - name: Deploy
         if: steps.token.outputs.ok == 'true'
         run: npx wrangler deploy --env staging
+      - name: Ensure JWT_SECRET exists (generated here, never seen by anyone)
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          if npx wrangler secret list --env staging | grep -q '"JWT_SECRET"'; then
+            echo "JWT_SECRET already set"
+          else
+            openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put JWT_SECRET --env staging
+          fi
       - name: Smoke test
         if: steps.token.outputs.ok == 'true'
         run: |
           for i in 1 2 3 4 5 6; do
             body=$(curl -fsS "${STAGING_API_BASE_URL}health" || true)
             echo "$body"
-            if echo "$body" | grep -q '"env":"staging"' && echo "$body" | grep -q '"ai":false'; then exit 0; fi
+            if echo "$body" | grep -q '"env":"staging"' && echo "$body" | grep -q '"ai":false'; then
+              code=$(curl -s -o /dev/null -w "%{http_code}" "${STAGING_API_BASE_URL}v1/me")
+              [ "$code" = "401" ] && exit 0 || { echo "::error::/v1/me should need auth (got $code)"; exit 1; }
+            fi
             sleep 10
           done
           echo "::error::Staging health check failed"; exit 1
