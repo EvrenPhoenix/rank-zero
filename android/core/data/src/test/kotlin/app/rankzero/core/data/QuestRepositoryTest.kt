@@ -202,6 +202,18 @@ class QuestRepositoryTest {
     }
 
     @Test
+    fun `a check-in is stored and queued without touching the network`() = runTest {
+        seed(quest())
+        fake.online = false // any API call would throw
+        repo.checkin("2026-12-07", 2, 4, 3, pain = false, painArea = "knee")
+        val op = json.decodeFromString(SyncOpDto.serializer(), dao.ops.value.single().json)
+        assertThat(op.type).isEqualTo("checkin")
+        assertThat(op.painArea).isNull() // only sent with pain
+        assertThat(fake.received).isEmpty()
+        assertThat(syncRequests).isEqualTo(1) // background sync asked for, not awaited
+    }
+
+    @Test
     fun `an AI-tuned quest from the server keeps its source and adapted flags`() = runTest {
         val body = """{"id":"q1","date":"2026-12-07","kind":"normal","dayType":"training","messageKey":"ai_reason_low_energy",
             "completion":0,"source":"ai","exercises":[{"position":0,"track":"push","exerciseId":"wall_pushup","stage":0,"unit":"reps",

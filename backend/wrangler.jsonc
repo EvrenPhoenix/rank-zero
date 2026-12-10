@@ -59,6 +59,10 @@
       // Public test address: https://rank-zero-api-staging.assistant-service.workers.dev
       "workers_dev": true,
       "preview_urls": false,
+      // Run next to the staging D1 database (region ENAM). Without this the Worker
+      // runs near the player (e.g. Singapore) and every D1 query crosses an ocean:
+      // a sync took 7-15 s. Production: match its own D1 location (docs/deploy.md).
+      "placement": { "region": "aws:us-east-1" },
       // Daily clean-up (03:17 UTC) and hourly AI tuning enqueue (src/index.ts).
       "triggers": { "crons": ["17 3 * * *", "7 * * * *"] },
       "vars": {
