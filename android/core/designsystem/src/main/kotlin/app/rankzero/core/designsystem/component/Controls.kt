@@ -125,7 +125,7 @@ fun RzTextField(
 }
 
 /** Simple line icons for navigation (drawn, no icon font needed). */
-enum class RzIcon { TODAY, STATUS, TITLES, SETTINGS, BACK, CHECK }
+enum class RzIcon { TODAY, STATUS, TITLES, SETTINGS, BACK, CHECK, FLAME }
 
 @Composable
 fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
@@ -155,6 +155,13 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
             }
             RzIcon.BACK -> drawPath(Path().apply { moveTo(s * 0.62f, s * 0.2f); lineTo(s * 0.32f, s / 2); lineTo(s * 0.62f, s * 0.8f) }, tint, style = st)
             RzIcon.CHECK -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.52f); lineTo(s * 0.42f, s * 0.74f); lineTo(s * 0.82f, s * 0.28f) }, tint, style = st)
+            RzIcon.FLAME -> { // streak: an angular flame
+                val p = Path().apply {
+                    moveTo(s * 0.5f, s * 0.08f); lineTo(s * 0.78f, s * 0.48f); lineTo(s * 0.7f, s * 0.82f); lineTo(s * 0.5f, s * 0.92f)
+                    lineTo(s * 0.3f, s * 0.82f); lineTo(s * 0.22f, s * 0.52f); lineTo(s * 0.36f, s * 0.36f); lineTo(s * 0.42f, s * 0.52f); close()
+                }
+                drawPath(p, tint)
+            }
         }
     }
 }
