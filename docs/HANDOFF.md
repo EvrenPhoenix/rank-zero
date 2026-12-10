@@ -19,12 +19,12 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 |---|---|---|
 | #21 | ADR-0013 + safe decision menu (`backend/src/ai/decision.ts`, `prompt.ts`), `adapted` exercises never change progression (TS + Kotlin + vectors), `ai_reason_*` strings | merged |
 | next | Pipeline: provider client (`ai/client.ts`, OpenAI-compatible, optional AI Gateway), `ai/tune.ts`, hourly cron + queue consumer (`jobs/ai.ts`), check-in re-tune, migration 0004 (`ai_generations`, `quest_exercises.adapted`), API `source` + `adapted`, docs (deploy "Switching AI on", security) | #22 merged (`ec2b52b`) |
-| next | Android: `QuestDto.source` + `QuestExerciseDto.adapted` (defaults keep old servers working), offline quests marked `rules_local`, "System-tuned" marker on Today + exercise cards, `adapted_note` on the exercise screen, tests | open (branch `claude/upbeat-ride-jdm6nf`) |
+| next | Android: `QuestDto.source` + `QuestExerciseDto.adapted` (defaults keep old servers working), offline quests marked `rules_local`, "System-tuned" marker on Today + exercise cards, `adapted_note` on the exercise screen, tests | #23 merged (`09a9eff`) |
+| next | Model eval: `npm run ai:eval` (`backend/src/ai/eval.ts`, 12 synthetic scenarios incl. 2 prompt-injection ones), optional `AI_REASONING_EFFORT` (sent only when set), results + recommendation in `docs/ai-eval.md` | open (branch `claude/upbeat-ride-jdm6nf`) |
 
 ## 4. Next steps, in order
-1. Merge the Android PR once CI is green (Android builds/tests only run in CI: no SDK in Claude cloud sessions). Check the Deploy staging run for #22 (migration 0004) is green.
-2. Model eval PR: `npm run ai:eval` (fixed scenarios → valid-answer rate, chosen actions, latency) against NVIDIA candidates. Needs an NVIDIA key: ask Evren to add it with the session's credential form (host `integrate.api.nvidia.com`), never in chat.
-3. End of phase: docs (progress, roadmap, architecture), summary to Evren with the owner decisions from ADR-0013 (model, fresh key as Worker secret, CI token + Queues Edit, `AI_ENABLED` on staging, privacy text). AI is only switched on after Evren says so.
+1. Merge the eval PR once CI is green.
+2. End of phase: docs (progress, roadmap, architecture), summary to Evren with the owner decisions from ADR-0013: model (recommendation in `docs/ai-eval.md`: `poolside/laguna-xs-2.1` + `AI_REASONING_EFFORT="none"`), fresh key as Worker secret (the eval key lives only as a network secret on Evren's Default Claude cloud environment, host `integrate.api.nvidia.com`; rotate it after), CI token + Queues Edit, `AI_ENABLED` on staging, privacy text. AI is only switched on after Evren says so.
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.

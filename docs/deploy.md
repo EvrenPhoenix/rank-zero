@@ -31,7 +31,7 @@ Without them, CI still builds an **unsigned** AAB and warns.
 
 ## Switching AI on (owner decision, ADR-0013)
 AI is off everywhere. To switch it on for **staging** only:
-1. Pick the model (`npm run ai:eval` results) and set `AI_MODEL` in `backend/wrangler.jsonc` (staging).
+1. Pick the model (`docs/ai-eval.md`; re-run `npm run ai:eval` first) and set `AI_MODEL` in `backend/wrangler.jsonc` (staging). For reasoning models (e.g. Nemotron 3.5) also set `AI_REASONING_EFFORT` to `"none"`.
 2. Cloudflare API token used by CI: add *Account · Queues · Edit*. Create the queue once: `npx wrangler queues create rank-zero-ai-staging`.
 3. In `wrangler.jsonc` staging, add `"queues": { "producers": [{ "binding": "AI_QUEUE", "queue": "rank-zero-ai-staging" }], "consumers": [{ "queue": "rank-zero-ai-staging", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 1 }] }` (copy of the top-level block).
 4. A **fresh** NVIDIA key (rotate the test key): `npx wrangler secret put NVIDIA_API_KEY --env staging`.
