@@ -17,8 +17,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -75,9 +79,9 @@ fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltV
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemWindow(label = stringResource(R.string.today_checkin)) {
             SystemText(systemLine("checkin_prompt"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
-            Scale(stringResource(R.string.checkin_energy), energy) { energy = it }
-            Scale(stringResource(R.string.checkin_soreness), soreness) { soreness = it }
-            Scale(stringResource(R.string.checkin_sleep), sleep) { sleep = it }
+            Scale(stringResource(R.string.checkin_energy), stringArrayResource(R.array.checkin_energy_words), energy) { energy = it }
+            Scale(stringResource(R.string.checkin_soreness), stringArrayResource(R.array.checkin_soreness_words), soreness) { soreness = it }
+            Scale(stringResource(R.string.checkin_sleep), stringArrayResource(R.array.checkin_sleep_words), sleep) { sleep = it }
             Text(stringResource(R.string.checkin_pain), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RzChip(stringResource(R.string.checkin_no), !pain, { pain = false })
@@ -98,7 +102,15 @@ fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltV
 }
 
 @Composable
-private fun Scale(label: String, value: Int, onChange: (Int) -> Unit) {
-    Text(label, style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { (1..5).forEach { v -> RzChip("$v", v == value, { onChange(v) }) } }
+private fun Scale(label: String, words: Array<String>, value: Int, onChange: (Int) -> Unit) {
+    // "Energy · Good": the word for the chosen value, so 1-5 never has to be decoded.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
+        Text(" · " + words[value - 1], style = MaterialTheme.typography.labelMedium, color = RzColors.Cyan)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        (1..5).forEach { v ->
+            RzChip("$v", v == value, { onChange(v) }, Modifier.semantics { stateDescription = words[v - 1] })
+        }
+    }
 }
