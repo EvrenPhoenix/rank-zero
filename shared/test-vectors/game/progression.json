@@ -5250,6 +5250,270 @@
     },
     "stageUp": true
    }
+  },
+  {
+   "state": {
+    "track": "push",
+    "stage": 0,
+    "amounts": [
+     12,
+     12,
+     12
+    ],
+    "hits": 1,
+    "hardStreak": 1
+   },
+   "result": {
+    "kind": "normal",
+    "exerciseStage": 0,
+    "prescribed": [
+     12,
+     12,
+     12
+    ],
+    "done": [
+     12,
+     12,
+     12
+    ],
+    "rating": "okay",
+    "adapted": true
+   },
+   "limitations": [],
+   "expected": {
+    "state": {
+     "track": "push",
+     "stage": 0,
+     "amounts": [
+      12,
+      12,
+      12
+     ],
+     "hits": 1,
+     "hardStreak": 1
+    },
+    "stageUp": false
+   }
+  },
+  {
+   "state": {
+    "track": "push",
+    "stage": 0,
+    "amounts": [
+     12,
+     12,
+     12
+    ],
+    "hits": 1,
+    "hardStreak": 1
+   },
+   "result": {
+    "kind": "normal",
+    "exerciseStage": 0,
+    "prescribed": [
+     12,
+     12,
+     12
+    ],
+    "done": [
+     12,
+     12,
+     12
+    ],
+    "rating": "hard",
+    "adapted": true
+   },
+   "limitations": [],
+   "expected": {
+    "state": {
+     "track": "push",
+     "stage": 0,
+     "amounts": [
+      12,
+      12,
+      12
+     ],
+     "hits": 1,
+     "hardStreak": 1
+    },
+    "stageUp": false
+   }
+  },
+  {
+   "state": {
+    "track": "push",
+    "stage": 0,
+    "amounts": [
+     12,
+     12,
+     12
+    ],
+    "hits": 1,
+    "hardStreak": 1
+   },
+   "result": {
+    "kind": "normal",
+    "exerciseStage": 0,
+    "prescribed": [
+     12,
+     12,
+     12
+    ],
+    "done": [
+     0,
+     0,
+     0
+    ],
+    "rating": "hard",
+    "adapted": true
+   },
+   "limitations": [],
+   "expected": {
+    "state": {
+     "track": "push",
+     "stage": 0,
+     "amounts": [
+      12,
+      12,
+      12
+     ],
+     "hits": 1,
+     "hardStreak": 1
+    },
+    "stageUp": false
+   }
+  },
+  {
+   "state": {
+    "track": "legs",
+    "stage": 2,
+    "amounts": [
+     20,
+     20,
+     20
+    ],
+    "hits": 1,
+    "hardStreak": 1
+   },
+   "result": {
+    "kind": "normal",
+    "exerciseStage": 2,
+    "prescribed": [
+     20,
+     20,
+     20
+    ],
+    "done": [
+     20,
+     20,
+     20
+    ],
+    "rating": "okay",
+    "adapted": true
+   },
+   "limitations": [],
+   "expected": {
+    "state": {
+     "track": "legs",
+     "stage": 2,
+     "amounts": [
+      20,
+      20,
+      20
+     ],
+     "hits": 1,
+     "hardStreak": 1
+    },
+    "stageUp": false
+   }
+  },
+  {
+   "state": {
+    "track": "legs",
+    "stage": 2,
+    "amounts": [
+     20,
+     20,
+     20
+    ],
+    "hits": 1,
+    "hardStreak": 1
+   },
+   "result": {
+    "kind": "normal",
+    "exerciseStage": 2,
+    "prescribed": [
+     20,
+     20,
+     20
+    ],
+    "done": [
+     20,
+     20,
+     20
+    ],
+    "rating": "hard",
+    "adapted": true
+   },
+   "limitations": [],
+   "expected": {
+    "state": {
+     "track": "legs",
+     "stage": 2,
+     "amounts": [
+      20,
+      20,
+      20
+     ],
+     "hits": 1,
+     "hardStreak": 1
+    },
+    "stageUp": false
+   }
+  },
+  {
+   "state": {
+    "track": "legs",
+    "stage": 2,
+    "amounts": [
+     20,
+     20,
+     20
+    ],
+    "hits": 1,
+    "hardStreak": 1
+   },
+   "result": {
+    "kind": "normal",
+    "exerciseStage": 2,
+    "prescribed": [
+     20,
+     20,
+     20
+    ],
+    "done": [
+     0,
+     0,
+     0
+    ],
+    "rating": "hard",
+    "adapted": true
+   },
+   "limitations": [],
+   "expected": {
+    "state": {
+     "track": "legs",
+     "stage": 2,
+     "amounts": [
+      20,
+      20,
+      20
+     ],
+     "hits": 1,
+     "hardStreak": 1
+    },
+    "stageUp": false
+   }
   }
  ]
 }

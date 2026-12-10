@@ -58,7 +58,13 @@
     "awakening_result": "Awakening complete. Your climb begins here.",
     "rank_up_line": "Rank up. Proof, not luck.",
     "checkin_prompt": "How is your body today?",
-    "safety_stop": "Stop if anything hurts. Sharp or joint pain means stop for today."
+    "safety_stop": "Stop if anything hurts. Sharp or joint pain means stop for today.",
+    "ai_reason_steady": "Your recent sessions look steady. Today's quest stays as planned.",
+    "ai_reason_ready": "Good energy today, Challenger. Your quest is ready.",
+    "ai_reason_low_energy": "Energy is low today. The System lightened your quest.",
+    "ai_reason_poor_sleep": "Short on sleep. Today's quest is a little lighter.",
+    "ai_reason_sore": "Your body is still sore. Today's quest is eased.",
+    "ai_reason_hard_sessions": "Recent sessions felt hard. Today the System eases the load."
   },
   "exercises": {
     "wall_pushup_name": "Wall push-up",
