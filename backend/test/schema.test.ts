@@ -16,7 +16,7 @@ const PHASE_1_TABLES = [
   "xp_events",
   "player_stats",
   "rank_history",
-  "titles",
+  "personal_bests",
   "player_titles",
   "sync_ops",
 ];
@@ -45,7 +45,7 @@ describe("D1 schema", () => {
     await env.DB.prepare("INSERT INTO users (id, created_at, updated_at) VALUES (?, ?, ?)").bind("u2", now, now).run();
     const insert = (id: string) =>
       env.DB.prepare(
-        "INSERT INTO daily_quests (id, user_id, local_date, kind, source, created_at, updated_at) VALUES (?, 'u2', '2026-12-08', 'normal', 'rules', ?, ?)",
+        "INSERT INTO daily_quests (id, user_id, local_date, kind, day_type, source, message_key, state_version, created_at, updated_at) VALUES (?, 'u2', '2026-12-08', 'normal', 'training', 'rules', 'quest_normal', 0, ?, ?)",
       )
         .bind(id, now, now)
         .run();
