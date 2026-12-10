@@ -71,6 +71,7 @@ class GameEngine(private val cfg: GameConfig) {
         for (i in 1..60) {
             val d = addDays(input.date, -i)
             if (daysBetween(input.startDate, d) < 0) break
+            if (input.asOf != null && daysBetween(input.asOf, d) >= 0) continue // still in progress
             val rec = records[d]
             if (rec != null && (rec.completion >= cfg.rules.missedDays.missedBelowPercent || rec.kind == QuestKind.MOBILITY)) break
             if (dayType(d, input.trainingDays) == DayType.TRAINING) missed++

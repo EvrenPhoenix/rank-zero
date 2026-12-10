@@ -5,2330 +5,8 @@
    "ctx": {
     "trainingDays": [
      1,
-     2,
-     3,
-     4,
-     5
-    ],
-    "limitations": [],
-    "startDate": "2026-12-05"
-   },
-   "history": [
-    {
-     "date": "2027-01-02",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 81,
-      "legs": 47,
-      "core": 135,
-      "cardio": 121
-     }
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 177,
-      "core": 249,
-      "cardio": 226
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 372,
-      "legs": 314,
-      "core": 280,
-      "cardio": 208
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "legs": 26,
-      "core": 193,
-      "cardio": 125
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "core": 125,
-      "cardio": 76
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "core": 314,
-      "cardio": 25
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 166,
-      "legs": 111,
-      "core": 141,
-      "cardio": 284
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 87,
-      "legs": 172
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 200,
-      "core": 192,
-      "cardio": 113
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 178,
-      "core": 258,
-      "cardio": 389
-     }
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 4
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
      4,
      5,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-11-24"
-   },
-   "history": [
-    {
-     "date": "2026-12-20",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "legs": 355,
-      "core": 356,
-      "cardio": 224
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 231,
-      "legs": 96,
-      "core": 278,
-      "cardio": 314
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "legs": 330,
-      "core": 330,
-      "cardio": 64
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 47,
-      "legs": 242,
-      "core": 67,
-      "cardio": 168
-     }
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 227,
-      "legs": 51,
-      "core": 143,
-      "cardio": 180
-     }
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 143,
-      "legs": 307,
-      "core": 361
-     }
-    },
-    {
-     "date": "2026-12-07",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 327,
-      "legs": 326,
-      "core": 32,
-      "cardio": 37
-     }
-    },
-    {
-     "date": "2026-12-06",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-04",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-03",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-02",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "cardio": 132
-     }
-    },
-    {
-     "date": "2026-12-01",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 58,
-      "legs": 59,
-      "cardio": 185
-     }
-    }
-   ],
-   "today": "2026-12-21",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-22"
-   },
-   "history": [
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-23",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     4,
-     5
-    ],
-    "limitations": [],
-    "startDate": "2026-12-21"
-   },
-   "history": [
-    {
-     "date": "2026-12-21",
-     "kind": "light",
-     "completion": 75,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-22",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     4,
-     5,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-05"
-   },
-   "history": [
-    {
-     "date": "2026-12-21",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 386,
-      "legs": 251,
-      "core": 321,
-      "cardio": 257
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 358,
-      "legs": 389,
-      "core": 348,
-      "cardio": 356
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 81,
-      "legs": 280,
-      "cardio": 215
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 224,
-      "legs": 103,
-      "core": 98,
-      "cardio": 173
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "legs": 36,
-      "core": 318,
-      "cardio": 175
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 270,
-      "legs": 289,
-      "core": 166
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 243,
-      "legs": 363,
-      "core": 290
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-07",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "legs": 119,
-      "core": 49,
-      "cardio": 122
-     }
-    },
-    {
-     "date": "2026-12-05",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 57,
-      "legs": 357,
-      "cardio": 288
-     }
-    }
-   ],
-   "today": "2026-12-25",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3
-    ],
-    "limitations": [],
-    "startDate": "2026-12-06"
-   },
-   "history": [
-    {
-     "date": "2026-12-20",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 206,
-      "core": 31,
-      "cardio": 84
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 45,
-      "core": 271,
-      "cardio": 362
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "light",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 97,
-      "core": 113
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 266,
-      "legs": 126,
-      "core": 376,
-      "cardio": 333
-     }
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 173,
-      "legs": 107,
-      "core": 227,
-      "cardio": 138
-     }
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 24,
-      "core": 130,
-      "cardio": 157
-     }
-    },
-    {
-     "date": "2026-12-06",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 143,
-      "legs": 250,
-      "core": 86,
-      "cardio": 159
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-22",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     4,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-14"
-   },
-   "history": [
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 70,
-      "legs": 157,
-      "core": 400,
-      "cardio": 212
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 368,
-      "core": 389,
-      "cardio": 311
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "legs": 319,
-      "core": 203,
-      "cardio": 193
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 134,
-      "legs": 69,
-      "core": 357,
-      "cardio": 168
-     }
-    }
-   ],
-   "today": "2026-12-24",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     4,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-11-29"
-   },
-   "history": [
-    {
-     "date": "2026-12-25",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "light",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 335
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 167,
-      "legs": 57,
-      "core": 339,
-      "cardio": 383
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "slipping",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 391,
-      "legs": 348,
-      "core": 138,
-      "cardio": 90
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "core": 388,
-      "cardio": 336
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 160,
-      "legs": 280,
-      "core": 398,
-      "cardio": 355
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 350,
-      "legs": 393,
-      "core": 22,
-      "cardio": 210
-     }
-    },
-    {
-     "date": "2026-12-07",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-26",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-03"
-   },
-   "history": [
-    {
-     "date": "2026-12-30",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 227,
-      "core": 76,
-      "cardio": 52
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 177,
-      "legs": 372,
-      "core": 23,
-      "cardio": 89
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 155,
-      "legs": 378,
-      "core": 336,
-      "cardio": 311
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-31",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-16"
-   },
-   "history": [
-    {
-     "date": "2026-12-24",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "slipping",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "legs": 210,
-      "core": 266,
-      "cardio": 331
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "slipping",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-25",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-04"
-   },
-   "history": [
-    {
-     "date": "2026-12-20",
-     "kind": "recovery",
-     "completion": 0,
-     "volume": {
-      "push": 340,
-      "legs": 122,
-      "core": 345
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 361,
-      "core": 189,
-      "cardio": 187
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 270,
-      "legs": 309,
-      "core": 216,
-      "cardio": 33
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 182,
-      "legs": 344,
-      "core": 194,
-      "cardio": 367
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "recovery",
-     "completion": 90,
-     "volume": {
-      "push": 316,
-      "legs": 319,
-      "core": 273,
-      "cardio": 36
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "legs": 239,
-      "cardio": 239
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 50,
-      "legs": 107,
-      "core": 350,
-      "cardio": 214
-     }
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 258,
-      "core": 183
-     }
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "core": 271,
-      "cardio": 264
-     }
-    },
-    {
-     "date": "2026-12-07",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 158,
-      "core": 108,
-      "cardio": 352
-     }
-    },
-    {
-     "date": "2026-12-06",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-04",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 196,
-      "legs": 386,
-      "core": 345,
-      "cardio": 334
-     }
-    }
-   ],
-   "today": "2026-12-21",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     3,
-     4,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-28"
-   },
-   "history": [
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 383,
-      "legs": 59,
-      "core": 385,
-      "cardio": 60
-     }
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 53,
-      "legs": 385,
-      "core": 230,
-      "cardio": 167
-     }
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 132,
-      "legs": 400,
-      "cardio": 282
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "legs": 36,
-      "core": 39,
-      "cardio": 379
-     }
-    },
-    {
-     "date": "2027-01-02",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-02",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-25"
-   },
-   "history": [
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "legs": 164,
-      "core": 237,
-      "cardio": 61
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-28",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-18"
-   },
-   "history": [
-    {
-     "date": "2026-12-26",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 157,
-      "legs": 54,
-      "core": 178,
-      "cardio": 308
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 208,
-      "legs": 366,
-      "core": 234,
-      "cardio": 162
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 350,
-      "legs": 119,
-      "core": 316,
-      "cardio": 70
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-27",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-09"
-   },
-   "history": [
-    {
-     "date": "2026-12-31",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 309,
-      "cardio": 400
-     }
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "core": 162,
-      "cardio": 29
-     }
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 117,
-      "core": 207,
-      "cardio": 353
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 166,
-      "legs": 346,
-      "core": 387
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 243
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "light",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 258,
-      "legs": 173,
-      "core": 281
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 139,
-      "core": 295,
-      "cardio": 244
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "legs": 244,
-      "core": 319,
-      "cardio": 262
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 148,
-      "core": 142,
-      "cardio": 222
-     }
-    }
-   ],
-   "today": "2027-01-01",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-14"
-   },
-   "history": [
-    {
-     "date": "2026-12-21",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "legs": 31
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 273,
-      "core": 269,
-      "cardio": 235
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 169,
-      "legs": 23,
-      "core": 275,
-      "cardio": 370
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 89,
-      "legs": 343
-     }
-    }
-   ],
-   "today": "2026-12-22",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-10"
-   },
-   "history": [
-    {
-     "date": "2027-01-01",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 210,
-      "core": 318,
-      "cardio": 247
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 301,
-      "legs": 271,
-      "cardio": 178
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 147,
-      "legs": 128,
-      "core": 236,
-      "cardio": 289
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "light",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 26,
-      "cardio": 329
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 264,
-      "legs": 95,
-      "core": 26
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 192,
-      "legs": 302,
-      "core": 300,
-      "cardio": 236
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     4,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-23"
-   },
-   "history": [
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 236,
-      "legs": 153,
-      "core": 192,
-      "cardio": 228
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 173,
-      "cardio": 383
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 31,
-      "legs": 62,
-      "core": 337
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "recovery",
-     "completion": 90,
-     "volume": {
-      "push": 226,
-      "legs": 30,
-      "cardio": 165
-     }
-    },
-    {
-     "date": "2027-01-03",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3
-    ],
-    "limitations": [],
-    "startDate": "2026-12-24"
-   },
-   "history": [
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 33,
-      "legs": 320,
-      "core": 266
-     }
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "legs": 353,
-      "core": 132,
-      "cardio": 329
-     }
-    },
-    {
-     "date": "2027-01-02",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-02",
-   "expected": 3
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-10"
-   },
-   "history": [
-    {
-     "date": "2026-12-20",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "legs": 81,
-      "core": 334,
-      "cardio": 387
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 148,
-      "legs": 327,
-      "core": 279,
-      "cardio": 237
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 36,
-      "legs": 299,
-      "core": 359,
-      "cardio": 21
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "light",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 345,
-      "legs": 52,
-      "core": 365,
-      "cardio": 399
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 199,
-      "legs": 356,
-      "cardio": 47
-     }
-    }
-   ],
-   "today": "2026-12-21",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-12"
-   },
-   "history": [
-    {
-     "date": "2026-12-26",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "legs": 280,
-      "cardio": 171
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 28,
-      "legs": 226,
-      "core": 135,
-      "cardio": 303
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "core": 62,
-      "cardio": 255
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 143,
-      "legs": 45,
-      "cardio": 188
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 122,
-      "legs": 305
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 365,
-      "cardio": 124
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "light",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-27",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     3,
-     4
-    ],
-    "limitations": [],
-    "startDate": "2026-12-09"
-   },
-   "history": [
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 367,
-      "legs": 75,
-      "core": 135
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "light",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 54,
-      "legs": 144,
-      "core": 136,
-      "cardio": 152
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "legs": 377,
-      "cardio": 231
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 252,
-      "cardio": 152
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 313,
-      "legs": 87,
-      "cardio": 199
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "core": 172
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 248,
-      "core": 196,
-      "cardio": 348
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 33,
-      "legs": 382,
-      "cardio": 200
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 293,
-      "legs": 71,
-      "core": 71,
-      "cardio": 112
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 269,
-      "legs": 144,
-      "core": 50
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 215,
-      "legs": 313,
-      "core": 200,
-      "cardio": 29
-     }
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-30",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-25"
-   },
-   "history": [
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 378,
-      "legs": 60,
-      "core": 351,
-      "cardio": 376
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 214,
-      "legs": 275,
-      "core": 188,
-      "cardio": 336
-     }
-    }
-   ],
-   "today": "2026-12-28",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     4,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-11"
-   },
-   "history": [
-    {
-     "date": "2026-12-20",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "legs": 126,
-      "cardio": 111
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 106,
-      "legs": 102,
-      "core": 205,
-      "cardio": 399
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 388,
-      "legs": 109,
-      "core": 398,
-      "cardio": 271
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 345,
-      "legs": 205,
-      "cardio": 242
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-21",
-   "expected": 5
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2
-    ],
-    "limitations": [],
-    "startDate": "2026-12-13"
-   },
-   "history": [
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 43,
-      "legs": 372,
-      "core": 286
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 110,
-      "legs": 75,
-      "core": 215,
-      "cardio": 182
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 332,
-      "legs": 106,
-      "core": 196,
-      "cardio": 365
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 182,
-      "legs": 282,
-      "core": 180,
-      "cardio": 378
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "recovery",
-     "completion": 0,
-     "volume": {
-      "legs": 240,
-      "cardio": 92
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 139,
-      "legs": 29,
-      "core": 144,
-      "cardio": 400
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-23",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     5
-    ],
-    "limitations": [],
-    "startDate": "2026-12-26"
-   },
-   "history": [
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 330,
-      "core": 330,
-      "cardio": 272
-     }
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "legs": 256,
-      "core": 56,
-      "cardio": 24
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 279,
-      "legs": 223,
-      "core": 380
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 61,
-      "cardio": 53
-     }
-    },
-    {
-     "date": "2027-01-02",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-02",
-   "expected": 3
-  },
-  {
-   "ctx": {
-    "trainingDays": [
      6,
      7
     ],
@@ -2337,2610 +15,10 @@
    },
    "history": [
     {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 193,
-      "legs": 47,
-      "core": 347
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "recovery",
-     "completion": 0,
-     "volume": {
-      "push": 42,
-      "legs": 142,
-      "core": 119,
-      "cardio": 281
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 378,
-      "cardio": 201
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 294,
-      "legs": 341,
-      "core": 173
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 161,
-      "legs": 69,
-      "core": 213,
-      "cardio": 153
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 281,
-      "legs": 113,
-      "core": 113,
-      "cardio": 40
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "legs": 247,
-      "core": 378,
-      "cardio": 148
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 197,
-      "legs": 53,
-      "cardio": 314
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 25,
-      "legs": 99,
-      "core": 246,
-      "cardio": 112
-     }
-    },
-    {
-     "date": "2026-12-07",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 182,
-      "legs": 202,
-      "core": 373,
-      "cardio": 170
-     }
-    },
-    {
-     "date": "2026-12-06",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 345,
-      "legs": 199,
-      "cardio": 172
-     }
-    },
-    {
-     "date": "2026-12-05",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 255,
-      "legs": 282,
-      "core": 398,
-      "cardio": 60
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-25",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-18"
-   },
-   "history": [
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 117
-     }
-    },
-    {
      "date": "2026-12-24",
      "kind": "light",
      "completion": 90,
      "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "legs": 131,
-      "cardio": 212
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 293,
-      "legs": 63,
-      "core": 208,
-      "cardio": 215
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-27",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-23"
-   },
-   "history": [
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 159,
-      "legs": 41,
-      "core": 367,
-      "cardio": 275
-     }
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "cardio": 222
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 168,
-      "legs": 199,
-      "core": 250,
-      "cardio": 21
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 335,
-      "legs": 397,
-      "core": 247,
-      "cardio": 143
-     }
-    },
-    {
-     "date": "2027-01-03",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-30"
-   },
-   "history": [
-    {
-     "date": "2026-12-30",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-31",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-24"
-   },
-   "history": [
-    {
-     "date": "2026-12-26",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 203,
-      "legs": 220,
-      "core": 372,
-      "cardio": 222
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 264,
-      "legs": 319,
-      "cardio": 284
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-27",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     3,
-     4,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-23"
-   },
-   "history": [
-    {
-     "date": "2027-01-02",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 387,
-      "legs": 358,
-      "core": 319,
-      "cardio": 340
-     }
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 311,
-      "core": 386,
-      "cardio": 112
-     }
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 76,
-      "legs": 87,
-      "core": 142,
-      "cardio": 30
-     }
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 176,
-      "legs": 59
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 362,
-      "legs": 168,
-      "core": 68,
-      "cardio": 23
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 115,
-      "legs": 302,
-      "core": 32
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 170,
-      "legs": 145,
-      "cardio": 204
-     }
-    },
-    {
-     "date": "2027-01-03",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     3,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2027-01-03"
-   },
-   "history": [
-    {
-     "date": "2027-01-03",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     3,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-21"
-   },
-   "history": [
-    {
-     "date": "2026-12-26",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 258,
-      "legs": 219,
-      "core": 392,
-      "cardio": 247
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 106,
-      "legs": 321,
-      "cardio": 151
-     }
-    }
-   ],
-   "today": "2026-12-27",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-08"
-   },
-   "history": [
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 231,
-      "legs": 142,
-      "core": 305
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 232,
-      "legs": 200,
-      "core": 329,
-      "cardio": 213
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 73,
-      "legs": 337,
-      "core": 95,
-      "cardio": 303
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "legs": 114,
-      "core": 188,
-      "cardio": 323
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 98,
-      "legs": 228,
-      "core": 75,
-      "cardio": 353
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 308,
-      "legs": 344,
-      "core": 288,
-      "cardio": 343
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "slipping",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 68,
-      "core": 62,
-      "cardio": 194
-     }
-    }
-   ],
-   "today": "2026-12-23",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     4,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-08"
-   },
-   "history": [
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "legs": 242,
-      "core": 183,
-      "cardio": 271
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 178,
-      "legs": 125,
-      "core": 253
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 370,
-      "core": 216,
-      "cardio": 291
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 365,
-      "legs": 268,
-      "core": 221
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 62,
-      "legs": 278,
-      "core": 175,
-      "cardio": 181
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 221,
-      "legs": 208,
-      "core": 234,
-      "cardio": 302
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 113,
-      "legs": 214,
-      "core": 125,
-      "cardio": 201
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 31,
-      "legs": 114,
-      "core": 385,
-      "cardio": 214
-     }
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-24",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-01"
-   },
-   "history": [
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 230,
-      "legs": 67,
-      "core": 217,
-      "cardio": 91
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 276,
-      "legs": 103,
-      "core": 252,
-      "cardio": 376
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "light",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 74,
-      "legs": 161,
-      "core": 172,
-      "cardio": 239
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "recovery",
-     "completion": 0,
-     "volume": {
-      "push": 58,
-      "legs": 68,
-      "core": 48
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 174,
-      "core": 354
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 249,
-      "core": 292,
-      "cardio": 251
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 359,
-      "legs": 198,
-      "core": 299,
-      "cardio": 211
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 138,
-      "core": 337
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 261,
-      "legs": 394,
-      "core": 306,
-      "cardio": 393
-     }
-    }
-   ],
-   "today": "2026-12-31",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     3,
-     4,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-14"
-   },
-   "history": [
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 84,
-      "legs": 213,
-      "core": 293
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 71,
-      "legs": 333,
-      "core": 139,
-      "cardio": 106
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 202,
-      "core": 134,
-      "cardio": 127
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 83,
-      "core": 28,
-      "cardio": 135
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "legs": 48,
-      "core": 364,
-      "cardio": 214
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "core": 232,
-      "cardio": 38
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 304,
-      "legs": 58,
-      "core": 393,
-      "cardio": 330
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 30,
-      "legs": 292,
-      "core": 92,
-      "cardio": 99
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-28",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-06"
-   },
-   "history": [
-    {
-     "date": "2026-12-31",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 85,
-      "legs": 302,
-      "core": 122
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "recovery",
-     "completion": 90,
-     "volume": {
-      "push": 278,
-      "legs": 129,
-      "core": 304
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 206,
-      "cardio": 299
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 78,
-      "legs": 121,
-      "core": 387,
-      "cardio": 21
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 263,
-      "core": 387,
-      "cardio": 261
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 206,
-      "legs": 198,
-      "cardio": 262
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 45,
-      "core": 209,
-      "cardio": 370
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 324,
-      "legs": 338,
-      "core": 276,
-      "cardio": 108
-     }
-    }
-   ],
-   "today": "2027-01-01",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     5,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-09"
-   },
-   "history": [
-    {
-     "date": "2026-12-19",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "core": 179
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 266,
-      "legs": 268
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 347,
-      "core": 33
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 202,
-      "core": 108,
-      "cardio": 246
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 239,
-      "legs": 45,
-      "core": 183,
-      "cardio": 112
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "legs": 117,
-      "core": 335
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 274,
-      "cardio": 394
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-21",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-06"
-   },
-   "history": [
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "legs": 200,
-      "core": 387,
-      "cardio": 206
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 348,
-      "legs": 147,
-      "cardio": 65
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 247,
-      "core": 370,
-      "cardio": 116
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 351,
-      "legs": 122,
-      "core": 169
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 342,
-      "legs": 82,
-      "core": 305,
-      "cardio": 300
-     }
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-23",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-11"
-   },
-   "history": [
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 165,
-      "legs": 369,
-      "core": 236,
-      "cardio": 66
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 79,
-      "legs": 129,
-      "core": 295,
-      "cardio": 166
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 257,
-      "core": 385,
-      "cardio": 292
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 338
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 281,
-      "legs": 350,
-      "core": 301,
-      "cardio": 249
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 389,
-      "legs": 280,
-      "core": 107,
-      "cardio": 242
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 118,
-      "legs": 85
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 270,
-      "legs": 113,
-      "cardio": 114
-     }
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-31",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-04"
-   },
-   "history": [
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 72,
-      "legs": 398,
-      "core": 321,
-      "cardio": 210
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "recovery",
-     "completion": 0,
-     "volume": {
-      "push": 82,
-      "legs": 58
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 323,
-      "cardio": 226
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 103,
-      "legs": 80,
-      "core": 263,
-      "cardio": 151
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "legs": 266,
-      "core": 371,
-      "cardio": 291
-     }
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 296,
-      "legs": 381,
-      "core": 28
-     }
-    }
-   ],
-   "today": "2026-12-27",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     3,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-02"
-   },
-   "history": [
-    {
-     "date": "2026-12-24",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 286,
-      "core": 151
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "core": 55
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 291,
-      "core": 138,
-      "cardio": 146
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 391,
-      "legs": 248,
-      "core": 52
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 127,
-      "legs": 252,
-      "core": 300,
-      "cardio": 270
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 341,
-      "legs": 123
-     }
-    },
-    {
-     "date": "2026-12-08",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 157,
-      "legs": 270,
-      "core": 121,
-      "cardio": 310
-     }
-    },
-    {
-     "date": "2026-12-07",
-     "kind": "light",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-06",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 248,
-      "legs": 270,
-      "core": 171,
-      "cardio": 324
-     }
-    },
-    {
-     "date": "2026-12-05",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-25",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     4,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-17"
-   },
-   "history": [
-    {
-     "date": "2026-12-22",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 73,
-      "legs": 199,
-      "core": 212,
-      "cardio": 327
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "recovery",
-     "completion": 90,
-     "volume": {
-      "push": 62,
-      "core": 275,
-      "cardio": 30
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-23",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-22"
-   },
-   "history": [
-    {
-     "date": "2027-01-02",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2027-01-01",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 39,
-      "legs": 60,
-      "cardio": 296
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 217,
-      "legs": 119,
-      "core": 100
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 140,
-      "core": 58,
-      "cardio": 235
-     }
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "light",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 4
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     4,
-     5
-    ],
-    "limitations": [],
-    "startDate": "2026-12-06"
-   },
-   "history": [
-    {
-     "date": "2026-12-21",
-     "kind": "recovery",
-     "completion": 0,
-     "volume": {
-      "push": 146,
-      "legs": 92,
-      "core": 389
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "legs": 308,
-      "core": 24,
-      "cardio": 47
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "slipping",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "light",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 310,
-      "legs": 184,
-      "core": 303,
-      "cardio": 33
-     }
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 233,
-      "legs": 46,
-      "core": 188,
-      "cardio": 31
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "mobility",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-07",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "legs": 241,
-      "core": 76
-     }
-    },
-    {
-     "date": "2026-12-06",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-23",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-21"
-   },
-   "history": [],
-   "today": "2026-12-21",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-12"
-   },
-   "history": [
-    {
-     "date": "2026-12-29",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 381,
-      "core": 92,
-      "cardio": 29
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "slipping",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 215,
-      "legs": 43,
-      "cardio": 137
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "mobility",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 331,
-      "legs": 148,
-      "cardio": 285
-     }
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "push": 99,
-      "legs": 251,
-      "core": 217,
-      "cardio": 367
-     }
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "light",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "recovery",
-     "completion": 40,
-     "volume": {
-      "push": 63,
-      "legs": 201,
-      "core": 301,
-      "cardio": 91
-     }
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 284,
-      "core": 354,
-      "cardio": 234
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-30",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     3,
-     4,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-28"
-   },
-   "history": [
-    {
-     "date": "2026-12-30",
-     "kind": "recovery",
-     "completion": 90,
-     "volume": {
-      "push": 203,
-      "legs": 44,
-      "core": 364,
-      "cardio": 259
-     }
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "legs": 240,
-      "core": 72,
-      "cardio": 256
-     }
-    },
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-01",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6
-    ],
-    "limitations": [],
-    "startDate": "2026-12-19"
-   },
-   "history": [
-    {
-     "date": "2026-12-31",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 54,
-      "legs": 245,
-      "core": 351,
-      "cardio": 384
-     }
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 307,
-      "legs": 315,
-      "core": 183,
-      "cardio": 119
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 0,
-     "volume": {
-      "legs": 279
-     }
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 45,
-      "legs": 40,
-      "core": 396,
-      "cardio": 371
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 82,
-      "legs": 180,
-      "core": 360
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-22",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-20",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "legs": 325,
-      "core": 88,
-      "cardio": 43
-     }
-    },
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-01",
-   "expected": 3
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     4,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-04"
-   },
-   "history": [
-    {
-     "date": "2027-01-02",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2027-01-01",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 110,
-      "core": 30,
-      "cardio": 63
-     }
-    },
-    {
-     "date": "2026-12-30",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 57,
-      "legs": 140,
-      "core": 67,
-      "cardio": 367
-     }
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 395,
-      "legs": 78,
-      "cardio": 181
-     }
-    },
-    {
-     "date": "2026-12-28",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 361,
-      "legs": 68,
-      "cardio": 252
-     }
-    },
-    {
-     "date": "2026-12-26",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "mobility",
-     "completion": 100,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 132,
-      "legs": 178,
-      "core": 315,
-      "cardio": 144
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 316,
-      "legs": 378,
-      "core": 135,
-      "cardio": 333
-     }
-    },
-    {
-     "date": "2026-12-21",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 222,
-      "legs": 392,
-      "core": 82,
-      "cardio": 329
-     }
-    },
-    {
-     "date": "2026-12-18",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-16",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "slipping",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2027-01-03",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {}
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 1
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     3,
-     4,
-     5,
-     6,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-10"
-   },
-   "history": [
-    {
-     "date": "2026-12-22",
-     "kind": "light",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-19",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 172,
-      "core": 86,
-      "cardio": 338
-     }
-    },
-    {
-     "date": "2026-12-14",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "slipping",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "legs": 183,
-      "core": 114,
-      "cardio": 261
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "legs": 106,
-      "core": 290,
-      "cardio": 314
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "recovery",
-     "completion": 90,
-     "volume": {
-      "push": 393,
-      "legs": 155,
-      "core": 181,
-      "cardio": 161
-     }
-    },
-    {
-     "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 50,
-     "volume": {}
-    }
-   ],
-   "today": "2026-12-24",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     2,
-     3,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-06"
-   },
-   "history": [
-    {
-     "date": "2027-01-01",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-31",
-     "kind": "mobility",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 259,
-      "legs": 310,
-      "core": 56,
-      "cardio": 201
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "slipping",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-25",
-     "kind": "mobility",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "recovery",
-     "completion": 10,
-     "volume": {
-      "push": 310,
-      "legs": 344,
-      "core": 160,
-      "cardio": 321
-     }
     },
     {
      "date": "2026-12-21",
@@ -4995,152 +73,141 @@
       "core": 207,
       "cardio": 283
      }
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     3
-    ],
-    "limitations": [],
-    "startDate": "2026-12-27"
-   },
-   "history": [
-    {
-     "date": "2027-01-01",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 371,
-      "legs": 79,
-      "core": 278,
-      "cardio": 338
-     }
     },
     {
-     "date": "2026-12-31",
-     "kind": "light",
+     "date": "2026-12-13",
+     "kind": "mobility",
      "completion": 10,
      "volume": {}
     },
     {
-     "date": "2026-12-30",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 46,
-      "legs": 351,
-      "core": 337,
-      "cardio": 246
-     }
-    },
-    {
-     "date": "2026-12-29",
-     "kind": "normal",
-     "completion": 40,
-     "volume": {
-      "push": 33,
-      "legs": 190,
-      "core": 49,
-      "cardio": 52
-     }
-    },
-    {
-     "date": "2026-12-27",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 394,
-      "core": 51,
-      "cardio": 397
-     }
-    }
-   ],
-   "today": "2027-01-03",
-   "expected": 0
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     5
-    ],
-    "limitations": [],
-    "startDate": "2026-12-17"
-   },
-   "history": [
-    {
-     "date": "2026-12-27",
-     "kind": "light",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-26",
+     "date": "2026-12-12",
      "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "recovery",
      "completion": 100,
+     "volume": {
+      "legs": 363,
+      "core": 312,
+      "cardio": 262
+     }
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 278,
+      "legs": 338,
+      "core": 328,
+      "cardio": 96
+     }
+    },
+    {
+     "date": "2026-12-05",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-25",
+   "expected": 6
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-10"
+   },
+   "history": [
+    {
+     "date": "2026-12-27",
+     "kind": "slipping",
+     "completion": 10,
      "volume": {}
     },
     {
      "date": "2026-12-25",
-     "kind": "light",
+     "kind": "mobility",
      "completion": 10,
      "volume": {}
     },
     {
      "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 288,
-      "legs": 115,
-      "core": 285,
-      "cardio": 85
-     }
-    },
-    {
-     "date": "2026-12-23",
-     "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "push": 398,
-      "legs": 78,
-      "core": 367
-     }
+     "kind": "light",
+     "completion": 40,
+     "volume": {}
     },
     {
      "date": "2026-12-22",
-     "kind": "slipping",
+     "kind": "light",
      "completion": 75,
      "volume": {}
     },
     {
-     "date": "2026-12-20",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 355,
+      "legs": 20,
+      "core": 180,
+      "cardio": 236
+     }
     },
     {
-     "date": "2026-12-19",
+     "date": "2026-12-18",
      "kind": "mobility",
      "completion": 75,
      "volume": {}
     },
     {
-     "date": "2026-12-18",
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "legs": 299,
+      "core": 96,
+      "cardio": 234
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "core": 164
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-12",
      "kind": "slipping",
      "completion": 75,
      "volume": {}
     },
     {
-     "date": "2026-12-28",
-     "kind": "normal",
-     "completion": 100,
+     "date": "2026-12-10",
+     "kind": "slipping",
+     "completion": 90,
      "volume": {}
     }
    ],
@@ -5150,202 +217,223 @@
   {
    "ctx": {
     "trainingDays": [
-     3,
-     4
+     1,
+     2,
+     4,
+     5,
+     6
     ],
     "limitations": [],
-    "startDate": "2026-12-01"
+    "startDate": "2026-12-13"
    },
    "history": [
     {
-     "date": "2026-12-22",
+     "date": "2026-12-31",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 87,
+      "legs": 156,
+      "core": 99,
+      "cardio": 99
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 106,
+      "legs": 278,
+      "core": 88,
+      "cardio": 154
+     }
+    },
+    {
+     "date": "2026-12-27",
      "kind": "normal",
      "completion": 10,
      "volume": {
-      "push": 99,
-      "legs": 99,
-      "core": 294,
-      "cardio": 38
+      "push": 397,
+      "legs": 264,
+      "core": 165,
+      "cardio": 65
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "legs": 225,
+      "cardio": 115
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 30,
+      "legs": 69,
+      "cardio": 247
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 88,
+      "legs": 283,
+      "core": 227,
+      "cardio": 365
      }
     },
     {
      "date": "2026-12-20",
      "kind": "normal",
-     "completion": 90,
+     "completion": 0,
      "volume": {
-      "push": 157,
-      "legs": 226,
-      "core": 111,
-      "cardio": 397
+      "push": 321,
+      "legs": 82,
+      "core": 87
      }
     },
     {
      "date": "2026-12-19",
-     "kind": "light",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 293,
+      "legs": 359,
+      "core": 253,
+      "cardio": 64
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "slipping",
      "completion": 40,
      "volume": {}
     },
     {
-     "date": "2026-12-18",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "push": 256,
-      "legs": 352,
-      "core": 304,
-      "cardio": 161
-     }
-    },
-    {
-     "date": "2026-12-17",
-     "kind": "recovery",
-     "completion": 74,
-     "volume": {
-      "push": 383,
-      "legs": 115,
-      "core": 29,
-      "cardio": 46
-     }
-    },
-    {
-     "date": "2026-12-15",
-     "kind": "normal",
-     "completion": 10,
-     "volume": {
-      "legs": 247,
-      "core": 314,
-      "cardio": 75
-     }
-    },
-    {
      "date": "2026-12-14",
      "kind": "recovery",
-     "completion": 90,
+     "completion": 0,
      "volume": {
-      "push": 227,
-      "legs": 365,
-      "core": 194,
-      "cardio": 284
+      "push": 129,
+      "legs": 141,
+      "core": 43,
+      "cardio": 159
      }
     },
     {
      "date": "2026-12-13",
      "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 87,
-      "core": 281,
-      "cardio": 143
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "mobility",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 243,
-      "legs": 36,
-      "core": 301,
-      "cardio": 95
-     }
-    },
-    {
-     "date": "2026-12-10",
-     "kind": "light",
-     "completion": 40,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-09",
-     "kind": "normal",
      "completion": 10,
      "volume": {
-      "push": 43,
-      "legs": 159,
-      "core": 256,
-      "cardio": 277
+      "push": 86,
+      "legs": 268,
+      "core": 88,
+      "cardio": 199
      }
     },
     {
-     "date": "2026-12-08",
-     "kind": "recovery",
-     "completion": 75,
-     "volume": {
-      "push": 88,
-      "legs": 199,
-      "core": 30,
-      "cardio": 195
-     }
-    },
-    {
-     "date": "2026-12-07",
+     "date": "2027-01-02",
      "kind": "normal",
-     "completion": 100,
-     "volume": {
-      "legs": 179,
-      "core": 392,
-      "cardio": 337
-     }
-    },
-    {
-     "date": "2026-12-06",
-     "kind": "normal",
-     "completion": 90,
-     "volume": {
-      "push": 271,
-      "legs": 176,
-      "core": 98,
-      "cardio": 241
-     }
+     "completion": 50,
+     "volume": {}
     }
    ],
-   "today": "2026-12-25",
-   "expected": 1
+   "today": "2027-01-02",
+   "expected": 0
   },
   {
    "ctx": {
     "trainingDays": [
      2,
      3,
-     4,
-     5,
-     6,
      7
     ],
     "limitations": [],
-    "startDate": "2026-11-28"
+    "startDate": "2026-12-09"
    },
    "history": [
     {
+     "date": "2026-12-25",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
      "date": "2026-12-24",
-     "kind": "normal",
-     "completion": 75,
+     "kind": "recovery",
+     "completion": 10,
      "volume": {
-      "push": 179,
-      "legs": 260,
-      "core": 250
+      "legs": 256,
+      "core": 357
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "legs": 30,
+      "core": 36,
+      "cardio": 38
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 379,
+      "legs": 151,
+      "core": 179,
+      "cardio": 260
      }
     },
     {
      "date": "2026-12-21",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
      "kind": "mobility",
      "completion": 75,
      "volume": {}
     },
     {
-     "date": "2026-12-20",
+     "date": "2026-12-17",
      "kind": "light",
      "completion": 90,
      "volume": {}
     },
     {
-     "date": "2026-12-19",
+     "date": "2026-12-16",
      "kind": "normal",
      "completion": 0,
      "volume": {
@@ -5354,13 +442,13 @@
      }
     },
     {
-     "date": "2026-12-18",
+     "date": "2026-12-15",
      "kind": "mobility",
      "completion": 40,
      "volume": {}
     },
     {
-     "date": "2026-12-17",
+     "date": "2026-12-14",
      "kind": "normal",
      "completion": 100,
      "volume": {
@@ -5371,7 +459,7 @@
      }
     },
     {
-     "date": "2026-12-16",
+     "date": "2026-12-13",
      "kind": "normal",
      "completion": 75,
      "volume": {
@@ -5382,7 +470,7 @@
      }
     },
     {
-     "date": "2026-12-15",
+     "date": "2026-12-12",
      "kind": "recovery",
      "completion": 100,
      "volume": {
@@ -5392,42 +480,39 @@
      }
     },
     {
-     "date": "2026-12-13",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "light",
-     "completion": 0,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "normal",
-     "completion": 75,
-     "volume": {
-      "push": 300,
-      "legs": 140,
-      "core": 23,
-      "cardio": 96
-     }
-    },
-    {
      "date": "2026-12-10",
-     "kind": "slipping",
-     "completion": 90,
+     "kind": "light",
+     "completion": 0,
      "volume": {}
     },
     {
-     "date": "2026-12-08",
-     "kind": "mobility",
-     "completion": 74,
+     "date": "2026-12-09",
+     "kind": "light",
+     "completion": 0,
      "volume": {}
     },
     {
-     "date": "2026-12-07",
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-27",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-05"
+   },
+   "history": [
+    {
+     "date": "2026-12-26",
      "kind": "normal",
      "completion": 100,
      "volume": {
@@ -5436,47 +521,40 @@
      }
     },
     {
-     "date": "2026-12-05",
+     "date": "2026-12-24",
      "kind": "mobility",
      "completion": 10,
      "volume": {}
     },
     {
-     "date": "2026-12-25",
-     "kind": "normal",
+     "date": "2026-12-23",
+     "kind": "light",
      "completion": 75,
      "volume": {}
-    }
-   ],
-   "today": "2026-12-25",
-   "expected": 2
-  },
-  {
-   "ctx": {
-    "trainingDays": [
-     1,
-     2,
-     4,
-     7
-    ],
-    "limitations": [],
-    "startDate": "2026-12-03"
-   },
-   "history": [
-    {
-     "date": "2026-12-27",
-     "kind": "slipping",
-     "completion": 90,
-     "volume": {}
     },
     {
-     "date": "2026-12-26",
-     "kind": "slipping",
+     "date": "2026-12-22",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "push": 344,
+      "core": 378,
+      "cardio": 211
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
      "completion": 0,
-     "volume": {}
+     "volume": {
+      "push": 102,
+      "legs": 320,
+      "core": 341,
+      "cardio": 310
+     }
     },
     {
-     "date": "2026-12-25",
+     "date": "2026-12-19",
      "kind": "normal",
      "completion": 0,
      "volume": {
@@ -5486,7 +564,7 @@
      }
     },
     {
-     "date": "2026-12-24",
+     "date": "2026-12-18",
      "kind": "normal",
      "completion": 90,
      "volume": {
@@ -5497,7 +575,7 @@
      }
     },
     {
-     "date": "2026-12-23",
+     "date": "2026-12-17",
      "kind": "normal",
      "completion": 0,
      "volume": {
@@ -5508,7 +586,7 @@
      }
     },
     {
-     "date": "2026-12-22",
+     "date": "2026-12-16",
      "kind": "normal",
      "completion": 0,
      "volume": {
@@ -5519,13 +597,13 @@
      }
     },
     {
-     "date": "2026-12-19",
+     "date": "2026-12-13",
      "kind": "slipping",
      "completion": 100,
      "volume": {}
     },
     {
-     "date": "2026-12-18",
+     "date": "2026-12-12",
      "kind": "normal",
      "completion": 100,
      "volume": {
@@ -5535,9 +613,1220 @@
      }
     },
     {
-     "date": "2026-12-17",
+     "date": "2026-12-11",
      "kind": "slipping",
      "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 167,
+      "legs": 49,
+      "cardio": 319
+     }
+    }
+   ],
+   "today": "2026-12-27",
+   "expected": 6
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-26"
+   },
+   "history": [
+    {
+     "date": "2026-12-29",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 86,
+      "legs": 214,
+      "core": 247,
+      "cardio": 309
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-15"
+   },
+   "history": [
+    {
+     "date": "2027-01-01",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 177,
+      "legs": 136,
+      "core": 39,
+      "cardio": 144
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "recovery",
+     "completion": 40,
+     "volume": {
+      "push": 383,
+      "legs": 290,
+      "core": 400,
+      "cardio": 45
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 160,
+      "legs": 88,
+      "core": 66,
+      "cardio": 305
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 356,
+      "legs": 94,
+      "cardio": 310
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "legs": 164,
+      "core": 39,
+      "cardio": 346
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "legs": 72,
+      "core": 216,
+      "cardio": 394
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 177,
+      "legs": 363,
+      "core": 44,
+      "cardio": 147
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "legs": 151,
+      "cardio": 194
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 162,
+      "legs": 199,
+      "core": 181,
+      "cardio": 359
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 220,
+      "legs": 157,
+      "core": 306,
+      "cardio": 146
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 98,
+      "core": 218,
+      "cardio": 193
+     }
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-02",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-06"
+   },
+   "history": [
+    {
+     "date": "2027-01-02",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-01",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 348,
+      "legs": 256,
+      "core": 113,
+      "cardio": 283
+     }
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "legs": 41,
+      "core": 159
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 273,
+      "legs": 380,
+      "core": 231,
+      "cardio": 60
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "recovery",
+     "completion": 90,
+     "volume": {
+      "push": 108,
+      "legs": 274,
+      "core": 198
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 188,
+      "legs": 219
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "legs": 217,
+      "cardio": 367
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 308,
+      "legs": 292,
+      "core": 50,
+      "cardio": 182
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 313,
+      "legs": 256,
+      "core": 56,
+      "cardio": 158
+     }
+    }
+   ],
+   "today": "2027-01-03",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-14"
+   },
+   "history": [
+    {
+     "date": "2026-12-26",
+     "kind": "light",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 60,
+      "core": 135
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 142,
+      "legs": 320,
+      "core": 265,
+      "cardio": 302
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "core": 390,
+      "cardio": 278
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 71,
+      "legs": 363,
+      "core": 359,
+      "cardio": 346
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-27",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-02"
+   },
+   "history": [
+    {
+     "date": "2026-12-29",
+     "kind": "recovery",
+     "completion": 90,
+     "volume": {
+      "push": 360,
+      "legs": 126,
+      "core": 387,
+      "cardio": 212
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "recovery",
+     "completion": 0,
+     "volume": {
+      "push": 72,
+      "legs": 191,
+      "core": 50,
+      "cardio": 49
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 290,
+      "legs": 152,
+      "core": 181,
+      "cardio": 93
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "push": 393,
+      "legs": 365,
+      "core": 247
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 100,
+      "legs": 103,
+      "core": 104,
+      "cardio": 291
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 41,
+      "core": 346,
+      "cardio": 322
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "light",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 170,
+      "legs": 268,
+      "cardio": 136
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "legs": 132,
+      "core": 218,
+      "cardio": 46
+     }
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 324,
+      "legs": 374,
+      "core": 273,
+      "cardio": 100
+     }
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-20"
+   },
+   "history": [
+    {
+     "date": "2026-12-21",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-23",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-11"
+   },
+   "history": [
+    {
+     "date": "2026-12-28",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 127,
+      "legs": 372,
+      "core": 113,
+      "cardio": 35
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "core": 363,
+      "cardio": 60
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 329,
+      "legs": 346,
+      "cardio": 359
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "recovery",
+     "completion": 40,
+     "volume": {
+      "push": 117,
+      "legs": 259,
+      "core": 132,
+      "cardio": 28
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 46,
+      "legs": 91,
+      "core": 263,
+      "cardio": 109
+     }
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 365,
+      "legs": 201,
+      "core": 327,
+      "cardio": 160
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-29",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-11"
+   },
+   "history": [
+    {
+     "date": "2026-12-25",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 346,
+      "core": 124,
+      "cardio": 239
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "legs": 400,
+      "core": 100,
+      "cardio": 141
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 346,
+      "legs": 320,
+      "core": 110,
+      "cardio": 291
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 99,
+      "legs": 75,
+      "core": 327,
+      "cardio": 286
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 201,
+      "core": 280,
+      "cardio": 263
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 332,
+      "core": 119,
+      "cardio": 253
+     }
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-28",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-11"
+   },
+   "history": [
+    {
+     "date": "2026-12-29",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "push": 78
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 160,
+      "cardio": 179
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "legs": 126,
+      "core": 215,
+      "cardio": 28
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "legs": 277,
+      "core": 251,
+      "cardio": 57
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 174,
+      "legs": 304,
+      "core": 386
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "push": 134,
+      "legs": 314,
+      "core": 298,
+      "cardio": 106
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 108,
+      "legs": 230,
+      "core": 80,
+      "cardio": 96
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "legs": 27,
+      "core": 367
+     }
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-28"
+   },
+   "history": [
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 370,
+      "legs": 297,
+      "cardio": 397
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 297,
+      "legs": 51,
+      "core": 84,
+      "cardio": 156
+     }
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-22"
+   },
+   "history": [
+    {
+     "date": "2026-12-23",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-24",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-10"
+   },
+   "history": [
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 92,
+      "legs": 373,
+      "core": 281,
+      "cardio": 286
+     }
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 374,
+      "legs": 56,
+      "core": 292,
+      "cardio": 295
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 387,
+      "legs": 25,
+      "core": 243,
+      "cardio": 111
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "slipping",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 302,
+      "cardio": 199
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "mobility",
+     "completion": 10,
      "volume": {}
     },
     {
@@ -5547,53 +1836,151 @@
      "volume": {}
     },
     {
-     "date": "2026-12-15",
-     "kind": "mobility",
-     "completion": 75,
-     "volume": {}
-    },
-    {
      "date": "2026-12-14",
-     "kind": "slipping",
-     "completion": 10,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-13",
-     "kind": "normal",
-     "completion": 74,
-     "volume": {
-      "push": 167,
-      "legs": 49,
-      "cardio": 319
-     }
-    },
-    {
-     "date": "2026-12-12",
-     "kind": "recovery",
-     "completion": 100,
-     "volume": {
-      "push": 155,
-      "legs": 247,
-      "cardio": 136
-     }
-    },
-    {
-     "date": "2026-12-11",
-     "kind": "slipping",
-     "completion": 74,
-     "volume": {}
-    },
-    {
-     "date": "2026-12-10",
      "kind": "light",
      "completion": 74,
      "volume": {}
     },
     {
-     "date": "2026-12-09",
-     "kind": "slipping",
+     "date": "2026-12-13",
+     "kind": "recovery",
      "completion": 100,
+     "volume": {
+      "legs": 143,
+      "core": 224,
+      "cardio": 399
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-01",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-01",
+   "expected": 5
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     3,
+     4,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-09"
+   },
+   "history": [
+    {
+     "date": "2026-12-23",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 56
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 374,
+      "legs": 311,
+      "core": 309
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "cardio": 49
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 42,
+      "legs": 286,
+      "core": 71,
+      "cardio": 106
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "core": 149,
+      "cardio": 340
+     }
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 95,
+      "core": 353,
+      "cardio": 350
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-25",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-28"
+   },
+   "history": [
+    {
+     "date": "2026-12-28",
+     "kind": "slipping",
+     "completion": 10,
      "volume": {}
     },
     {
@@ -5611,30 +1998,1259 @@
     "trainingDays": [
      1,
      2,
-     5,
-     6
+     3,
+     4,
+     5
     ],
     "limitations": [],
-    "startDate": "2026-11-30"
+    "startDate": "2026-12-04"
+   },
+   "history": [
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 364,
+      "legs": 272,
+      "core": 308,
+      "cardio": 165
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 170,
+      "legs": 85,
+      "core": 117,
+      "cardio": 193
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 66,
+      "legs": 36,
+      "core": 397,
+      "cardio": 389
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 109,
+      "legs": 255,
+      "core": 381
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 123,
+      "legs": 379,
+      "core": 202,
+      "cardio": 114
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 376,
+      "legs": 161,
+      "core": 368,
+      "cardio": 133
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "recovery",
+     "completion": 90,
+     "volume": {
+      "push": 317,
+      "legs": 352,
+      "core": 377,
+      "cardio": 392
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 24,
+      "legs": 147
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-31",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-14"
+   },
+   "history": [
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 157,
+      "legs": 26,
+      "core": 130,
+      "cardio": 370
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "recovery",
+     "completion": 0,
+     "volume": {
+      "push": 356,
+      "legs": 158,
+      "core": 136,
+      "cardio": 343
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 376,
+      "legs": 108,
+      "core": 324,
+      "cardio": 317
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 48,
+      "legs": 184,
+      "cardio": 232
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 341,
+      "legs": 350,
+      "core": 133,
+      "cardio": 78
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "push": 116,
+      "legs": 98,
+      "core": 173,
+      "cardio": 255
+     }
+    }
+   ],
+   "today": "2026-12-31",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-22"
+   },
+   "history": [
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-25",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-11-27"
    },
    "history": [
     {
      "date": "2026-12-20",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 212,
+      "legs": 43,
+      "core": 313,
+      "cardio": 142
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 377,
+      "legs": 280,
+      "core": 120,
+      "cardio": 359
+     }
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "push": 82,
+      "legs": 143,
+      "core": 97,
+      "cardio": 387
+     }
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "recovery",
+     "completion": 0,
+     "volume": {
+      "push": 91,
+      "legs": 393,
+      "core": 224,
+      "cardio": 332
+     }
+    },
+    {
+     "date": "2026-12-02",
      "kind": "normal",
      "completion": 40,
      "volume": {
-      "push": 74,
-      "legs": 312,
-      "core": 131
+      "push": 393,
+      "legs": 310,
+      "core": 70,
+      "cardio": 321
+     }
+    }
+   ],
+   "today": "2026-12-21",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-06"
+   },
+   "history": [
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 265,
+      "core": 88,
+      "cardio": 214
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 69,
+      "legs": 296
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 71,
+      "cardio": 58
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "core": 27,
+      "cardio": 58
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "legs": 149,
+      "core": 372,
+      "cardio": 119
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "recovery",
+     "completion": 40,
+     "volume": {
+      "push": 250,
+      "legs": 38,
+      "core": 316,
+      "cardio": 150
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "legs": 123,
+      "core": 307,
+      "cardio": 63
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 240,
+      "legs": 249,
+      "core": 176,
+      "cardio": 284
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 144,
+      "legs": 324,
+      "core": 387,
+      "cardio": 82
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "legs": 316,
+      "core": 39,
+      "cardio": 352
+     }
+    }
+   ],
+   "today": "2026-12-31",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-17"
+   },
+   "history": [
+    {
+     "date": "2027-01-01",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 124,
+      "legs": 311,
+      "core": 365,
+      "cardio": 202
+     }
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 360,
+      "core": 247
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 297,
+      "legs": 129,
+      "core": 318,
+      "cardio": 365
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 348,
+      "core": 323
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 192,
+      "legs": 247,
+      "core": 290
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 25,
+      "core": 201
+     }
+    }
+   ],
+   "today": "2027-01-02",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-15"
+   },
+   "history": [
+    {
+     "date": "2026-12-24",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "push": 184,
+      "legs": 111,
+      "core": 356,
+      "cardio": 313
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 194,
+      "legs": 36,
+      "core": 291,
+      "cardio": 50
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-26",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-11-29"
+   },
+   "history": [
+    {
+     "date": "2026-12-21",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "recovery",
+     "completion": 90,
+     "volume": {
+      "legs": 129,
+      "core": 104,
+      "cardio": 300
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 83,
+      "core": 366,
+      "cardio": 136
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 193,
+      "legs": 379,
+      "cardio": 256
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 212,
+      "legs": 111,
+      "core": 261,
+      "cardio": 268
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 220,
+      "core": 253,
+      "cardio": 328
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 240,
+      "core": 23,
+      "cardio": 154
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-05",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 386,
+      "legs": 243,
+      "core": 156,
+      "cardio": 203
+     }
+    },
+    {
+     "date": "2026-12-04",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 240,
+      "legs": 116,
+      "core": 151,
+      "cardio": 201
+     }
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "legs": 89,
+      "core": 356,
+      "cardio": 20
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 139,
+      "legs": 60,
+      "core": 148,
+      "cardio": 73
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-22",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4
+    ],
+    "limitations": [],
+    "startDate": "2026-12-29"
+   },
+   "history": [
+    {
+     "date": "2027-01-02",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-03",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-27"
+   },
+   "history": [
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 164,
+      "legs": 242,
+      "core": 52
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 54,
+      "core": 151,
+      "cardio": 265
+     }
+    }
+   ],
+   "today": "2026-12-31",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     4,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-07"
+   },
+   "history": [
+    {
+     "date": "2026-12-30",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "legs": 56,
+      "core": 331,
+      "cardio": 191
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "legs": 258,
+      "cardio": 65
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "legs": 246,
+      "core": 53,
+      "cardio": 150
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "legs": 140,
+      "core": 60,
+      "cardio": 375
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 374,
+      "legs": 24
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 233,
+      "legs": 185,
+      "core": 205,
+      "cardio": 96
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 34,
+      "legs": 118,
+      "core": 360,
+      "cardio": 108
      }
     },
     {
      "date": "2026-12-19",
      "kind": "normal",
-     "completion": 40,
+     "completion": 10,
      "volume": {
-      "legs": 241,
-      "cardio": 174
+      "push": 265,
+      "legs": 180,
+      "core": 103,
+      "cardio": 142
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 243,
+      "legs": 94,
+      "core": 28,
+      "cardio": 301
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "push": 42,
+      "legs": 329,
+      "core": 42,
+      "cardio": 48
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "cardio": 356
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-31",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-18"
+   },
+   "history": [
+    {
+     "date": "2026-12-27",
+     "kind": "recovery",
+     "completion": 90,
+     "volume": {
+      "legs": 162,
+      "core": 174,
+      "cardio": 71
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 195,
+      "legs": 272,
+      "core": 354,
+      "cardio": 363
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "cardio": 361
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "legs": 248,
+      "cardio": 264
+     }
+    }
+   ],
+   "today": "2026-12-28",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     2,
+     4,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-10"
+   },
+   "history": [
+    {
+     "date": "2027-01-01",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "legs": 246,
+      "core": 351,
+      "cardio": 282
+     }
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "light",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "legs": 124,
+      "core": 106,
+      "cardio": 251
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "legs": 234,
+      "cardio": 359
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "legs": 269,
+      "core": 85,
+      "cardio": 276
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "light",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 34,
+      "core": 49
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 379,
+      "legs": 128,
+      "core": 237,
+      "cardio": 220
      }
     },
     {
@@ -5642,21 +3258,243 @@
      "kind": "normal",
      "completion": 100,
      "volume": {
-      "push": 111,
-      "legs": 88,
-      "core": 156,
-      "cardio": 169
+      "legs": 359,
+      "cardio": 32
      }
     },
     {
+     "date": "2026-12-15",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 69,
+      "legs": 128,
+      "cardio": 95
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-02",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-02"
+   },
+   "history": [
+    {
+     "date": "2026-12-21",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 61,
+      "legs": 87,
+      "core": 374,
+      "cardio": 183
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 375,
+      "legs": 244,
+      "cardio": 31
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
      "date": "2026-12-16",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "push": 75,
+      "legs": 29,
+      "core": 33,
+      "cardio": 286
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 265,
+      "legs": 378,
+      "core": 250,
+      "cardio": 370
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 161,
+      "legs": 153,
+      "core": 144,
+      "cardio": 386
+     }
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 344,
+      "core": 333,
+      "cardio": 97
+     }
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 256,
+      "legs": 262,
+      "core": 63,
+      "cardio": 338
+     }
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-06",
      "kind": "recovery",
      "completion": 40,
      "volume": {
-      "push": 400,
-      "legs": 45,
-      "core": 179,
-      "cardio": 144
+      "push": 152,
+      "core": 22
+     }
+    },
+    {
+     "date": "2026-12-04",
+     "kind": "recovery",
+     "completion": 40,
+     "volume": {
+      "legs": 181,
+      "core": 29,
+      "cardio": 372
+     }
+    }
+   ],
+   "today": "2026-12-24",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-08"
+   },
+   "history": [
+    {
+     "date": "2026-12-19",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 42,
+      "legs": 93,
+      "core": 299
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 312,
+      "core": 280,
+      "cardio": 22
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 303,
+      "legs": 231,
+      "core": 396,
+      "cardio": 307
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "legs": 143,
+      "core": 330,
+      "cardio": 316
      }
     },
     {
@@ -5666,35 +3504,1765 @@
      "volume": {}
     },
     {
-     "date": "2026-12-09",
-     "kind": "normal",
-     "completion": 100,
+     "date": "2026-12-10",
+     "kind": "recovery",
+     "completion": 75,
      "volume": {
-      "push": 356,
-      "legs": 94,
-      "cardio": 310
+      "push": 255
      }
     },
     {
      "date": "2026-12-08",
      "kind": "normal",
-     "completion": 10,
+     "completion": 75,
      "volume": {
-      "legs": 164,
-      "core": 39,
-      "cardio": 346
+      "push": 304,
+      "legs": 99,
+      "core": 248
+     }
+    }
+   ],
+   "today": "2026-12-21",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-05"
+   },
+   "history": [
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "legs": 216,
+      "core": 71,
+      "cardio": 229
      }
     },
     {
-     "date": "2026-12-06",
-     "kind": "mobility",
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 225,
+      "core": 189,
+      "cardio": 214
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 343,
+      "core": 146,
+      "cardio": 367
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "recovery",
      "completion": 74,
+     "volume": {
+      "push": 391,
+      "core": 169
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 127,
+      "legs": 223,
+      "core": 335,
+      "cardio": 275
+     }
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 82,
+      "core": 186
+     }
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-06",
+     "kind": "light",
+     "completion": 0,
      "volume": {}
     },
     {
      "date": "2026-12-05",
      "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-25",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-27"
+   },
+   "history": [
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-27",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-19"
+   },
+   "history": [
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 231,
+      "legs": 37,
+      "core": 107,
+      "cardio": 257
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 155,
+      "legs": 115,
+      "core": 176,
+      "cardio": 47
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "legs": 271,
+      "core": 379
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "core": 340,
+      "cardio": 27
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-29",
+   "expected": 3
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     2,
+     3,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-11-29"
+   },
+   "history": [
+    {
+     "date": "2026-12-26",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "slipping",
      "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 391,
+      "legs": 209,
+      "core": 251,
+      "cardio": 256
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "recovery",
+     "completion": 40,
+     "volume": {
+      "push": 262,
+      "legs": 310,
+      "core": 25,
+      "cardio": 181
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 280,
+      "legs": 186,
+      "core": 78,
+      "cardio": 209
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "legs": 262
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 184,
+      "legs": 58,
+      "core": 191,
+      "cardio": 72
+     }
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 60,
+      "legs": 50,
+      "core": 190
+     }
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-27",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     3,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-18"
+   },
+   "history": [
+    {
+     "date": "2027-01-02",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-01",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 172,
+      "legs": 59,
+      "core": 240,
+      "cardio": 223
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 118,
+      "legs": 142,
+      "core": 154,
+      "cardio": 130
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 86,
+      "legs": 26,
+      "core": 314,
+      "cardio": 225
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 75,
+      "core": 233
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "legs": 111
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "slipping",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 333,
+      "legs": 328,
+      "core": 234
+     }
+    }
+   ],
+   "today": "2027-01-03",
+   "expected": 5
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-27"
+   },
+   "history": [],
+   "today": "2026-12-27",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-21"
+   },
+   "history": [
+    {
+     "date": "2026-12-24",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-25",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     3,
+     4,
+     5,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-15"
+   },
+   "history": [
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 31,
+      "legs": 224,
+      "core": 93
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "cardio": 103
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 204,
+      "legs": 191,
+      "core": 391,
+      "cardio": 214
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 390,
+      "legs": 268,
+      "core": 225,
+      "cardio": 267
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 294,
+      "legs": 177,
+      "core": 185,
+      "cardio": 173
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-21",
+   "expected": 3
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-16"
+   },
+   "history": [
+    {
+     "date": "2026-12-23",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 52,
+      "core": 94
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 216,
+      "core": 105,
+      "cardio": 218
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 222,
+      "legs": 364,
+      "core": 89
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-25",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-19"
+   },
+   "history": [
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 335,
+      "legs": 183
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 267,
+      "legs": 224,
+      "core": 270,
+      "cardio": 74
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-21",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-30"
+   },
+   "history": [],
+   "today": "2026-12-31",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     2,
+     3,
+     5,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-04"
+   },
+   "history": [
+    {
+     "date": "2027-01-01",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 205,
+      "legs": 188,
+      "core": 322,
+      "cardio": 68
+     }
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "slipping",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 219,
+      "legs": 362,
+      "core": 36
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "push": 325,
+      "legs": 52,
+      "core": 348,
+      "cardio": 21
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "mobility",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "slipping",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 257,
+      "legs": 113
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "light",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 315,
+      "core": 118
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "legs": 277,
+      "core": 336,
+      "cardio": 198
+     }
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-02",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-11-23"
+   },
+   "history": [
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 306,
+      "legs": 34,
+      "core": 60,
+      "cardio": 129
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 43,
+      "legs": 169,
+      "core": 269,
+      "cardio": 93
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 314,
+      "legs": 345,
+      "core": 314,
+      "cardio": 218
+     }
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 27,
+      "legs": 236
+     }
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 35,
+      "legs": 314,
+      "core": 26
+     }
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "core": 161,
+      "cardio": 315
+     }
+    },
+    {
+     "date": "2026-12-06",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-05",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-04",
+     "kind": "light",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "mobility",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-22",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-28"
+   },
+   "history": [
+    {
+     "date": "2027-01-01",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 157,
+      "core": 49,
+      "cardio": 96
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "push": 371,
+      "legs": 263,
+      "core": 297,
+      "cardio": 119
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 310,
+      "core": 312,
+      "cardio": 246
+     }
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-02",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2
+    ],
+    "limitations": [],
+    "startDate": "2026-12-19"
+   },
+   "history": [
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 302,
+      "legs": 382,
+      "core": 123,
+      "cardio": 107
+     }
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 331,
+      "legs": 239,
+      "core": 21,
+      "cardio": 72
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 311,
+      "core": 183,
+      "cardio": 295
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 214,
+      "legs": 106,
+      "core": 300,
+      "cardio": 393
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "core": 34,
+      "cardio": 197
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 157,
+      "legs": 351,
+      "core": 160,
+      "cardio": 307
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 379,
+      "core": 372,
+      "cardio": 325
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-01",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-29"
+   },
+   "history": [
+    {
+     "date": "2026-12-29",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-07"
+   },
+   "history": [
+    {
+     "date": "2026-12-26",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 317,
+      "legs": 350,
+      "core": 210,
+      "cardio": 88
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 165,
+      "legs": 197,
+      "cardio": 379
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 249,
+      "legs": 256,
+      "core": 190,
+      "cardio": 141
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "recovery",
+     "completion": 10,
+     "volume": {
+      "legs": 153,
+      "core": 210,
+      "cardio": 115
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "legs": 363,
+      "core": 146,
+      "cardio": 151
+     }
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "recovery",
+     "completion": 0,
+     "volume": {
+      "push": 122,
+      "cardio": 298
+     }
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-27",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-28"
+   },
+   "history": [],
+   "today": "2026-12-28",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     2,
+     4,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-08"
+   },
+   "history": [
+    {
+     "date": "2026-12-31",
+     "kind": "recovery",
+     "completion": 40,
+     "volume": {
+      "push": 126,
+      "legs": 328,
+      "core": 84,
+      "cardio": 103
+     }
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "mobility",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 389,
+      "legs": 333,
+      "core": 233,
+      "cardio": 163
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "recovery",
+     "completion": 0,
+     "volume": {
+      "push": 195,
+      "legs": 378,
+      "cardio": 344
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "recovery",
+     "completion": 75,
+     "volume": {
+      "push": 136,
+      "legs": 191,
+      "cardio": 214
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 325,
+      "legs": 187,
+      "cardio": 121
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 32,
+      "core": 198
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "recovery",
+     "completion": 90,
+     "volume": {
+      "legs": 136,
+      "core": 313
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 82,
+      "legs": 398,
+      "core": 399,
+      "cardio": 293
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "legs": 25,
+      "core": 52,
+      "cardio": 57
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 161,
+      "legs": 94,
+      "cardio": 363
+     }
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-02",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     5,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-20"
+   },
+   "history": [
+    {
+     "date": "2026-12-26",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "push": 264,
+      "legs": 327,
+      "core": 258,
+      "cardio": 271
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 164,
+      "legs": 229,
+      "core": 205
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 32,
+      "legs": 52,
+      "core": 116,
+      "cardio": 69
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 331,
+      "legs": 78,
+      "core": 315,
+      "cardio": 275
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-27",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-10"
+   },
+   "history": [
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 139,
+      "cardio": 321
+     }
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "recovery",
+     "completion": 90,
+     "volume": {
+      "core": 128,
+      "cardio": 35
+     }
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 372,
+      "legs": 247,
+      "cardio": 126
+     }
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "recovery",
+     "completion": 100,
+     "volume": {
+      "push": 150,
+      "legs": 64,
+      "cardio": 132
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 279,
+      "legs": 171,
+      "core": 376,
+      "cardio": 91
+     }
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "legs": 259,
+      "core": 40,
+      "cardio": 206
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "slipping",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 117,
+      "legs": 114,
+      "core": 125,
+      "cardio": 265
+     }
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-31",
+   "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     2,
+     4,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-11-29"
+   },
+   "history": [
+    {
+     "date": "2026-12-23",
+     "kind": "mobility",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 288,
+      "legs": 77,
+      "cardio": 78
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "push": 270,
+      "legs": 357,
+      "core": 137
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 354,
+      "legs": 101,
+      "core": 167
+     }
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 226,
+      "legs": 395,
+      "core": 354
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "slipping",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "light",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 65,
+      "legs": 171,
+      "core": 400,
+      "cardio": 277
+     }
+    },
+    {
+     "date": "2026-12-11",
+     "kind": "light",
+     "completion": 40,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 326,
+      "legs": 77,
+      "core": 365,
+      "cardio": 295
+     }
+    },
+    {
+     "date": "2026-12-05",
+     "kind": "light",
+     "completion": 100,
      "volume": {}
     },
     {
@@ -5702,20 +5270,358 @@
      "kind": "normal",
      "completion": 100,
      "volume": {
-      "legs": 72,
-      "core": 216,
-      "cardio": 394
+      "push": 336,
+      "legs": 132,
+      "core": 164,
+      "cardio": 73
      }
     },
     {
-     "date": "2026-12-03",
-     "kind": "light",
-     "completion": 0,
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 100,
      "volume": {}
     }
    ],
-   "today": "2026-12-23",
+   "today": "2026-12-24",
+   "expected": 2
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-06"
+   },
+   "history": [
+    {
+     "date": "2027-01-01",
+     "kind": "slipping",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "slipping",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "slipping",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "legs": 332,
+      "core": 264
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 334,
+      "legs": 293,
+      "core": 139,
+      "cardio": 393
+     }
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "light",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "light",
+     "completion": 75,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 22,
+      "core": 214,
+      "cardio": 34
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 81,
+      "legs": 343,
+      "core": 284,
+      "cardio": 179
+     }
+    },
+    {
+     "date": "2026-12-20",
+     "kind": "normal",
+     "completion": 90,
+     "volume": {
+      "legs": 320,
+      "core": 397,
+      "cardio": 144
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {
+      "push": 288,
+      "legs": 101,
+      "core": 253,
+      "cardio": 278
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "mobility",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 166,
+      "legs": 210,
+      "core": 121,
+      "cardio": 165
+     }
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "normal",
+     "completion": 50,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-02",
+   "expected": 4
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     4,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-16"
+   },
+   "history": [
+    {
+     "date": "2026-12-23",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "light",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 303,
+      "legs": 35,
+      "core": 326,
+      "cardio": 25
+     }
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "normal",
+     "completion": 40,
+     "volume": {
+      "push": 193,
+      "legs": 273,
+      "core": 279,
+      "cardio": 330
+     }
+    }
+   ],
+   "today": "2026-12-24",
    "expected": 1
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-13"
+   },
+   "history": [
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 316,
+      "legs": 318,
+      "core": 367,
+      "cardio": 253
+     }
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 74,
+     "volume": {
+      "push": 386,
+      "legs": 174,
+      "core": 187,
+      "cardio": 192
+     }
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 141,
+      "legs": 112,
+      "core": 55
+     }
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "mobility",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "slipping",
+     "completion": 10,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "slipping",
+     "completion": 74,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "normal",
+     "completion": 0,
+     "volume": {
+      "push": 21,
+      "legs": 389,
+      "core": 398,
+      "cardio": 322
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "kind": "normal",
+     "completion": 75,
+     "volume": {
+      "push": 68,
+      "cardio": 91
+     }
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "mobility",
+     "completion": 90,
+     "volume": {}
+    }
+   ],
+   "today": "2026-12-25",
+   "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     5,
+     6,
+     7
+    ],
+    "limitations": [],
+    "startDate": "2026-12-27"
+   },
+   "history": [
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 10,
+     "volume": {
+      "push": 234,
+      "legs": 198,
+      "core": 303,
+      "cardio": 217
+     }
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "recovery",
+     "completion": 74,
+     "volume": {
+      "push": 257,
+      "legs": 175,
+      "core": 364
+     }
+    }
+   ],
+   "today": "2026-12-29",
+   "expected": 0
   }
  ]
 }

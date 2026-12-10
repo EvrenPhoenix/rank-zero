@@ -337,3 +337,16 @@ describe("missed days", () => {
     ).toBe("normal");
   });
 });
+
+describe("pre-generated quests", () => {
+  it("a day still in progress is never 'missed' when building tomorrow's quest", () => {
+    // Mon done, Wed = today (not done yet), generating Fri in advance
+    const history = [done(MON)];
+    const wed = addDays(MON, 2);
+    const fri = addDays(MON, 4);
+    expect(gen({ date: fri, history }).kind).toBe("recovery"); // without asOf, Wed looks missed
+    expect(gen({ date: fri, history, asOf: wed }).kind).toBe("normal");
+    // once Wed is truly over and missed, Friday's quest is a recovery quest
+    expect(gen({ date: fri, history, asOf: fri }).kind).toBe("recovery");
+  });
+});
