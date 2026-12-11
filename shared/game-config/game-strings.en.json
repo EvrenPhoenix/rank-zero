@@ -223,6 +223,8 @@
     "midnight_grinder_desc": "Finish a quest after 10 p.m.",
     "honest_effort_name": "Honest Effort",
     "honest_effort_desc": "Rate 10 exercises as Hard. Honesty helps the System.",
+    "rift_sealer_name": "Rift Sealer",
+    "rift_sealer_desc": "Clear a Rift with your party.",
     "ten_quests_name": "Ten Down",
     "ten_quests_desc": "Complete 10 daily quests."
   }

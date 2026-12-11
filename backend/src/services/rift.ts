@@ -1,0 +1,198 @@
+/**
+ * The weekly Rift (ADR-0014): a party's shared boss, server-only rules.
+ *
+ * - HP = 70 x the members' planned training days that week (min 140), counted from
+ *   each member's join date. Someone joining mid-week adds their remaining days.
+ * - Each member's daily quest hits once a day for its done share x 100 (best result
+ *   counts). Equal for everyone, and extra exercises add nothing.
+ * - Cleared when damage >= HP: +150 XP and the Rift title to everyone who hit it.
+ * - No penalties. Only the current week counts; an uncleared Rift just ends.
+ */
+import { addDays, gameConfig as cfg, isoWeekday } from "../domain/game";
+import { uuid } from "../lib/auth/crypto";
+import { localDate } from "../lib/time";
+import { getSettings, getTimezone } from "./player";
+
+export const HP_PER_DAY = 70;
+export const MIN_HP = 140;
+export const CLEAR_XP = 150;
+const MAX_HIT = 100;
+
+export interface RiftView {
+  weekStart: string;
+  hp: number;
+  damage: number;
+  clearedAt: string | null;
+  /** Damage this week per member (members with none are left out). */
+  hits: { userId: string; damage: number }[];
+}
+
+export const weekStartOf = (date: string) => addDays(date, 1 - isoWeekday(date));
+
+/** A member's local "today" and the local date they joined the party. */
+async function memberDates(db: D1Database, userId: string, joinedAt: number) {
+  const tz = await getTimezone(db, userId);
+  return { today: localDate(tz), joined: localDate(tz, joinedAt) };
+}
+
+/** Training days in the week of `weekStart` on or after `from`. */
+async function plannedDays(db: D1Database, userId: string, weekStart: string, from: string): Promise<number> {
+  const days = (await getSettings(db, userId))?.trainingDays ?? [];
+  let n = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(weekStart, i);
+    if (d >= from && days.includes(isoWeekday(d))) n++;
+  }
+  return n;
+}
+
+/** The party's Rift for this week, created on first use with HP from its current members. */
+export async function ensureRift(db: D1Database, partyId: string, weekStart: string): Promise<void> {
+  const exists = await db
+    .prepare("SELECT 1 AS ok FROM rifts WHERE party_id = ? AND week_start = ?")
+    .bind(partyId, weekStart)
+    .first();
+  if (exists) return;
+  const members = (
+    await db
+      .prepare("SELECT user_id AS userId, joined_at AS joinedAt FROM party_members WHERE party_id = ?")
+      .bind(partyId)
+      .all<{ userId: string; joinedAt: number }>()
+  ).results;
+  let days = 0;
+  for (const m of members) {
+    const { joined } = await memberDates(db, m.userId, m.joinedAt);
+    days += await plannedDays(db, m.userId, weekStart, joined > weekStart ? joined : weekStart);
+  }
+  await db
+    .prepare("INSERT OR IGNORE INTO rifts (party_id, week_start, hp_max, created_at) VALUES (?, ?, ?, ?)")
+    .bind(partyId, weekStart, Math.max(MIN_HP, HP_PER_DAY * days), Date.now())
+    .run();
+}
+
+/** Someone joined: if this week's Rift already exists, it grows by their remaining training days. */
+export async function onMemberJoined(db: D1Database, partyId: string, userId: string): Promise<void> {
+  const { today } = await memberDates(db, userId, Date.now());
+  const extra = HP_PER_DAY * (await plannedDays(db, userId, weekStartOf(today), today));
+  if (extra > 0)
+    await db
+      .prepare("UPDATE rifts SET hp_max = hp_max + ? WHERE party_id = ? AND week_start = ? AND cleared_at IS NULL")
+      .bind(extra, partyId, weekStartOf(today))
+      .run();
+}
+
+/**
+ * Records the Rift hits for quests just synced (`dates`), then clears the Rift if
+ * its HP is gone. Safe to repeat: a day keeps its best hit, and the clear (with its
+ * XP) happens once, guarded by `cleared_at IS NULL`.
+ */
+export async function recordRiftHits(db: D1Database, userId: string, dates: readonly string[]): Promise<void> {
+  const m = await db
+    .prepare("SELECT party_id AS partyId, joined_at AS joinedAt FROM party_members WHERE user_id = ?")
+    .bind(userId)
+    .first<{ partyId: string; joinedAt: number }>();
+  if (!m || dates.length === 0) return;
+  const { today, joined } = await memberDates(db, userId, m.joinedAt);
+  const week = weekStartOf(today);
+  const counted = [...new Set(dates)].filter((d) => d <= today && d >= joined && weekStartOf(d) === week);
+  if (counted.length === 0) return;
+
+  await ensureRift(db, m.partyId, week);
+  const now = Date.now();
+  const stmts: D1PreparedStatement[] = [];
+  for (const d of counted) {
+    const q = await db
+      .prepare("SELECT kind, completion FROM daily_quests WHERE user_id = ? AND local_date = ?")
+      .bind(userId, d)
+      .first<{ kind: string; completion: number }>();
+    const hit = q && q.kind !== "rest" ? Math.min(MAX_HIT, q.completion) : 0;
+    if (hit <= 0) continue;
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO rift_hits (party_id, week_start, user_id, local_date, damage, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (party_id, user_id, local_date) DO UPDATE SET damage = MAX(damage, excluded.damage), updated_at = excluded.updated_at`,
+        )
+        .bind(m.partyId, week, userId, d, hit, now),
+    );
+  }
+  if (stmts.length === 0) return;
+  stmts.push(
+    db
+      .prepare(
+        "UPDATE rifts SET damage = (SELECT COALESCE(SUM(damage), 0) FROM rift_hits WHERE party_id = ?1 AND week_start = ?2) WHERE party_id = ?1 AND week_start = ?2",
+      )
+      .bind(m.partyId, week),
+  );
+  await db.batch(stmts);
+  await clearIfBeaten(db, m.partyId, week);
+}
+
+/** Marks the Rift cleared (once) and rewards everyone who hit it this week. */
+async function clearIfBeaten(db: D1Database, partyId: string, week: string): Promise<void> {
+  const now = Date.now();
+  const won = await db
+    .prepare(
+      "UPDATE rifts SET cleared_at = ? WHERE party_id = ? AND week_start = ? AND cleared_at IS NULL AND damage >= hp_max",
+    )
+    .bind(now, partyId, week)
+    .run();
+  if (!won.meta.changes) return;
+  const heroes = (
+    await db
+      .prepare("SELECT DISTINCT user_id AS userId FROM rift_hits WHERE party_id = ? AND week_start = ?")
+      .bind(partyId, week)
+      .all<{ userId: string }>()
+  ).results;
+  const riftTitles = cfg.titles.filter((t) => t.condition.type === "riftCleared");
+  const stmts: D1PreparedStatement[] = [];
+  for (const { userId } of heroes) {
+    stmts.push(
+      db
+        .prepare(
+          "INSERT INTO xp_events (id, user_id, source, source_id, amount, multiplier, created_at) VALUES (?, ?, 'rift_clear', ?, ?, 1, ?)",
+        )
+        .bind(uuid(), userId, `${partyId}:${week}`, CLEAR_XP, now),
+      db.prepare("UPDATE player_stats SET xp = xp + ?, updated_at = ? WHERE user_id = ?").bind(CLEAR_XP, now, userId),
+    );
+    const cleared = await db
+      .prepare(
+        "SELECT COUNT(DISTINCT r.party_id || r.week_start) AS n FROM rifts r JOIN rift_hits h ON h.party_id = r.party_id AND h.week_start = r.week_start WHERE h.user_id = ? AND r.cleared_at IS NOT NULL",
+      )
+      .bind(userId)
+      .first<{ n: number }>();
+    for (const t of riftTitles)
+      if (t.condition.type === "riftCleared" && (cleared?.n ?? 0) >= t.condition.min)
+        stmts.push(
+          db
+            .prepare("INSERT OR IGNORE INTO player_titles (user_id, title_id, unlocked_at) VALUES (?, ?, ?)")
+            .bind(userId, t.id, now),
+        );
+  }
+  if (stmts.length) await db.batch(stmts);
+}
+
+/** This week's Rift as `viewerId` sees it (their local week), created if needed. */
+export async function riftView(db: D1Database, partyId: string, viewerId: string): Promise<RiftView> {
+  const week = weekStartOf(localDate(await getTimezone(db, viewerId)));
+  await ensureRift(db, partyId, week);
+  const r = await db
+    .prepare("SELECT hp_max AS hp, damage, cleared_at AS clearedAt FROM rifts WHERE party_id = ? AND week_start = ?")
+    .bind(partyId, week)
+    .first<{ hp: number; damage: number; clearedAt: number | null }>();
+  const hits = (
+    await db
+      .prepare(
+        "SELECT user_id AS userId, SUM(damage) AS damage FROM rift_hits WHERE party_id = ? AND week_start = ? GROUP BY user_id ORDER BY damage DESC, user_id",
+      )
+      .bind(partyId, week)
+      .all<{ userId: string; damage: number }>()
+  ).results;
+  return {
+    weekStart: week,
+    hp: r!.hp,
+    damage: Math.min(r!.damage, r!.hp),
+    clearedAt: r!.clearedAt ? new Date(r!.clearedAt).toISOString() : null,
+    hits,
+  };
+}

@@ -9,6 +9,7 @@ import { uuid } from "../lib/auth/crypto";
 import { AppError } from "../lib/errors";
 import { localDate } from "../lib/time";
 import { getSettings, getTimezone } from "./player";
+import { onMemberJoined, riftView, type RiftView } from "./rift";
 import { buildStatus } from "./status";
 
 export const PARTY_MAX = 5;
@@ -37,6 +38,7 @@ export interface PartyView {
   inviteExpiresAt: string | null;
   maxMembers: number;
   members: PartyMemberView[];
+  rift: RiftView;
 }
 
 /** A random invite code; rejection sampling keeps every symbol equally likely. */
@@ -76,7 +78,12 @@ async function requireNoParty(db: D1Database, userId: string) {
 const isUniqueError = (e: unknown, what: string) => String(e).includes("UNIQUE") && String(e).includes(what);
 
 /** Writes a fresh invite code for the party, retrying on the (rare) clash with another party's code. */
-async function writeInvite(db: D1Database, partyId: string, now: number, insert?: (code: string) => D1PreparedStatement[]) {
+async function writeInvite(
+  db: D1Database,
+  partyId: string,
+  now: number,
+  insert?: (code: string) => D1PreparedStatement[],
+) {
   for (let attempt = 0; ; attempt++) {
     const code = newInviteCode();
     try {
@@ -89,7 +96,8 @@ async function writeInvite(db: D1Database, partyId: string, now: number, insert?
       return;
     } catch (e) {
       if (attempt < 3 && isUniqueError(e, "invite_code")) continue;
-      if (isUniqueError(e, "party_members.user_id")) throw new AppError("conflict", "You're already in a party. Leave it first.");
+      if (isUniqueError(e, "party_members.user_id"))
+        throw new AppError("conflict", "You're already in a party. Leave it first.");
       throw e;
     }
   }
@@ -102,13 +110,15 @@ export async function createParty(db: D1Database, userId: string): Promise<Party
   const now = Date.now();
   await writeInvite(db, id, now, (code) => [
     db
-      .prepare("INSERT INTO parties (id, invite_code, invite_expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO parties (id, invite_code, invite_expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+      )
       .bind(id, code, now + INVITE_TTL_MS, now, now),
     db
       .prepare("INSERT INTO party_members (party_id, user_id, role, joined_at) VALUES (?, ?, 'leader', ?)")
       .bind(id, userId, now),
   ]);
-  return loadParty(db, id);
+  return loadParty(db, id, userId);
 }
 
 export async function joinParty(db: D1Database, userId: string, rawCode: string): Promise<PartyView> {
@@ -132,11 +142,13 @@ export async function joinParty(db: D1Database, userId: string, rawCode: string)
       .bind(party.id, userId, now, PARTY_MAX)
       .run();
   } catch (e) {
-    if (isUniqueError(e, "party_members.user_id")) throw new AppError("conflict", "You're already in a party. Leave it first.");
+    if (isUniqueError(e, "party_members.user_id"))
+      throw new AppError("conflict", "You're already in a party. Leave it first.");
     throw e;
   }
   if (!added.meta.changes) throw new AppError("conflict", "That party is full.");
-  return loadParty(db, party.id);
+  await onMemberJoined(db, party.id, userId);
+  return loadParty(db, party.id, userId);
 }
 
 /**
@@ -173,7 +185,7 @@ async function requireLeader(db: D1Database, userId: string) {
 export async function renewInvite(db: D1Database, userId: string): Promise<PartyView> {
   const partyId = await requireLeader(db, userId);
   await writeInvite(db, partyId, Date.now());
-  return loadParty(db, partyId);
+  return loadParty(db, partyId, userId);
 }
 
 export async function removeMember(db: D1Database, leaderId: string, memberId: string): Promise<PartyView> {
@@ -184,7 +196,7 @@ export async function removeMember(db: D1Database, leaderId: string, memberId: s
     .bind(partyId, memberId)
     .run();
   if (!r.meta.changes) throw new AppError("not_found", "That Challenger isn't in your party.");
-  return loadParty(db, partyId);
+  return loadParty(db, partyId, leaderId);
 }
 
 /** Whether a member's quest for their own local today is done, still open, or a rest day. */
@@ -199,7 +211,10 @@ async function memberToday(db: D1Database, userId: string): Promise<MemberToday>
   return quest && quest.completion >= cfg.streakMinPercent ? "done" : "open";
 }
 
-async function memberView(db: D1Database, row: { userId: string; role: "leader" | "member" }): Promise<PartyMemberView> {
+async function memberView(
+  db: D1Database,
+  row: { userId: string; role: "leader" | "member" },
+): Promise<PartyMemberView> {
   const p = await db
     .prepare("SELECT username, avatar_id AS avatarId, equipped_title_id AS titleId FROM profiles WHERE user_id = ?")
     .bind(row.userId)
@@ -218,7 +233,7 @@ async function memberView(db: D1Database, row: { userId: string; role: "leader" 
   };
 }
 
-export async function loadParty(db: D1Database, partyId: string): Promise<PartyView> {
+export async function loadParty(db: D1Database, partyId: string, viewerId: string): Promise<PartyView> {
   const party = await db
     .prepare("SELECT id, invite_code AS inviteCode, invite_expires_at AS expires FROM parties WHERE id = ?")
     .bind(partyId)
@@ -237,10 +252,11 @@ export async function loadParty(db: D1Database, partyId: string): Promise<PartyV
     inviteExpiresAt: live ? new Date(party.expires!).toISOString() : null,
     maxMembers: PARTY_MAX,
     members: await Promise.all(rows.map((r) => memberView(db, r))),
+    rift: await riftView(db, partyId, viewerId),
   };
 }
 
 export async function myParty(db: D1Database, userId: string): Promise<PartyView | null> {
   const m = await getMembership(db, userId);
-  return m ? loadParty(db, m.partyId) : null;
+  return m ? loadParty(db, m.partyId, userId) : null;
 }

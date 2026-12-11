@@ -61,6 +61,8 @@ export function newTitles(facts: TitleFacts, owned: readonly string[], cfg: Game
           return facts.lastCompletionHour !== undefined && facts.lastCompletionHour >= c.hour;
         case "hardRatings":
           return facts.hardRatings >= c.min;
+        case "riftCleared":
+          return false; // awarded when the party clears its Rift (services/rift.ts), not by a quest
       }
     })
     .map((t) => t.id);
