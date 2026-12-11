@@ -41,6 +41,7 @@ import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.ExerciseFigure
 import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzChip
@@ -102,6 +103,19 @@ class AwakeningViewModel @Inject constructor(private val player: PlayerRepositor
 @Composable
 fun AwakeningScreen(vm: AwakeningViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    AwakeningContent(ui, vm::unitOf, onEdit = { vm.edit(it) }, onBack = vm::back, onNext = vm::next, onFinish = { vm.finish() })
+}
+
+/** The Awakening test drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun AwakeningContent(
+    ui: AwkUi,
+    unitOf: (String, Int) -> String,
+    onEdit: ((AwkUi) -> AwkUi) -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onFinish: () -> Unit,
+) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -112,33 +126,33 @@ fun AwakeningScreen(vm: AwakeningViewModel = hiltViewModel()) {
         }
         when (ui.step) {
             AwkStep.PUSH -> TestStep(R.string.awk_pushups_title, R.string.awk_pushups_help, "full_pushup") {
-                Stepper(ui.pushups, { v -> vm.edit { it.copy(pushups = v, partial = false) } }, max = 200)
+                Stepper(ui.pushups, { v -> onEdit { it.copy(pushups = v, partial = false) } }, max = 200)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RzChip(stringResource(R.string.awk_pushups_zero), ui.pushups == 0 && !ui.partial, { vm.edit { it.copy(pushups = 0, partial = false) } })
-                    RzChip(stringResource(R.string.awk_pushups_partial), ui.partial, { vm.edit { it.copy(pushups = 0, partial = true) } })
+                    RzChip(stringResource(R.string.awk_pushups_zero), ui.pushups == 0 && !ui.partial, { onEdit { it.copy(pushups = 0, partial = false) } })
+                    RzChip(stringResource(R.string.awk_pushups_partial), ui.partial, { onEdit { it.copy(pushups = 0, partial = true) } })
                 }
             }
             AwkStep.LEGS -> TestStep(R.string.awk_squats_title, R.string.awk_squats_help, "bodyweight_squat") {
-                Stepper(ui.squats, { v -> vm.edit { it.copy(squats = v) } }, max = 300)
+                Stepper(ui.squats, { v -> onEdit { it.copy(squats = v) } }, max = 300)
             }
             AwkStep.CORE -> TestStep(R.string.awk_core_title, R.string.awk_core_help, "crunch") {
-                Stepper(ui.core, { v -> vm.edit { it.copy(core = v) } }, max = 300)
+                Stepper(ui.core, { v -> onEdit { it.copy(core = v) } }, max = 300)
             }
             AwkStep.CARDIO -> TestStep(R.string.awk_cardio_title, R.string.awk_cardio_help, if (ui.jog) "easy_jog" else "easy_walk") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RzChip(stringResource(R.string.awk_walk), !ui.jog, { vm.edit { it.copy(jog = false) } })
-                    RzChip(stringResource(R.string.awk_jog), ui.jog, { vm.edit { it.copy(jog = true) } })
+                    RzChip(stringResource(R.string.awk_walk), !ui.jog, { onEdit { it.copy(jog = false) } })
+                    RzChip(stringResource(R.string.awk_jog), ui.jog, { onEdit { it.copy(jog = true) } })
                 }
-                Stepper(ui.cardioMinutes, { v -> vm.edit { it.copy(cardioMinutes = v) } }, max = 180, step = 1, suffix = " min")
+                Stepper(ui.cardioMinutes, { v -> onEdit { it.copy(cardioMinutes = v) } }, max = 180, step = 1, suffix = " min")
             }
-            AwkStep.RESULT -> ui.result?.let { AwakeningResult(it, busy = ui.busy, unitOf = vm::unitOf, onBegin = vm::finish) }
+            AwkStep.RESULT -> ui.result?.let { AwakeningResult(it, busy = ui.busy, unitOf = unitOf, onBegin = onFinish) }
         }
         ui.error?.let { Text(it, color = RzColors.Warning) }
         if (ui.step != AwkStep.RESULT) {
             Text(systemLine("safety_stop"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (ui.step != AwkStep.PUSH) GlowButton(stringResource(R.string.action_back), onClick = vm::back, enabled = !ui.busy)
-                GlowButton(stringResource(if (ui.step == AwkStep.CARDIO) R.string.awk_submit else R.string.action_continue), onClick = vm::next, loading = ui.busy)
+                if (ui.step != AwkStep.PUSH) LineButton(stringResource(R.string.action_back), onClick = onBack, enabled = !ui.busy)
+                GlowButton(stringResource(if (ui.step == AwkStep.CARDIO) R.string.awk_submit else R.string.action_continue), onClick = onNext, loading = ui.busy)
             }
         }
     }

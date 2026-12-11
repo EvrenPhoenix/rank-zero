@@ -96,6 +96,26 @@ fun SignInScreen(vm: SignInViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val setup = stringResource(R.string.signin_google_setup)
+    SignInContent(
+        ui,
+        showDev = BuildConfig.DEBUG,
+        onGoogle = { vm.google(context, setup) },
+        onDevSend = { vm.devSend(it) },
+        onDevToken = { vm.devToken(it) },
+        onDevVerify = { vm.devVerify() },
+    )
+}
+
+/** Sign-in drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun SignInContent(
+    ui: SignInUi,
+    showDev: Boolean,
+    onGoogle: () -> Unit,
+    onDevSend: (String) -> Unit,
+    onDevToken: (String) -> Unit,
+    onDevVerify: () -> Unit,
+) {
     var email by remember { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -104,18 +124,18 @@ fun SignInScreen(vm: SignInViewModel = hiltViewModel()) {
         Spacer(Modifier.height(32.dp))
         SystemWindow(label = stringResource(R.string.signin_title)) {
             Text(stringResource(R.string.signin_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-            GlowButton(stringResource(R.string.signin_google), onClick = { vm.google(context, setup) }, loading = ui.busy, modifier = Modifier.fillMaxWidth())
+            GlowButton(stringResource(R.string.signin_google), onClick = onGoogle, loading = ui.busy, modifier = Modifier.fillMaxWidth())
             ui.error?.let { Text(it, color = RzColors.Warning, style = MaterialTheme.typography.bodyMedium) }
         }
-        if (BuildConfig.DEBUG) {
+        if (showDev) {
             SystemWindow(emphasis = false) {
                 SystemLabel(stringResource(R.string.signin_dev_header), color = RzColors.Violet)
                 RzTextField(email, { email = it }, stringResource(R.string.signin_dev_email), Modifier.fillMaxWidth())
-                TextButton(onClick = { vm.devSend(email) }, enabled = !ui.busy && email.contains("@")) { Text(stringResource(R.string.signin_dev_send)) }
+                TextButton(onClick = { onDevSend(email) }, enabled = !ui.busy && email.contains("@")) { Text(stringResource(R.string.signin_dev_send)) }
                 if (ui.devLinkSent) {
                     Text(stringResource(R.string.signin_dev_sent), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-                    RzTextField(ui.devToken, vm::devToken, stringResource(R.string.signin_dev_token), Modifier.fillMaxWidth())
-                    TextButton(onClick = vm::devVerify, enabled = !ui.busy && ui.devToken.length > 20) { Text(stringResource(R.string.signin_dev_verify)) }
+                    RzTextField(ui.devToken, onDevToken, stringResource(R.string.signin_dev_token), Modifier.fillMaxWidth())
+                    TextButton(onClick = onDevVerify, enabled = !ui.busy && ui.devToken.length > 20) { Text(stringResource(R.string.signin_dev_verify)) }
                 }
             }
         }
