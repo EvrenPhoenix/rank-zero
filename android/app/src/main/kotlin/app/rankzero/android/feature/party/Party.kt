@@ -110,7 +110,7 @@ class PartyViewModel @Inject constructor(
 
 /** The Party tab: your party's weekly Rift, its members and the invite, or how to start one. */
 @Composable
-fun PartyScreen(vm: PartyViewModel = hiltViewModel()) {
+fun PartyScreen(onOpenChat: () -> Unit = {}, vm: PartyViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.refresh() }
@@ -133,6 +133,7 @@ fun PartyScreen(vm: PartyViewModel = hiltViewModel()) {
         onRenew = vm::renewInvite,
         onRemove = { vm.remove(it) },
         onLeave = vm::leave,
+        onOpenChat = onOpenChat,
     )
 }
 
@@ -147,6 +148,7 @@ internal fun PartyContent(
     onRenew: () -> Unit,
     onRemove: (String) -> Unit,
     onLeave: () -> Unit,
+    onOpenChat: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -155,7 +157,7 @@ internal fun PartyContent(
         Text(term("party"), style = MaterialTheme.typography.headlineSmall, color = RzColors.TextPrimary)
         val party = ui.party
         when {
-            party != null -> InParty(party, ui, avatarOf, onShare, onRenew, onRemove, onLeave)
+            party != null -> InParty(party, ui, avatarOf, onShare, onRenew, onRemove, onLeave, onOpenChat)
             ui.failed -> NoSignal(onRetry)
             ui.loading -> Loading()
             else -> NoParty(ui.busy, onCreate, onJoin)
@@ -188,6 +190,7 @@ private fun InParty(
     onRenew: () -> Unit,
     onRemove: (String) -> Unit,
     onLeave: () -> Unit,
+    onOpenChat: () -> Unit,
 ) {
     val iLead = party.members.any { it.userId == ui.myUserId && it.role == "leader" }
     RiftWindow(party)
@@ -200,6 +203,12 @@ private fun InParty(
                 MemberRow(m, avatarOf(m.avatarId), hits[m.userId] ?: 0, canRemove = iLead && m.userId != ui.myUserId) { removing = m }
             }
         }
+    }
+
+    SystemWindow(label = stringResource(R.string.party_chat_label)) {
+        Text(stringResource(R.string.party_chat_hint), color = RzColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.padding(top = 12.dp))
+        GlowButton(stringResource(R.string.party_chat_open), onOpenChat, Modifier.fillMaxWidth())
     }
 
     SystemWindow(label = stringResource(R.string.party_invite_label)) {

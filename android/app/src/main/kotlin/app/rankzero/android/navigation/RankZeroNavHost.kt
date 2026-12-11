@@ -52,6 +52,7 @@ import app.rankzero.android.feature.checkin.CheckinScreen
 import app.rankzero.android.feature.exercise.ExerciseScreen
 import app.rankzero.android.feature.intro.IntroScreen
 import app.rankzero.android.feature.onboarding.OnboardingScreen
+import app.rankzero.android.feature.party.PartyChatScreen
 import app.rankzero.android.feature.party.PartyScreen
 import app.rankzero.android.feature.settings.SettingsScreen
 import app.rankzero.android.feature.status.StatusScreen
@@ -70,6 +71,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object TodayRoute
 @Serializable data object StatusRoute
 @Serializable data object PartyRoute
+@Serializable data object PartyChatRoute
 @Serializable data object TitlesRoute
 @Serializable data object SettingsRoute
 @Serializable data class ExerciseRoute(val date: String, val position: Int)
@@ -152,7 +154,8 @@ private fun MainScaffold() {
                     )
                 }
                 composable<StatusRoute> { StatusScreen() }
-                composable<PartyRoute> { PartyScreen() }
+                composable<PartyRoute> { PartyScreen(onOpenChat = { nav.navigate(PartyChatRoute) }) }
+                composable<PartyChatRoute> { PartyChatScreen(onBack = { nav.popBackStack() }) }
                 composable<TitlesRoute> { TitlesScreen() }
                 composable<SettingsRoute> { SettingsScreen() }
                 composable<ExerciseRoute> { e ->
