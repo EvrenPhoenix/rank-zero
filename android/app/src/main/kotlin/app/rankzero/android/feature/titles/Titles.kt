@@ -78,7 +78,7 @@ fun TitlesScreen(vm: TitlesViewModel = hiltViewModel()) {
             }
         }
         titles.sortedByDescending { it.unlocked }.forEach { t ->
-            SystemWindow(animatedEdge = t.unlocked && t.id == equipped, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
+            SystemWindow(emphasis = t.unlocked && t.id == equipped, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(titleName(t.id), style = MaterialTheme.typography.titleMedium, color = if (t.unlocked) RARITY[t.rarity] ?: RzColors.TextPrimary else RzColors.TextFaint)

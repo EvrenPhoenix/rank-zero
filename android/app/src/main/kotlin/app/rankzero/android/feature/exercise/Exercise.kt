@@ -131,7 +131,7 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (In
                 Text(systemLine("adapted_note"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             }
         }
-        SystemWindow(label = stringResource(R.string.ex_how_to), animatedEdge = false) {
+        SystemWindow(label = stringResource(R.string.ex_how_to), emphasis = false) {
             exerciseCues(e.exerciseId).forEachIndexed { i, cue -> Text("${i + 1}. $cue", style = MaterialTheme.typography.bodyMedium, color = RzColors.TextPrimary) }
             Text(systemLine("safety_stop"), style = MaterialTheme.typography.labelSmall, color = RzColors.Warning)
         }
@@ -220,7 +220,7 @@ private fun FinishCard(xp: Int?, next: QuestExerciseDto?, onNext: () -> Unit, on
 
 @Composable
 private fun SetRow(index: Int, label: String, done: Int?, isNext: Boolean, finalized: Boolean, onDone: () -> Unit, onAdjust: () -> Unit) {
-    SystemWindow(animatedEdge = isNext, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
+    SystemWindow(emphasis = isNext, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ex_set, index + 1), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
