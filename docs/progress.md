@@ -2,7 +2,7 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
-## Phase 1.5 · AI-tuned quests: built, AI off, waiting for the owner's decisions (2026-12-10)
+## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 
 Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deployed to staging with **AI off**.
 
@@ -12,14 +12,15 @@ Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deploye
 - **Android** (#23): reads `source` / `adapted`; "System-tuned" marker on Today and exercise cards; "eased sets don't change your stage" note.
 - **Model eval** (#24): `npm run ai:eval`, 12 synthetic scenarios including 2 prompt-injection cases; results in [`docs/ai-eval.md`](ai-eval.md). Recommendation: `poolside/laguna-xs-2.1` with `AI_REASONING_EFFORT="none"`.
 
-**Owner decisions before AI runs anywhere** (checklist: `docs/deploy.md` "Switching AI on")
-- Model choice (re-run the eval first).
-- A fresh NVIDIA key as a Worker secret, and rotate the eval key.
-- CI Cloudflare token: add *Queues Edit* and create the staging queue.
-- `AI_ENABLED="true"` on staging only, with a low cap.
-- Privacy text: what is sent to the provider (`docs/security.md`).
+**Owner decisions (2026-12-11)**
+- Model: `poolside/laguna-xs-2.1`, with fallback `nvidia/nemotron-3.5-super-vl-120b-a12b` (#37).
+- Staging only, 50 attempts per day, about a week (#37).
+- Opt-in "System tuning (AI)" switch, off by default (#36).
+- Optimised phone test build `rank-zero-test-apk` (#38).
 
-**Phone:** nothing changes until AI is on. Rule quests look the same as in Phase 1.
+**Left, by hand (Evren):** a fresh NVIDIA key as the staging secret (revoke the old ones), and *Queues · Edit* on the CI token. Steps: `docs/HANDOFF.md` section 8. Then Claude binds the queue and AI goes live on staging for opted-in players.
+
+**Phone:** nothing changes until AI is live. Then the Settings switch appears; rule quests look the same as in Phase 1.
 
 ## Phase 1 · MVP (solo): done, phone-tested (2026-12-10)
 

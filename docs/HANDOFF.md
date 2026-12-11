@@ -1,4 +1,4 @@
-# HANDOFF: read this first (updated 2026-12-10: Phase 1.5 built with AI off; ongoing UI polish; waiting on Evren)
+# HANDOFF: read this first (updated 2026-12-11: Phase 1.5 decisions made; staging AI waits on 2 manual steps by Evren)
 
 A new Claude session continues from here with no memory of the previous one.
 Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDOFF updates go through PRs like everything else (never pushed straight to main).
@@ -6,7 +6,7 @@ Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDO
 ## 1. Project and phase
 **Rank Zero**: original fitness RPG for Android ("Everyone starts at zero."). Real workouts as daily quests, XP/stats, ranks E→S; later parties, guilds, Rifts, dungeons. Owner: **Evren** (GitHub `EvrenPhoenix`), often on a phone: keep summaries short.
 Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, KV), `shared/` (game config, test vectors, OpenAPI), `docs/`.
-**Current phase: Phase 1.5 (AI-tuned quests): built and deployed to staging with AI off; waiting for Evren's decisions and OK.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). Leave the phone test build as it is (optimised-build question still unanswered).
+**Current phase: Phase 1.5 (AI-tuned quests): built; Evren decided on 2026-12-11 (section 8). Staging AI is configured but inert until Evren adds the NVIDIA key and the Queues permission.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). The phone test build is now the optimised `rank-zero-test-apk` (#38).
 
 ## 2. Merged to `main` and deployed to staging
 - Phase 0 foundation (PRs #1, #8, #9).
@@ -33,7 +33,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
    - Keep making small, mergeable improvements (UI and everything else), each through its own PR. Merge once CI is green.
    - After each one, send a short report to the Duet session: what changed, what to improve next, and what's needed from Evren. Use `send_message` to the session that last messaged you from the Duet chat. It reviews and replies.
    - The Duet session ended around 19:10Z on 2026-12-10, so the #33/#34 report was not delivered. Reports resume when a new Duet message arrives (reply to that session id).
-   - Still Evren's call: the 7 decisions in section 8, anything costing money or outside the repo, and starting Phase 2.
+   - Still Evren's call: anything costing money or outside the repo, and starting Phase 2.
    - Done so far:
      - #29: new app icon (`docs/brand/`) and the "System" look (`SystemFx.kt`).
      - #30: Today opens on one "Next up" action, with a rank/XP/streak HUD and a "+N XP" pop.
@@ -43,7 +43,16 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
    - Ideas queued:
      - Empty, offline and first-day states.
      - Screenshot tests (Paparazzi) so UI changes can be seen without a phone.
-4. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
+4. Decisions done (2026-12-11):
+   - #36: AI opt-in (migration 0005, Settings switch).
+   - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.
+   - #38: optimised test APK.
+5. **When Evren reports section 8 items 3 and 4 done:**
+   - Create the queue: `npx wrangler queues create rank-zero-ai-staging` (or via the Cloudflare API).
+   - Add the staging `queues` block from `docs/deploy.md` "Switching AI on" step 3. Merge.
+   - Check `/health` shows `"ai":true`.
+   - Opt in a throwaway staging account (`PUT /v1/me/ai-tuning`), check in, and confirm an `ai_generations` row appears and the quest gets `source: ai` or keeps the rules.
+   - Then about a week of Evren's own testing; production stays off.
 
 ## 5. Setup facts
 - **Tests**: `cd backend && npm ci && npm run lint && npm run typecheck && npm test && npm run openapi:check && npm run vectors:check`. Android (JDK 21, SDK platform 37.1 at `/opt/android-sdk` if installed; set `sdk.dir` in `android/local.properties`): `cd android && ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:assembleDebug`.
@@ -73,15 +82,24 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Verify scripted edits (a `str.replace` that matches nothing fails silently; PR #8's "fix" changed nothing). Rate-limit tests must tolerate 60 s window rollover.
 - NVIDIA key must be rotated before going public (Evren).
 
-## 8. Waiting on Evren (with recommendations)
-1. **Phone:** re-test Save check-in with the latest debug APK (section 2).
-2. **AI model:** `poolside/laguna-xs-2.1` with `AI_REASONING_EFFORT="none"` (`docs/ai-eval.md`). Fallback: `nvidia/nemotron-3.5-super-vl-120b-a12b`.
-3. **NVIDIA key:** create a fresh key and add it only as the staging Worker secret (`wrangler secret put NVIDIA_API_KEY --env staging`). Then revoke the eval key (network secret on the Default Claude cloud environment) and the older chat-shared test key.
-4. **Cloudflare:** add *Account · Queues · Edit* to the CI token; Claude then creates `rank-zero-ai-staging` and binds it.
-5. **AI on:** staging only, `AI_DAILY_CAP="50"`, for about a week of own testing before any production talk.
-6. **Privacy / consent** (recommended: explicit opt-in, off by default, because health data goes to a third party):
-   - Settings toggle "System tuning (AI)": "Let the System adjust your daily quest to how you feel. To do this, your goals, limitations, note, recent quests and check-ins are sent to our AI provider, NVIDIA. Never your name, email or account ID. You can turn this off any time."
-   - Settings privacy line once AI exists: "…Nothing is sold. If you turn on System tuning, that info (without your name or email) is sent to our AI provider to adjust your quest."
-   - The pipeline would skip players without the opt-in.
-   - Check NVIDIA's API terms on data retention and use for training before real users (not legal advice).
-7. **Optimised phone test build:** recommended yes. A minified (R8) staging build feels much faster than a debug build, so it is the fairer test of responsiveness. Same package (`app.rankzero.android.debug`) and the same signing key as today's test APK, so Google Sign-In keeps working. The Play release build is unchanged.
+## 8. Phase 1.5 decisions (Evren, 2026-12-11)
+Decided (went with the recommendations):
+- **2. Model:** `poolside/laguna-xs-2.1`, reasoning `none`; fallback `nvidia/nemotron-3.5-super-vl-120b-a12b` (#37).
+- **5. AI on:** staging only, `AI_DAILY_CAP="50"`, about a week (#37). Production stays off.
+- **6. Privacy:** opt-in "System tuning (AI)" switch, off by default, with the approved text (#36). Before real users: check NVIDIA's API terms on data retention and training use (not legal advice).
+- **7. Faster test build:** `rank-zero-test-apk`, R8-optimised, same package and key (#38).
+
+Still needs Evren, by hand:
+1. **Phone test** of the latest test APK (section 2): Today, the finish card, Status, Save check-in, Settings.
+2. **Item 3, fresh NVIDIA key:**
+   - On build.nvidia.com (signed in), open **API Keys**, generate a new key and copy it. Never paste it into a chat.
+   - Cloudflare dashboard → **Workers & Pages** → `rank-zero-api-staging` → **Settings** → **Variables and Secrets** → **Add**.
+   - Choose type **Secret**, name `NVIDIA_API_KEY`, paste the key, and save/deploy. From a computer instead: in `backend/`, run `npx wrangler secret put NVIDIA_API_KEY --env staging`.
+   - Back on build.nvidia.com, **delete the older keys**: the one used for the model eval and the one shared in a chat earlier.
+   - Optional: remove the eval key's network secret (host `integrate.api.nvidia.com`) from the Default Claude cloud environment's settings.
+3. **Item 4, Cloudflare token:**
+   - Cloudflare dashboard → **My Profile** → **API Tokens** → find the token whose value is the GitHub secret `CLOUDFLARE_API_TOKEN` → **Edit**.
+   - Under **Permissions**, add **Account · Queues · Edit**, then **Continue to summary** → **Update token**.
+   - The token value doesn't change, so nothing changes in GitHub.
+
+Until both 2 and 3 are done, staging AI stays off on its own: `/health` shows `"ai":false`, and the Settings switch is hidden.
