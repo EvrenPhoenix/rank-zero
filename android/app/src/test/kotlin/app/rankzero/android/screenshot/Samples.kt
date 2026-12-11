@@ -6,6 +6,7 @@ import app.rankzero.core.data.network.ProfileDto
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.network.RankBestDto
+import app.rankzero.core.data.network.SettingsDto
 import app.rankzero.core.data.network.StatsDto
 import app.rankzero.core.data.network.StatusDto
 import app.rankzero.core.data.network.TitleDto
@@ -57,6 +58,26 @@ internal object Samples {
             exercises = exercises,
         )
     }
+
+    /** The first exercise (knee push-ups) with [doneSets] sets done; rated and finalized only when [finalized]. */
+    fun exercise(doneSets: Int, finalized: Boolean = false): QuestExerciseDto =
+        quest(doneSets).exercises[0].copy(finalized = finalized, rating = if (finalized) "okay" else null)
+
+    /** The exercise that comes after [exercise]. */
+    fun nextExercise(): QuestExerciseDto = quest().exercises[1]
+
+    fun meWithSettings(aiTuning: Boolean = false) = me().copy(
+        aiAvailable = true,
+        settings = SettingsDto(
+            goals = listOf("strength", "habit"),
+            limitations = emptyList(),
+            trainingDays = listOf(1, 3, 5),
+            reminderTime = "18:00",
+            timezone = "Europe/London",
+            healthConsent = true,
+            aiTuning = aiTuning,
+        ),
+    )
 
     fun restDay() = QuestDto(
         id = "q2",

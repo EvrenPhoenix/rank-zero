@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,10 +35,12 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.BuildConfig
 import app.rankzero.android.R
 import app.rankzero.android.notifications.ReminderScheduler
+import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.SettingsRequest
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
-import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.LineButton
+import app.rankzero.core.designsystem.component.RzSwitch
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
@@ -87,14 +88,36 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    SettingsContent(
+        me = me,
+        message = message,
+        onSetReminder = { vm.setReminder(it) },
+        onSetAiTuning = { vm.setAiTuning(it) },
+        onExport = { vm.export(context) },
+        onSignOut = { vm.signOut() },
+        onDelete = { vm.delete() },
+    )
+}
+
+/** Settings drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun SettingsContent(
+    me: MeDto?,
+    message: String?,
+    onSetReminder: (Int?) -> Unit,
+    onSetAiTuning: (Boolean) -> Unit,
+    onExport: () -> Unit,
+    onSignOut: () -> Unit,
+    onDelete: () -> Unit,
+) {
     var confirmDelete by remember { mutableStateOf(false) }
     val reminder = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemWindow(label = stringResource(R.string.settings_reminders), emphasis = false) {
             if (reminder != null) {
-                Stepper(reminder, { vm.setReminder(it) }, min = 5, max = 22, suffix = ":00")
-                TextButton(onClick = { vm.setReminder(null) }) { Text("Turn off") }
-            } else TextButton(onClick = { vm.setReminder(18) }) { Text("Turn on (18:00)") }
+                Stepper(reminder, { onSetReminder(it) }, min = 5, max = 22, suffix = ":00")
+                TextButton(onClick = { onSetReminder(null) }) { Text(stringResource(R.string.settings_reminder_off)) }
+            } else TextButton(onClick = { onSetReminder(18) }) { Text(stringResource(R.string.settings_reminder_on)) }
         }
         // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
@@ -103,14 +126,14 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             SystemWindow(label = stringResource(R.string.settings_ai_title), emphasis = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, modifier = Modifier.weight(1f))
-                    Switch(on, { vm.setAiTuning(it) }, modifier = Modifier.semantics { contentDescription = aiTitle })
+                    RzSwitch(on, { onSetAiTuning(it) }, modifier = Modifier.semantics { contentDescription = aiTitle })
                 }
             }
         }
         SystemWindow(emphasis = false) {
             Text(stringResource(R.string.settings_privacy) + if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else "", style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-            GlowButton(stringResource(R.string.settings_export), onClick = { vm.export(context) }, modifier = Modifier.fillMaxWidth())
-            GlowButton(stringResource(R.string.settings_signout), onClick = vm::signOut, modifier = Modifier.fillMaxWidth())
+            LineButton(stringResource(R.string.settings_export), onClick = onExport, modifier = Modifier.fillMaxWidth())
+            LineButton(stringResource(R.string.settings_signout), onClick = onSignOut, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) }
         }
         message?.let { Text(it, color = RzColors.Warning) }
@@ -120,7 +143,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             text = { Text(stringResource(R.string.settings_delete_confirm)) },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete() }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) } },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }

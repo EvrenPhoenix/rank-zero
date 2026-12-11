@@ -70,12 +70,22 @@ class CheckinViewModel @Inject constructor(private val quests: QuestRepository) 
 
 @Composable
 fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltViewModel()) {
+    val saving by vm.saving.collectAsStateWithLifecycle()
+    CheckinContent(saving) { energy, soreness, sleep, pain, area -> vm.save(date, energy, soreness, sleep, pain, area, onDone) }
+}
+
+/** The check-in drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun CheckinContent(
+    saving: Boolean,
+    initialPain: Boolean = false,
+    onSave: (energy: Int, soreness: Int, sleep: Int, pain: Boolean, area: String) -> Unit,
+) {
     var energy by remember { mutableIntStateOf(3) }
     var soreness by remember { mutableIntStateOf(2) }
     var sleep by remember { mutableIntStateOf(3) }
-    var pain by remember { mutableStateOf(false) }
+    var pain by remember { mutableStateOf(initialPain) }
     var area by remember { mutableStateOf("") }
-    val saving by vm.saving.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemWindow(label = stringResource(R.string.today_checkin)) {
             SystemText(systemLine("checkin_prompt"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
@@ -94,7 +104,7 @@ fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltV
         }
         GlowButton(
             stringResource(R.string.checkin_save),
-            onClick = { vm.save(date, energy, soreness, sleep, pain, area, onDone) },
+            onClick = { onSave(energy, soreness, sleep, pain, area) },
             modifier = Modifier.fillMaxWidth(),
             loading = saving,
         )
