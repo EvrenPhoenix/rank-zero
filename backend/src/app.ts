@@ -7,6 +7,7 @@ import { AppError, errorBody } from "./lib/errors";
 import { rateLimit } from "./middleware/rate-limit";
 import type { AppBindings } from "./lib/types";
 import { authRoutes } from "./routes/auth";
+import { chatRoutes } from "./routes/chat";
 import { configRoutes } from "./routes/config";
 import { healthRoutes } from "./routes/health";
 import { meRoutes } from "./routes/me";
@@ -29,7 +30,9 @@ export function createApp() {
   });
 
   app.use("*", requestId());
-  app.use("*", secureHeaders());
+  const secure = secureHeaders();
+  // A WebSocket upgrade is answered (101) by the party room, whose headers can't be changed.
+  app.use("*", (c, next) => (c.req.header("upgrade")?.toLowerCase() === "websocket" ? next() : secure(c, next)));
   // Per-IP limit on every public route (abuse + cost protection).
   app.use("*", rateLimit("RL_PUBLIC"));
   app.use("/v1/config", etag());
@@ -46,6 +49,8 @@ export function createApp() {
   app.route("/", meRoutes);
   app.route("/", questRoutes);
   app.route("/", partyRoutes);
+  // After partyRoutes: its /v1/party/* sign-in and limit also cover the chat routes.
+  app.route("/", chatRoutes);
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
