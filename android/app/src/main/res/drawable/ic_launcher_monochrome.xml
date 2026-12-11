@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Single-colour mark for themed icons and the notification icon. -->
+<!-- Single-colour monogram for themed icons and the notification icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path
-        android:pathData="M60,30 L46,30 L37,39 L37,80 L62,80 L71,71 L71,46"
-        android:strokeWidth="7"
-        android:strokeLineJoin="miter"
+        android:pathData="M24,54 A30,30 0 1,1 84,54 A30,30 0 1,1 24,54 Z"
+        android:strokeWidth="2"
+        android:strokeAlpha="0.8"
         android:strokeColor="#FFFFFFFF"
         android:fillColor="#00000000" />
     <path
-        android:pathData="M43,74 L75,26"
-        android:strokeWidth="6"
+        android:pathData="M65.5,40.5 C62,33.5 46.5,33 43.5,41.5 C40.5,51 67.5,51.5 66,64.5 C64.5,76 45.5,76.5 41.5,67.5"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
         android:strokeColor="#FFFFFFFF"
         android:fillColor="#00000000" />
 </vector>
