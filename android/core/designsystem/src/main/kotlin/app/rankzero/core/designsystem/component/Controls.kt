@@ -150,7 +150,7 @@ fun RzTextField(
 }
 
 /** Simple line icons for navigation (drawn, no icon font needed). */
-enum class RzIcon { TODAY, STATUS, TITLES, SETTINGS, BACK, CHECK, FLAME }
+enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME }
 
 @Composable
 fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
@@ -164,6 +164,12 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
             }
             RzIcon.STATUS -> { // bars
                 listOf(0.25f to 0.55f, 0.5f to 0.3f, 0.75f to 0.12f).forEach { (x, top) -> drawLine(tint, Offset(s * x, s * 0.88f), Offset(s * x, s * top), st.width, StrokeCap.Round) }
+            }
+            RzIcon.PARTY -> { // two Challengers side by side: heads and shoulders
+                drawCircle(tint, s * 0.12f, Offset(s * 0.36f, s * 0.32f), style = st)
+                drawCircle(tint, s * 0.1f, Offset(s * 0.7f, s * 0.38f), style = st)
+                drawArc(tint, 180f, 180f, false, Offset(s * 0.12f, s * 0.54f), Size(s * 0.48f, s * 0.5f), style = st)
+                drawArc(tint, 200f, 140f, false, Offset(s * 0.5f, s * 0.58f), Size(s * 0.4f, s * 0.44f), style = st)
             }
             RzIcon.TITLES -> { // ring with a dot on top, like the rank badge
                 drawCircle(tint, s * 0.34f, Offset(s / 2, s * 0.54f), style = st)

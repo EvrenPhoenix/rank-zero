@@ -52,6 +52,7 @@ import app.rankzero.android.feature.checkin.CheckinScreen
 import app.rankzero.android.feature.exercise.ExerciseScreen
 import app.rankzero.android.feature.intro.IntroScreen
 import app.rankzero.android.feature.onboarding.OnboardingScreen
+import app.rankzero.android.feature.party.PartyScreen
 import app.rankzero.android.feature.settings.SettingsScreen
 import app.rankzero.android.feature.status.StatusScreen
 import app.rankzero.android.feature.titles.TitlesScreen
@@ -68,6 +69,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object TodayRoute
 @Serializable data object StatusRoute
+@Serializable data object PartyRoute
 @Serializable data object TitlesRoute
 @Serializable data object SettingsRoute
 @Serializable data class ExerciseRoute(val date: String, val position: Int)
@@ -124,6 +126,7 @@ private data class Tab(val route: Any, val label: Int, val icon: RzIcon)
 private val TABS = listOf(
     Tab(TodayRoute, R.string.tab_today, RzIcon.TODAY),
     Tab(StatusRoute, R.string.tab_status, RzIcon.STATUS),
+    Tab(PartyRoute, app.rankzero.core.designsystem.R.string.term_party, RzIcon.PARTY), // game word, from game-strings
     Tab(TitlesRoute, R.string.tab_titles, RzIcon.TITLES),
     Tab(SettingsRoute, R.string.tab_settings, RzIcon.SETTINGS),
 )
@@ -149,6 +152,7 @@ private fun MainScaffold() {
                     )
                 }
                 composable<StatusRoute> { StatusScreen() }
+                composable<PartyRoute> { PartyScreen() }
                 composable<TitlesRoute> { TitlesScreen() }
                 composable<SettingsRoute> { SettingsScreen() }
                 composable<ExerciseRoute> { e ->
