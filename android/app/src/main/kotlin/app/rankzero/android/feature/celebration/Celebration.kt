@@ -1,7 +1,5 @@
 package app.rankzero.android.feature.celebration
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -31,9 +29,9 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import app.rankzero.android.R
 import app.rankzero.android.ui.exerciseName
+import app.rankzero.android.ui.shareImage
 import app.rankzero.android.ui.systemLine
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
@@ -49,7 +47,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
 
 private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
 private fun JsonObject.int(k: String) = this[k]?.jsonPrimitive?.intOrNull
@@ -114,17 +111,8 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
                 }
                 Text(term("app_name") + " · " + term("tagline"), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
             }
-            GlowButton(stringResource(R.string.action_share), onClick = { scope.launch { share(context, layer.toImageBitmap().asAndroidBitmap()) } }, modifier = Modifier.fillMaxWidth())
+            GlowButton(stringResource(R.string.action_share), onClick = { scope.launch { shareImage(context, layer.toImageBitmap().asAndroidBitmap(), "rank-up.png") } }, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_continue)) }
         }
     }
-}
-
-/** Shares the card as a PNG through the Android share sheet (Instagram, TikTok, WhatsApp...). */
-private fun share(context: Context, bitmap: android.graphics.Bitmap) {
-    val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-    val file = File(dir, "rank-up.png")
-    file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
 }

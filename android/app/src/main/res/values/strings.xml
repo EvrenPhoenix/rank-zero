@@ -11,6 +11,7 @@
     <string name="action_skip">Skip</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_share">Share</string>
+    <string name="action_close">Close</string>
     <string name="offline_banner">Offline. Your progress is saved on this device and syncs later.</string>
     <string name="syncing">Syncing…</string>
     <string name="empty_offline_title">No connection</string>
@@ -254,5 +255,10 @@
     <string name="chat_reported">Reported. A person reviews every report by hand.</string>
     <string name="chat_block_confirm">Block %1$s? You won\'t see their messages any more.</string>
     <string name="chat_blocked">Blocked. Their messages are hidden.</string>
+    <!-- Share cards (ADR-0014): drawn on the phone, shared as a picture -->
+    <string name="share_my_card">Share my card</string>
+    <string name="share_streak">%1$d-day streak</string>
+    <string name="share_rift_sealed">%1$s sealed with my party</string>
+    <string name="share_rift">Share the win</string>
     <string name="chat_party_gone">You\'re no longer in this party.</string>
 </resources>

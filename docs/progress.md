@@ -26,7 +26,9 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - Hold someone's message to report it (four reasons; "a person reviews every report by hand") or block them.
   - Two new screenshots.
 
-**Next:** share cards (made on the phone), then nudges once Firebase is set up.
+- **Share cards (Android)** (#56): a card drawn on the phone and shared as a picture through the share sheet. Nothing is uploaded. It shows your username, sigil, title, rank, level and streak, plus "Rift sealed with my party" when shared from a sealed Rift. Open it from Status ("Share my card") or a sealed Rift ("Share the win"). One new screenshot.
+
+**Next:** matchmaking (18+, signals only). Nudges wait for the Firebase project.
 
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 

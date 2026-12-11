@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +29,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.feature.share.ShareCardData
+import app.rankzero.android.feature.share.ShareCardDialog
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.exerciseName
@@ -38,6 +43,7 @@ import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
 import app.rankzero.core.designsystem.component.EnergyBar
+import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzIcon
@@ -131,6 +137,23 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
                     EnergyBar((t.stage + 1) / t.stageCount.toFloat(), segments = t.stageCount)
                 }
             }
+        }
+        var sharing by remember { mutableStateOf(false) }
+        LineButton(stringResource(R.string.share_my_card), { sharing = true }, Modifier.fillMaxWidth())
+        if (sharing) {
+            val avatar = gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: gameData.avatars.first()
+            ShareCardDialog(
+                ShareCardData(
+                    username = p?.username ?: term("player"),
+                    avatar = AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph),
+                    rank = s.rank,
+                    level = s.level,
+                    streak = s.streak,
+                    titleId = p?.equippedTitleId,
+                    xpProgress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat(),
+                ),
+                onDismiss = { sharing = false },
+            )
         }
     }
 }
