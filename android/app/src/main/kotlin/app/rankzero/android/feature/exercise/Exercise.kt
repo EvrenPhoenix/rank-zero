@@ -104,8 +104,22 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (In
     val ex by vm.exercise.collectAsStateWithLifecycle()
     val next by vm.next.collectAsStateWithLifecycle()
     val xp by vm.xp.collectAsStateWithLifecycle()
-    val scroll = rememberScrollState()
     val e = ex ?: return
+    ExerciseContent(e, next, xp, onClose, onNext, onSetDone = { i, amount -> vm.setDone(i, amount) }, onRate = { vm.rate(it) })
+}
+
+/** One exercise drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun ExerciseContent(
+    e: QuestExerciseDto,
+    next: QuestExerciseDto?,
+    xp: Int?,
+    onClose: () -> Unit,
+    onNext: (Int) -> Unit,
+    onSetDone: (setIndex: Int, amount: Int) -> Unit,
+    onRate: (String) -> Unit,
+) {
+    val scroll = rememberScrollState()
     // Bring the finish card into view the moment the exercise is rated.
     LaunchedEffect(e.finalized) { if (e.finalized) scroll.animateScrollTo(scroll.maxValue) }
     var restLeft by remember { mutableIntStateOf(0) }
@@ -143,7 +157,7 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (In
                 TextButton(onClick = { restLeft = 0 }) { Text(stringResource(R.string.action_skip)) }
             }
             timerFor != null -> HoldTimer(seconds = e.amounts[timerFor!!], onFinished = { secs ->
-                vm.setDone(timerFor!!, secs); timerFor = null; if (e.restS > 0) restLeft = e.restS
+                onSetDone(timerFor!!, secs); timerFor = null; if (e.restS > 0) restLeft = e.restS
             })
             else -> e.amounts.forEachIndexed { i, amount ->
                 val done = e.done.getOrNull(i)
@@ -151,7 +165,7 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (In
                     index = i, label = amountText(amount, e.unit, e.perSide), done = done, isNext = i == nextSet && !e.finalized, finalized = e.finalized,
                     onDone = {
                         if (e.unit == "seconds") timerFor = i
-                        else { vm.setDone(i, amount); if (i < e.amounts.lastIndex && e.restS > 0) restLeft = e.restS }
+                        else { onSetDone(i, amount); if (i < e.amounts.lastIndex && e.restS > 0) restLeft = e.restS }
                     },
                     onAdjust = { adjusting = i },
                 )
@@ -162,7 +176,7 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (In
             SystemWindow(label = stringResource(R.string.ex_rate_title)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("easy" to R.string.ex_rate_easy, "okay" to R.string.ex_rate_okay, "hard" to R.string.ex_rate_hard).forEach { (k, label) ->
-                        RzChip(stringResource(label), false, { vm.rate(k) })
+                        RzChip(stringResource(label), false, { onRate(k) })
                     }
                 }
             }
@@ -176,7 +190,7 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (In
             onDismissRequest = { adjusting = null },
             title = { Text(stringResource(R.string.ex_set, i + 1)) },
             text = { Stepper(value, { value = it }, max = e.amounts[i] * 3, step = if (e.unit == "seconds") 5 else 1) },
-            confirmButton = { TextButton(onClick = { vm.setDone(i, value); adjusting = null }) { Text(stringResource(R.string.action_save)) } },
+            confirmButton = { TextButton(onClick = { onSetDone(i, value); adjusting = null }) { Text(stringResource(R.string.action_save)) } },
             dismissButton = { TextButton(onClick = { adjusting = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }

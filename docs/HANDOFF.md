@@ -43,8 +43,9 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #42: offline, loading and first-day states (a "No connection" window with Try again on Today, Status and Titles; a day-one System line; "x of n unlocked" on Titles).
      - #45: game text kept in optimised builds (raw keys like `knee_pushup_name` on Today); CI checks the APK holds all 217 game strings.
      - #47: screenshot tests: CI artifact `ui-screenshots` (Today x5, Status, Titles x2, Intro) and a check that no visible text looks like a key.
+     - #48: screenshots for Exercise, Check-in and Settings too (16 shots, all with the raw-key check); Settings: a visible switch (`RzSwitch`, also in onboarding), outline buttons, reminder labels moved to strings.xml.
    - Ideas queued:
-     - Screenshots for Exercise, Check-in and Settings (split each into a stateless `XContent` first).
+     - Onboarding, Awakening and Sign-in screenshots (same `XContent` split).
 4. Decisions done (2026-12-11):
    - #36: AI opt-in (migration 0005, Settings switch).
    - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.

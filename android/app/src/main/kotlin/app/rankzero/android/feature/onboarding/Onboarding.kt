@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.RzChip
+import app.rankzero.core.designsystem.component.RzSwitch
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemWindow
@@ -185,7 +185,7 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
                     Text(stringResource(R.string.onb_rest_days, rest), style = MaterialTheme.typography.bodyMedium, color = RzColors.Cyan)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Switch(ui.reminderOn, { on ->
+                    RzSwitch(ui.reminderOn, { on ->
                         vm.edit { it.copy(reminderOn = on) }
                         if (on && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     })

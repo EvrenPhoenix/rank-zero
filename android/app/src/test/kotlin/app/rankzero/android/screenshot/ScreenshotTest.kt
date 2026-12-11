@@ -13,13 +13,17 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import app.rankzero.android.feature.checkin.CheckinContent
+import app.rankzero.android.feature.exercise.ExerciseContent
 import app.rankzero.android.feature.intro.IntroScreen
+import app.rankzero.android.feature.settings.SettingsContent
 import app.rankzero.android.feature.status.StatusContent
 import app.rankzero.android.feature.titles.TitlesContent
 import app.rankzero.android.feature.today.TodayContent
 import app.rankzero.android.feature.today.TodayUi
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.QuestDto
+import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.designsystem.component.systemBackdrop
 import app.rankzero.core.designsystem.theme.RankZeroTheme
@@ -36,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Draws the main screens with sample data and saves a PNG of each to
+ * Draws every main screen with sample data and saves a PNG of each to
  * `app/build/outputs/screenshots/` (CI uploads them as the `ui-screenshots` artifact),
  * so a UI change can be looked at without a phone.
  *
@@ -74,6 +78,24 @@ class ScreenshotTest {
         TitlesContent(Samples.titles(unlocked = 0), equipped = null, failed = false, onRetry = {}, onEquip = {})
     }
 
+    @Test fun exerciseStart() = shot("10-exercise-start") { exercise(Samples.exercise(doneSets = 0)) }
+
+    @Test fun exerciseRate() = shot("11-exercise-rate") { exercise(Samples.exercise(doneSets = 3)) }
+
+    @Test fun exerciseFinished() = shot("12-exercise-finished") { exercise(Samples.exercise(doneSets = 3, finalized = true), xp = 45) }
+
+    @Test fun checkin() = shot("13-checkin") { CheckinContent(saving = false) { _, _, _, _, _ -> } }
+
+    @Test fun checkinPain() = shot("14-checkin-pain") { CheckinContent(saving = false, initialPain = true) { _, _, _, _, _ -> } }
+
+    @Test fun settings() = shot("15-settings") {
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+    }
+
+    @Test fun settingsAiOn() = shot("16-settings-ai-on") {
+        SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+    }
+
     @Test fun guardCatchesRawKeys() {
         val failure = assertThrows(AssertionError::class.java) { shot("raw-key", save = false) { Text("knee_pushup_name") } }
         assertThat(failure).hasMessageThat().contains("knee_pushup_name")
@@ -87,6 +109,10 @@ class ScreenshotTest {
         onOpenExercise = { _, _ -> },
         onCheckin = {},
     )
+
+    @Composable
+    private fun exercise(e: QuestExerciseDto, xp: Int? = null) =
+        ExerciseContent(e, Samples.nextExercise(), xp, onClose = {}, onNext = {}, onSetDone = { _, _ -> }, onRate = {})
 
     private fun shot(name: String, save: Boolean = true, content: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false
