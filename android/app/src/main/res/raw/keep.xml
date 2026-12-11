@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Game wording (generated from shared/game-config/game-strings.en.json into term_*, system_*,
+     ex_* and title_* strings) is looked up by name at runtime in ui/GameText.kt, which the
+     resource shrinker can't see. Without this, optimised builds (release, staging) drop almost
+     all of it and screens show raw keys. CI checks the optimised APK: scripts/check-apk-game-strings.sh. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/term_*,@string/system_*,@string/ex_*,@string/title_*" />
