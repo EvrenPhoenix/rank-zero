@@ -61,6 +61,7 @@ cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug :app:
 - Testing live per-IP limits from a Claude cloud session: egress IPs rotate per connection, so reuse one connection (one `curl` with many URLs).
 - Claude sessions can't write GitHub Actions secrets or use GraphQL (no Projects v2); the owner adds secrets.
 - Staging: https://rank-zero-api-staging.assistant-service.workers.dev (Cloudflare account `43f672781197cf875864f0ec7e414d98`).
+- Game wording is looked up by name (`getIdentifier`), which resource shrinking can't see: `app/src/main/res/raw/keep.xml` keeps `term_*`/`system_*`/`ex_*`/`title_*`, and CI builds the optimised `staging` APK and runs `scripts/check-apk-game-strings.sh` on it. New game-string prefixes must be added to both.
 - **Verify scripted edits.** A Python `str.replace` that matches nothing fails silently (that's how PR #8 "fixed" nothing). Rewrite whole files or `assert old in s`, and grep for the new code before claiming a fix.
 - Robolectric's `nativeruntime-dist-compat` jar is often rate-limited (429) from Claude cloud sessions, so app UI tests and lint run in CI only.
 - Cloudflare blocks Python's default urllib user agent on workers.dev; send a User-Agent in scripts.
