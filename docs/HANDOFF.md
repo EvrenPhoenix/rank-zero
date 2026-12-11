@@ -12,7 +12,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Phase 0 foundation (PRs #1, #8, #9).
 - Phase 1: #11 quest engine, #12 backend API, #13 rate-limit test fix, #14 Android app, #15 pre-generated quest fix (migration 0003), #16 Phase 1 docs + phone checklist (`docs/demo/phase-1.md`). All merged 2026-12-10; Deploy staging green.
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
-- **Test APK for the phone** (optimised, signed with the upload key): Deploy staging run 48731600533 (main `2462b80`: Phase 1.5 + UI polish #29–#34 + AI opt-in #36 + model fallback #37 + optimised build #38 + new S monogram icon #40; AI still off on staging until section 8 items 3 and 4), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48731600533/artifacts/16495521091 (expires about 2027-01-10; a newer Deploy staging run on main also works). Fallback if it misbehaves: the debuggable `rank-zero-debug-apk` from the same run, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48731600533/artifacts/16494936831.
+- **Test APK for the phone** (optimised, signed with the upload key): Deploy staging run 48743498003 (main `e355e74`: Phase 1.5 + UI polish #29–#34 + AI opt-in #36 + model fallback #37 + optimised build #38 + S monogram icon #40 + offline/first-day states #42; AI still off on staging until section 8 items 3 and 4), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48743498003/artifacts/16500237650 (expires about 2027-01-10; a newer Deploy staging run on main also works). Fallback if it misbehaves: the debuggable `rank-zero-debug-apk` from the same run, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48743498003/artifacts/16500941994.
 
 ## 3. Phase 1.5 PRs
 | PR | What | State |
@@ -40,8 +40,8 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #31: check-in scales show words.
      - #33: finish card after each exercise ("+N XP" pop, "Next: <exercise>" straight into the next one, "Quest complete" line).
      - #34: Status pass (bars charge up, next-rank goal with progress, number tiles, "Stage x of n").
+     - #42: offline, loading and first-day states (a "No connection" window with Try again on Today, Status and Titles; a day-one System line; "x of n unlocked" on Titles).
    - Ideas queued:
-     - Empty, offline and first-day states.
      - Screenshot tests (Paparazzi) so UI changes can be seen without a phone.
 4. Decisions done (2026-12-11):
    - #36: AI opt-in (migration 0005, Settings switch).
