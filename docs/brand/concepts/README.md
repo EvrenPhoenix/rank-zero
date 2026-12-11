@@ -1,5 +1,25 @@
 # App icon concepts (2026-12-11)
 
+## Round 2: an S at the centre (current direction)
+
+After round 1, Evren asked for an icon with an S in the middle and a sleek, classy design. Same preview format as round 1.
+
+![S-centred icon concepts](icon-concepts-s.webp)
+
+| | Concept | Why it fits | At small sizes and when themed |
+|---|---|---|---|
+| **S1** | **Zero S**: an angular S held inside the angular zero. | Reads as System inside Rank Zero. The cut corners match the app's windows, the S glows like a System readout, and the "Zero" is still in the mark. | Cleanest at every size: a solid outline with one letter. The themed icon is two simple strokes. |
+| S2 | **System Sigil**: a bold cut-corner S in a hairline System window with lit corner brackets. | The most "System": it looks like a window that has just materialised. | Strong at launcher size. The hairline frame fades at 24 px, leaving just the S, which still works. A bit busier than S1. |
+| S3 | **Monogram**: a flowing S in a fine ring. | The most classic "classy" look, like a luxury monogram. | Very legible. But an S in a circle is close to well-known app icons (the Shazam and Skype marks), so it says less about Rank Zero and risks looking borrowed. |
+
+**Pick: S1, Zero S.** It's sleek, keeps both ideas (S for System, the zero for Rank Zero) and has the cleanest silhouette, so it holds up best on any wallpaper and as a themed icon.
+
+S2 is the runner-up if Evren wants it bolder and more techy.
+
+A shield with an S inside was deliberately left out, because it is too close to a famous superhero emblem.
+
+## Round 1
+
 Evren's feedback: the current icon (a line crossing an O) doesn't look cool. Here are three concepts, rendered at launcher size before any of them is built. **Nothing is built until Evren picks one.**
 
 ![Icon concepts](icon-concepts.webp)
@@ -27,4 +47,4 @@ Once a concept is picked, building it means:
 - check that the glyph sits inside the 66 dp safe zone;
 - re-render this sheet for the final version.
 
-Regenerate the sheet with `node render.js` (it uses the pre-installed Playwright), then convert the PNG to WebP.
+Regenerate a sheet with `node render.js round1` or `node render.js round2` (it uses the pre-installed Playwright; the concepts live in `round1.js` and `round2.js`), then convert the PNG to WebP.
