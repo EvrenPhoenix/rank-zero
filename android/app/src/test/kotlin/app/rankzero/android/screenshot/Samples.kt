@@ -3,10 +3,14 @@ package app.rankzero.android.screenshot
 import app.rankzero.core.data.network.AwakeningResultDto
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.NextRankDto
+import app.rankzero.core.data.network.PartyDto
+import app.rankzero.core.data.network.PartyMemberDto
 import app.rankzero.core.data.network.ProfileDto
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.network.RankBestDto
+import app.rankzero.core.data.network.RiftDto
+import app.rankzero.core.data.network.RiftHitDto
 import app.rankzero.core.data.network.SettingsDto
 import app.rankzero.core.data.network.StatsDto
 import app.rankzero.core.data.network.StatusDto
@@ -144,4 +148,25 @@ internal object Samples {
     )
 
     fun titles(unlocked: Int) = allTitles.mapIndexed { i, t -> t.copy(unlocked = i < unlocked) }
+
+    const val MY_ID = "u-kestrel"
+
+    /** A party of three mid-week: one done today, one still to go, one on a rest day. */
+    fun party(cleared: Boolean = false) = PartyDto(
+        id = "p1",
+        inviteCode = "K7MQ2RXA",
+        inviteExpiresAt = "2026-12-18T16:00:00Z",
+        members = listOf(
+            PartyMemberDto(MY_ID, "Kestrel", "a01", "leader", "E", 4, 3, "first_step", "done"),
+            PartyMemberDto("u-wren", "Wren", "a03", "member", "D", 9, 12, "week_warden", "open"),
+            PartyMemberDto("u-sable", "Sable", "a05", "member", "E", 2, 0, null, "rest"),
+        ),
+        rift = RiftDto(
+            weekStart = "2026-12-07",
+            hp = 840,
+            damage = if (cleared) 840 else 375,
+            clearedAt = if (cleared) "2026-12-11T18:20:00Z" else null,
+            hits = listOf(RiftHitDto(MY_ID, 200), RiftHitDto("u-wren", 100), RiftHitDto("u-sable", 75)),
+        ),
+    )
 }

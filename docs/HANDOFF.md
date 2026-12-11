@@ -27,8 +27,8 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 |---|---|---|
 | 1-2 | ADR-0014 + backend parties and invites (migration 0006, `/v1/party*`, `RL_SOCIAL`), Firebase steps in `docs/deploy.md` | #54 |
 | 3 | Backend Rift (migration 0007, `services/rift.ts`, hits recorded in `/v1/sync`, `rift` in the party view): HP, equal damage, clear +150 XP and the `rift_sealer` title | #54 |
-| 4 | Android Party tab: members, Rift HP, invite (share sheet) / join by code, leave | next |
-| 5 | Party chat: Durable Object `PartyRoom` + WebSocket (hibernation); signals unless all 18+; block/report | |
+| 4 | Android Party tab (`feature/party/Party.kt`, `PartyRepository`): Rift HP, members (today done/open/rest, damage dealt), invite code + share sheet, new code, join by code, leave, remove; 3 screenshots | #55 |
+| 5 | Party chat: Durable Object `PartyRoom` + WebSocket (hibernation); signals unless all 18+; block/report | next |
 | 6 | Share cards (on-device image, share sheet) | |
 | 7 | Nudges via FCM (needs Evren's Firebase steps, section 8 item 4) | |
 | 8 | Matchmaking (18+, signals only) | |
