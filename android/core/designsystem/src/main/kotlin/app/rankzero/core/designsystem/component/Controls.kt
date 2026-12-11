@@ -17,6 +17,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,6 +41,24 @@ import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 
 private val ChipShape = RoundedCornerShape(percent = 50)
+
+/** On/off switch in the Hairline look: cyan when on, a visible hairline track with a muted thumb when off. */
+@Composable
+fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = RzColors.Abyss,
+            checkedTrackColor = RzColors.Cyan,
+            checkedBorderColor = RzColors.Cyan,
+            uncheckedThumbColor = RzColors.TextMuted,
+            uncheckedTrackColor = RzColors.Panel,
+            uncheckedBorderColor = RzColors.Hairline,
+        ),
+    )
+}
 
 /** Selectable chip (multi- or single-select). 48dp min height for touch. */
 @Composable
