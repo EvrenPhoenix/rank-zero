@@ -208,7 +208,7 @@ private fun PlayerHud(s: StatusDto, takeXpGain: (Int) -> Int) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 44.dp)
+        RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 44.dp, progress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -248,7 +248,7 @@ private fun NextUp(e: QuestExerciseDto, onStart: () -> Unit) {
     val doneSets = e.done.count { it != null }
     SystemWindow(label = stringResource(R.string.today_next_up), modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(96.dp))
+            ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(96.dp), framed = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(exerciseName(e.exerciseId), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
                 if (e.adapted) TunedMark()
@@ -286,7 +286,7 @@ private fun ExerciseRow(e: QuestExerciseDto, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(44.dp), animate = false)
+        ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(44.dp), animate = false, framed = true)
         Column(Modifier.weight(1f)) {
             Text(
                 exerciseName(e.exerciseId),

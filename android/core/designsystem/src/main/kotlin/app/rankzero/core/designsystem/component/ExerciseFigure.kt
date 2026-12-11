@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.rankzero.core.designsystem.theme.RzColors
@@ -171,13 +172,20 @@ private fun jog() = ExerciseAnim(
 fun hasIllustration(exerciseId: String) = exerciseId in ANIMS
 
 @Composable
-fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier = Modifier, animate: Boolean = true) {
+fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier = Modifier, animate: Boolean = true, framed: Boolean = false) {
     val anim = ANIMS[exerciseId] ?: ANIMS.getValue("mobility_flow")
     val t by rememberInfiniteTransition(label = "figure").animateFloat(
         0f, 1f, infiniteRepeatable(tween(anim.periodMs, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "t",
     )
     Canvas(modifier.semantics { contentDescription = description }) {
-        val scale = minOf(size.width, size.height) / 100f
+        val side = minOf(size.width, size.height)
+        if (framed) {
+            // Halo look: the figure sits in a round, softly lit disc with a faint cyan edge.
+            val c = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF1B2656), Color(0xFF111938)), c, side / 2f), side / 2f, c)
+            drawCircle(RzColors.Cyan.copy(alpha = 0.25f), side / 2f - 0.5.dp.toPx(), c, style = Stroke(1.dp.toPx()))
+        }
+        val scale = side * (if (framed) 0.7f else 1f) / 100f
         val ox = (size.width - 100f * scale) / 2f
         val oy = (size.height - 100f * scale) / 2f
         fun p(v: Offset) = Offset(ox + v.x * scale, oy + v.y * scale)
