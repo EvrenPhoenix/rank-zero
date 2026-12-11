@@ -99,10 +99,11 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
             val on = me?.settings?.aiTuning == true
+            val aiTitle = stringResource(R.string.settings_ai_title)
             SystemWindow(label = stringResource(R.string.settings_ai_title), animatedEdge = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, modifier = Modifier.weight(1f))
-                    Switch(on, { vm.setAiTuning(it) }, modifier = Modifier.semantics { contentDescription = context.getString(R.string.settings_ai_title) })
+                    Switch(on, { vm.setAiTuning(it) }, modifier = Modifier.semantics { contentDescription = aiTitle })
                 }
             }
         }
