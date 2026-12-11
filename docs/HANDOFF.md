@@ -1,4 +1,4 @@
-# HANDOFF: read this first (updated 2026-12-11: Phase 1.5 decisions made; staging AI waits on 2 manual steps by Evren)
+# HANDOFF: read this first (updated 2026-12-11: Phase 2 started, ADR-0014; staging AI still waits on 2 manual steps by Evren)
 
 A new Claude session continues from here with no memory of the previous one.
 Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDOFF updates go through PRs like everything else (never pushed straight to main).
@@ -6,7 +6,7 @@ Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDO
 ## 1. Project and phase
 **Rank Zero**: original fitness RPG for Android ("Everyone starts at zero."). Real workouts as daily quests, XP/stats, ranks E→S; later parties, guilds, Rifts, dungeons. Owner: **Evren** (GitHub `EvrenPhoenix`), often on a phone: keep summaries short.
 Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, KV), `shared/` (game config, test vectors, OpenAPI), `docs/`.
-**Current phase: Phase 1.5 (AI-tuned quests): built; Evren decided on 2026-12-11 (section 8). Staging AI is configured but inert until Evren adds the NVIDIA key and the Queues permission.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). The phone test build is now the optimised `rank-zero-test-apk` (#38).
+**Current phase: Phase 2 (Parties), started on Evren's OK 2026-12-11 ("Start Phase 2"). Design: ADR-0014; build order and PRs in section 3a.** Phase 1.5 (AI-tuned quests): built; Evren decided on 2026-12-11 (section 8). Staging AI is configured but inert until Evren adds the NVIDIA key and the Queues permission.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). The phone test build is now the optimised `rank-zero-test-apk` (#38).
 
 ## 2. Merged to `main` and deployed to staging
 - Phase 0 foundation (PRs #1, #8, #9).
@@ -22,6 +22,17 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | next | Android: `QuestDto.source` + `QuestExerciseDto.adapted` (defaults keep old servers working), offline quests marked `rules_local`, "System-tuned" marker on Today + exercise cards, `adapted_note` on the exercise screen, tests | #23 merged (`09a9eff`) |
 | next | Model eval: `npm run ai:eval` (`backend/src/ai/eval.ts`, 12 synthetic scenarios incl. 2 prompt-injection ones), optional `AI_REASONING_EFFORT` (sent only when set), results + recommendation in `docs/ai-eval.md` | #24 merged |
 
+## 3a. Phase 2 PRs (ADR-0014 build order)
+| Step | What | State |
+|---|---|---|
+| 1-2 | ADR-0014 + backend parties and invites (migration 0006, `/v1/party*`, `RL_SOCIAL`), Firebase steps in `docs/deploy.md` | #54 |
+| 3 | Backend Rift: weekly shared boss (HP, damage from quests, clear bonus +150 XP, first-clear title) | next |
+| 4 | Android Party tab: members, Rift HP, invite (share sheet) / join by code, leave | |
+| 5 | Party chat: Durable Object `PartyRoom` + WebSocket (hibernation); signals unless all 18+; block/report | |
+| 6 | Share cards (on-device image, share sheet) | |
+| 7 | Nudges via FCM (needs Evren's Firebase steps, section 8 item 4) | |
+| 8 | Matchmaking (18+, signals only) | |
+
 ## 4. Next steps, in order
 1. Done: #24 merged; Deploy staging green for #23 and #24 (2026-12-10).
 2. Done: check-in bug fixed in #26 (Save closes at once, sync no longer cancels itself, staging Worker placed next to D1). Verified on staging: phone `/v1/me` 3 s → 0.2 s, `/v1/quests` 3.4 s → 0.2 s.
@@ -33,7 +44,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
    - Keep making small, mergeable improvements (UI and everything else), each through its own PR. Merge once CI is green.
    - After each one, send a short report to the Duet session: what changed, what to improve next, and what's needed from Evren. Use `send_message` to the session that last messaged you from the Duet chat. It reviews and replies.
    - The Duet session ended around 19:10Z on 2026-12-10, so the #33/#34 report was not delivered. Reports resume when a new Duet message arrives (reply to that session id).
-   - Still Evren's call: anything costing money or outside the repo, and starting Phase 2.
+   - Still Evren's call: anything costing money or outside the repo. (Phase 2 started on Evren's OK, 2026-12-11.)
    - Done so far:
      - #29: new app icon (`docs/brand/`) and the "System" look (`SystemFx.kt`).
      - #30: Today opens on one "Next up" action, with a rank/XP/streak HUD and a "+N XP" pop.
@@ -110,3 +121,5 @@ Still needs Evren, by hand:
    - The token value doesn't change, so nothing changes in GitHub.
 
 Until both 2 and 3 are done, staging AI stays off on its own: `/health` shows `"ai":false`, and the Settings switch is hidden.
+4. **Firebase project for party nudges (Phase 2, no rush: needed at build step 7):** steps in `docs/deploy.md` "Push notifications (Firebase)". Also Evren's OK on ADR-0014's one exception: Firebase's app key ships inside the app (Google designs it to; it isn't a secret).
+5. **ADR-0014 defaults marked (Evren)** (parties of 2–5; free-text chat only when all members are 18+; matchmaking 18+ with signals only): the build follows them unless Evren says otherwise.
