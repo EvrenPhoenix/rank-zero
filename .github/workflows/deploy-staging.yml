@@ -1,5 +1,5 @@
 # On every merge to main: deploy the Worker to STAGING (test data only) and
-# build a signed release AAB + debug APK pointing at staging.
+# build a signed release AAB + the optimised test APK (and a debug APK) pointing at staging.
 # - Worker deploy runs once the CLOUDFLARE_API_TOKEN secret exists.
 # - The AAB is signed once RZ_UPLOAD_KEYSTORE_BASE64 + RZ_UPLOAD_KEYSTORE_PASSWORD exist.
 # See docs/deploy.md.
@@ -106,8 +106,9 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "path=$RUNNER_TEMP/upload.jks" >> "$GITHUB_OUTPUT"
-      - name: Build release AAB + debug APK
-        run: ./gradlew :app:bundleRelease :app:assembleDebug --console=plain
+      - name: Build release AAB + test APKs
+        # assembleStaging = the optimised phone test build (R8, same package/key as debug).
+        run: ./gradlew :app:bundleRelease :app:assembleStaging :app:assembleDebug --console=plain
         env:
           RZ_VERSION_CODE: ${{ github.run_number }}
           RZ_API_BASE_URL: ${{ env.STAGING_API_BASE_URL }}
@@ -123,6 +124,12 @@ jobs:
         with:
           name: rank-zero-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rank-zero-test-apk
+          path: android/app/build/outputs/apk/staging/*.apk
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v7
