@@ -79,6 +79,12 @@ jobs:
         env:
           RZ_VERSION_CODE: ${{ github.run_number }}
           RZ_API_BASE_URL: https://rank-zero-api-staging.assistant-service.workers.dev/
+      - name: Optimised build keeps all game text
+        # The staging/release builds shrink resources; game wording is looked up by name,
+        # so a dropped string would show on screen as a raw key. Build it (unsigned here) and check.
+        run: |
+          ./gradlew :app:assembleStaging --console=plain
+          ../scripts/check-apk-game-strings.sh app/build/outputs/apk/staging/*.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
