@@ -6,6 +6,7 @@ import { revokeAllForUser } from "../lib/auth/session";
 import { AppError, ErrorResponseSchema } from "../lib/errors";
 import { isValidTimeZone, localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
+import { isAiEnabled } from "../ai/guard";
 import { requireAuth } from "../middleware/auth";
 import { getSettings, getTimezone, saveTrackStmt } from "../services/player";
 import { buildStatus } from "../services/status";
@@ -91,9 +92,11 @@ meRoutes.openapi(
               timezone: tz,
               healthConsent: s.healthConsentAt !== null,
               startDate: s.startDate,
+              aiTuning: s.aiTuningAt !== null,
             }
           : null,
         awakened: !!s?.startDate,
+        aiAvailable: isAiEnabled(c.env),
         today: t,
         status: await buildStatus(db, userId, t),
       },
@@ -186,7 +189,8 @@ meRoutes.openapi(
   async (c) => {
     const userId = c.get("userId");
     const b = c.req.valid("json");
-    const startDate = (await getSettings(c.env.DB, userId))?.startDate ?? null;
+    const current = await getSettings(c.env.DB, userId);
+    const startDate = current?.startDate ?? null;
     try {
       validateTrainingDays(cfg, b.trainingDays);
     } catch (e) {
@@ -229,6 +233,7 @@ meRoutes.openapi(
         timezone: b.timezone,
         healthConsent: true,
         startDate,
+        aiTuning: (current?.aiTuningAt ?? null) !== null,
       },
       200,
     );
@@ -377,6 +382,33 @@ meRoutes.openapi(
       .run();
     if (r.meta.changes === 0) throw new AppError("conflict", "Create your profile first.");
     return c.json({ equippedTitleId: titleId }, 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "put",
+    path: "/v1/me/ai-tuning",
+    tags: ["me"],
+    security,
+    summary: "Switch System tuning (AI) on or off for this Challenger (opt-in, off by default)",
+    request: { body: json(z.object({ enabled: z.boolean() })) },
+    responses: {
+      200: { description: "Saved", ...json(z.object({ aiTuning: z.boolean() })) },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const { enabled } = c.req.valid("json");
+    // Keep the first opt-in time while it stays on; clear it when switched off.
+    const r = await c.env.DB.prepare(
+      "UPDATE player_settings SET ai_tuning_at = CASE WHEN ? THEN COALESCE(ai_tuning_at, ?) ELSE NULL END, updated_at = ? WHERE user_id = ?",
+    )
+      .bind(enabled ? 1 : 0, Date.now(), Date.now(), userId)
+      .run();
+    if (r.meta.changes === 0) throw new AppError("conflict", "Save your settings first.");
+    return c.json({ aiTuning: enabled }, 200);
   },
 );
 

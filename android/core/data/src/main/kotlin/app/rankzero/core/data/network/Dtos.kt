@@ -59,6 +59,8 @@ data class SettingsDto(
     val timezone: String,
     val healthConsent: Boolean,
     val startDate: String? = null,
+    /** Opted in to System tuning (AI); off by default (ADR-0013). */
+    val aiTuning: Boolean = false,
 )
 
 @Serializable
@@ -97,6 +99,8 @@ data class MeDto(
     val profile: ProfileDto? = null,
     val settings: SettingsDto? = null,
     val awakened: Boolean,
+    /** AI tuning is live on this server: only then is the System tuning switch shown. */
+    val aiAvailable: Boolean = false,
     val today: String,
     val status: StatusDto? = null,
 )
@@ -129,6 +133,8 @@ data class AwakeningResultDto(val tracks: List<TrackProgressDto>, val stats: Sta
 
 @Serializable data class EquipTitleRequest(val titleId: String?)
 @Serializable data class EquipTitleResponse(val equippedTitleId: String?)
+@Serializable data class AiTuningRequest(val enabled: Boolean)
+@Serializable data class AiTuningResponse(val aiTuning: Boolean)
 @Serializable data class TitleDto(val id: String, val category: String, val rarity: String, val unlocked: Boolean)
 @Serializable data class TitlesDto(val titles: List<TitleDto>)
 
