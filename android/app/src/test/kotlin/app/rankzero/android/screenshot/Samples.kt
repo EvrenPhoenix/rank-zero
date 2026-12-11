@@ -1,0 +1,112 @@
+package app.rankzero.android.screenshot
+
+import app.rankzero.core.data.network.MeDto
+import app.rankzero.core.data.network.NextRankDto
+import app.rankzero.core.data.network.ProfileDto
+import app.rankzero.core.data.network.QuestDto
+import app.rankzero.core.data.network.QuestExerciseDto
+import app.rankzero.core.data.network.RankBestDto
+import app.rankzero.core.data.network.StatsDto
+import app.rankzero.core.data.network.StatusDto
+import app.rankzero.core.data.network.TitleDto
+import app.rankzero.core.data.network.TrackProgressDto
+
+/** Sample state for the screenshot tests, built from real ladder and title ids in shared/game-config. */
+internal object Samples {
+    const val DATE = "2026-12-11"
+
+    private data class Plan(val track: String, val exerciseId: String, val stage: Int, val unit: String, val amounts: List<Int>, val restS: Int)
+
+    private val plan = listOf(
+        Plan("push", "knee_pushup", 3, "reps", listOf(8, 8, 7), 75),
+        Plan("legs", "box_squat", 1, "reps", listOf(10, 10, 10), 60),
+        Plan("core", "crunch", 1, "reps", listOf(12, 12), 45),
+        Plan("cardio", "easy_jog", 3, "seconds", listOf(600), 0),
+    )
+    private val stageCounts = mapOf("push" to 8, "legs" to 7, "core" to 7, "cardio" to 7)
+
+    /** Today's quest with the first [doneSets] sets done; an exercise with every set done is rated and finalized. */
+    fun quest(doneSets: Int = 0): QuestDto {
+        var left = doneSets
+        val exercises = plan.mapIndexed { i, p ->
+            val done = p.amounts.map { a -> if (left > 0) { left--; a } else null }
+            val finished = done.none { it == null }
+            QuestExerciseDto(
+                position = i,
+                track = p.track,
+                exerciseId = p.exerciseId,
+                stage = p.stage,
+                unit = p.unit,
+                perSide = false,
+                amounts = p.amounts,
+                restS = p.restS,
+                done = done,
+                rating = if (finished) "okay" else null,
+                finalized = finished,
+            )
+        }
+        val total = plan.sumOf { it.amounts.size }
+        val completion = (minOf(doneSets, total) * 100) / total
+        return QuestDto(
+            id = "q1",
+            date = DATE,
+            kind = "normal",
+            dayType = "training",
+            messageKey = if (completion >= 100) "quest_complete" else "quest_normal",
+            completion = completion,
+            exercises = exercises,
+        )
+    }
+
+    fun restDay() = QuestDto(
+        id = "q2",
+        date = DATE,
+        kind = "normal",
+        dayType = "rest",
+        messageKey = "quest_rest",
+        completion = 0,
+        exercises = emptyList(),
+    )
+
+    fun me(questsCompleted: Int = 9) = MeDto(
+        userId = "u1",
+        profile = ProfileDto(username = "Kestrel", avatarId = "a01", visibility = "friends", equippedTitleId = "first_step"),
+        awakened = true,
+        today = DATE,
+        status = StatusDto(
+            level = 4,
+            xp = 1240,
+            xpIntoLevel = 140,
+            xpForNextLevel = 400,
+            rank = "E",
+            stats = StatsDto(strength = 14, endurance = 11, agility = 8, vitality = 12),
+            streak = 4,
+            bestStreak = 6,
+            restDaysLeftThisWeek = 2,
+            dungeonsCleared = 0,
+            questsCompleted = questsCompleted,
+            tracks = plan.map { TrackProgressDto(it.track, it.stage, it.exerciseId, it.amounts, stageCounts.getValue(it.track)) },
+            nextRank = NextRankDto(
+                rank = "D",
+                minLevel = 6,
+                minBestStreak = 7,
+                bests = listOf(
+                    RankBestDto("push", minStage = 3, minAmount = 8, met = true),
+                    RankBestDto("legs", minStage = 2, minAmount = 10, met = false),
+                ),
+            ),
+        ),
+    )
+
+    private val allTitles = listOf(
+        TitleDto("first_step", "first", "common", false),
+        TitleDto("spark_3", "streak", "common", false),
+        TitleDto("ten_quests", "volume", "rare", false),
+        TitleDto("week_warden", "streak", "rare", false),
+        TitleDto("wall_breaker", "first", "common", false),
+        TitleDto("iron_habit", "streak", "epic", false),
+        TitleDto("unbroken", "streak", "legendary", false),
+    )
+
+    fun titles(unlocked: Int) = allTitles.mapIndexed { i, t -> t.copy(unlocked = i < unlocked) }
+}

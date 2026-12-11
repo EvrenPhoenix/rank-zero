@@ -119,13 +119,25 @@ class TodayViewModel @Inject constructor(private val quests: QuestRepository, pr
 fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Unit, vm: TodayViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refresh() }
+    TodayContent(ui, vm::takeXpGain, onRetry = { vm.refresh() }, onOpenExercise, onCheckin)
+}
+
+/** Today drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun TodayContent(
+    ui: TodayUi,
+    takeXpGain: (Int) -> Int,
+    onRetry: () -> Unit,
+    onOpenExercise: (String, Int) -> Unit,
+    onCheckin: (String) -> Unit,
+) {
     val q = ui.quest
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Greeting(ui.me)
-        ui.me?.status?.let { PlayerHud(it, vm::takeXpGain) }
+        ui.me?.status?.let { PlayerHud(it, takeXpGain) }
         // Only speak up when something is off: "online" is the normal state and needs no badge.
         when {
             ui.offline && q != null -> SystemStatus(systemLine("hud_offline"), RzColors.Warning, pulsing = false)
@@ -133,7 +145,7 @@ fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Un
         }
         if (q == null) {
             // Nothing saved for today yet: wait for the server, or say plainly that it can't be reached.
-            if (ui.offline && !ui.loading) NoSignal(onRetry = { vm.refresh() }) else Loading()
+            if (ui.offline && !ui.loading) NoSignal(onRetry = onRetry) else Loading()
             return@Column
         }
         SystemWindow(label = term("system"), code = q.date) {
