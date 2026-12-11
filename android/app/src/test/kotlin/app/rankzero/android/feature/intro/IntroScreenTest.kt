@@ -25,7 +25,7 @@ class IntroScreenTest {
         compose.mainClock.advanceTimeBy(10_000)
         compose.onNodeWithContentDescription("You have been chosen.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Prove what you are.").assertIsDisplayed()
-        compose.onNodeWithText("BEGIN AWAKENING").assertIsDisplayed()
+        compose.onNodeWithText("Begin Awakening").assertIsDisplayed()
     }
 
     @Test
@@ -34,7 +34,7 @@ class IntroScreenTest {
         compose.setContent { RankZeroTheme { IntroScreen(onBegin = { begun = true }) } }
         compose.onNodeWithTag("intro").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("BEGIN AWAKENING").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Begin Awakening").assertIsDisplayed().performClick()
         assertThat(begun).isTrue()
     }
 }
