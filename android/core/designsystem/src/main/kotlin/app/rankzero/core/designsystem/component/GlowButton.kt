@@ -71,7 +71,7 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
     val fg = if (primary) RzColors.Abyss else RzColors.TextPrimary
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = if (primary) 52.dp else 44.dp, minWidth = if (primary) 160.dp else 0.dp)
+            .defaultMinSize(minHeight = 52.dp, minWidth = if (primary) 160.dp else 0.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -83,12 +83,12 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
                 haptics.tap()
                 onClick()
             }
-            .padding(horizontal = if (primary) 24.dp else 20.dp, vertical = if (primary) 14.dp else 10.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (loading) CircularProgressIndicator(Modifier.size(16.dp), color = fg, strokeWidth = 2.dp)
-            Text(text, style = if (primary) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium, color = fg)
+            Text(text, style = MaterialTheme.typography.labelLarge, color = fg)
         }
     }
 }
