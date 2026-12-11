@@ -1,5 +1,6 @@
 package app.rankzero.android.screenshot
 
+import app.rankzero.core.data.network.AwakeningResultDto
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.NextRankDto
 import app.rankzero.core.data.network.ProfileDto
@@ -77,6 +78,19 @@ internal object Samples {
             healthConsent = true,
             aiTuning = aiTuning,
         ),
+    )
+
+    /** The Awakening result for a beginner: wall push-ups, chair squats, crunches, easy walks. */
+    fun awakeningResult() = AwakeningResultDto(
+        tracks = listOf(
+            TrackProgressDto("push", 0, "wall_pushup", listOf(6, 6), 8),
+            TrackProgressDto("legs", 1, "box_squat", listOf(8, 8), 7),
+            TrackProgressDto("core", 1, "crunch", listOf(8, 8), 7),
+            TrackProgressDto("cardio", 0, "easy_walk", listOf(420), 7),
+        ),
+        stats = StatsDto(strength = 6, endurance = 5, agility = 4, vitality = 6),
+        rank = "E",
+        startDate = DATE,
     )
 
     fun restDay() = QuestDto(

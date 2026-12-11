@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -27,8 +29,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -37,12 +43,14 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.notifications.ReminderScheduler
 import app.rankzero.core.data.network.SettingsRequest
+import app.rankzero.core.data.repository.AvatarDef
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
 import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.RzChip
 import app.rankzero.core.designsystem.component.RzSwitch
 import app.rankzero.core.designsystem.component.RzTextField
@@ -135,6 +143,19 @@ class OnboardingViewModel @Inject constructor(
 @Composable
 fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    OnboardingContent(ui, vm.gameData.avatars, vm::restDaysFor, onEdit = { vm.edit(it) }, onBack = vm::back, onNext = vm::next)
+}
+
+/** Onboarding drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun OnboardingContent(
+    ui: OnbUi,
+    avatars: List<AvatarDef>,
+    restDaysFor: (Set<Int>) -> List<Int>,
+    onEdit: ((OnbUi) -> OnbUi) -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -143,19 +164,31 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
         Text("${ui.step.ordinal + 1} / ${OnbStep.entries.size}", style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
         when (ui.step) {
             OnbStep.PROFILE -> SystemWindow(label = stringResource(R.string.onb_profile_title)) {
-                RzTextField(ui.username, { v -> vm.edit { it.copy(username = v.take(20)) } }, stringResource(R.string.onb_username), Modifier.fillMaxWidth(), supportingText = stringResource(R.string.onb_username_help))
-                RzTextField(ui.birthYear, { v -> vm.edit { it.copy(birthYear = v.filter(Char::isDigit).take(4)) } }, stringResource(R.string.onb_birth_year), Modifier.fillMaxWidth(), numeric = true, supportingText = stringResource(R.string.onb_age_note))
+                RzTextField(ui.username, { v -> onEdit { it.copy(username = v.take(20)) } }, stringResource(R.string.onb_username), Modifier.fillMaxWidth(), supportingText = stringResource(R.string.onb_username_help))
+                RzTextField(ui.birthYear, { v -> onEdit { it.copy(birthYear = v.filter(Char::isDigit).take(4)) } }, stringResource(R.string.onb_birth_year), Modifier.fillMaxWidth(), numeric = true, supportingText = stringResource(R.string.onb_age_note))
                 Text(stringResource(R.string.onb_avatar), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    vm.gameData.avatars.forEach { a ->
-                        AvatarSigil(AvatarSpec(a.id, a.shape, a.palette, a.glyph), Modifier.clickable { vm.edit { it.copy(avatarId = a.id) } }, size = 56.dp, selected = a.id == ui.avatarId)
+                    avatars.forEach { a ->
+                        val picked = a.id == ui.avatarId
+                        // A thin ring marks the pick; same 56dp footprint either way, so the grid never reflows.
+                        AvatarSigil(
+                            AvatarSpec(a.id, a.shape, a.palette, a.glyph),
+                            Modifier
+                                .clip(CircleShape)
+                                .border(1.5.dp, if (picked) RzColors.Cyan else Color.Transparent, CircleShape)
+                                .clickable { onEdit { it.copy(avatarId = a.id) } }
+                                .semantics { selected = picked }
+                                .padding(4.dp),
+                            size = 48.dp,
+                            selected = picked,
+                        )
                     }
                 }
             }
             OnbStep.GOALS -> SystemWindow(label = stringResource(R.string.onb_goals_title)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("strength" to R.string.goal_strength, "energy" to R.string.goal_energy, "habit" to R.string.goal_habit, "mobility" to R.string.goal_mobility, "confidence" to R.string.goal_confidence, "stress" to R.string.goal_stress).forEach { (k, label) ->
-                        RzChip(stringResource(label), k in ui.goals, { vm.edit { it.copy(goals = it.goals.toggle(k)) } })
+                        RzChip(stringResource(label), k in ui.goals, { onEdit { it.copy(goals = it.goals.toggle(k)) } })
                     }
                 }
             }
@@ -163,12 +196,12 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
                 Text(stringResource(R.string.onb_limits_help), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("wrists" to R.string.lim_wrists, "shoulders" to R.string.lim_shoulders, "lower_back" to R.string.lim_lower_back, "knees" to R.string.lim_knees, "ankles" to R.string.lim_ankles, "neck" to R.string.lim_neck).forEach { (k, label) ->
-                        RzChip(stringResource(label), k in ui.limitations, { vm.edit { it.copy(limitations = it.limitations.toggle(k)) } })
+                        RzChip(stringResource(label), k in ui.limitations, { onEdit { it.copy(limitations = it.limitations.toggle(k)) } })
                     }
                 }
-                RzTextField(ui.note, { v -> vm.edit { it.copy(note = v.take(200)) } }, stringResource(R.string.onb_limits_note), Modifier.fillMaxWidth(), singleLine = false)
+                RzTextField(ui.note, { v -> onEdit { it.copy(note = v.take(200)) } }, stringResource(R.string.onb_limits_note), Modifier.fillMaxWidth(), singleLine = false)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(ui.consent, { c -> vm.edit { it.copy(consent = c) } }, colors = CheckboxDefaults.colors(checkedColor = RzColors.Cyan))
+                    Checkbox(ui.consent, { c -> onEdit { it.copy(consent = c) } }, colors = CheckboxDefaults.colors(checkedColor = RzColors.Cyan))
                     Text(stringResource(R.string.onb_consent), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextPrimary)
                 }
             }
@@ -177,23 +210,23 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
                 val locale = LocalConfiguration.current.locales[0]
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     (1..7).forEach { d ->
-                        RzChip(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, locale), d in ui.days, { vm.edit { it.copy(days = it.days.toggle(d)) } })
+                        RzChip(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, locale), d in ui.days, { onEdit { it.copy(days = it.days.toggle(d)) } })
                     }
                 }
                 if (ui.days.size in 2..6) {
-                    val rest = vm.restDaysFor(ui.days).joinToString { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
+                    val rest = restDaysFor(ui.days).joinToString { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
                     Text(stringResource(R.string.onb_rest_days, rest), style = MaterialTheme.typography.bodyMedium, color = RzColors.Cyan)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RzSwitch(ui.reminderOn, { on ->
-                        vm.edit { it.copy(reminderOn = on) }
+                        onEdit { it.copy(reminderOn = on) }
                         if (on && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     })
                     Text(stringResource(R.string.onb_reminder), color = RzColors.TextPrimary)
                 }
                 if (ui.reminderOn) {
                     Text(stringResource(R.string.onb_reminder_time, "%02d:00".format(ui.reminderHour)), color = RzColors.TextMuted)
-                    Stepper(ui.reminderHour, { h -> vm.edit { it.copy(reminderHour = h) } }, min = 5, max = 22, suffix = ":00")
+                    Stepper(ui.reminderHour, { h -> onEdit { it.copy(reminderHour = h) } }, min = 5, max = 22, suffix = ":00")
                 }
             }
             OnbStep.SAFETY -> SystemWindow(label = stringResource(R.string.onb_safety_title)) {
@@ -203,10 +236,10 @@ fun OnboardingScreen(vm: OnboardingViewModel = hiltViewModel()) {
         }
         ui.error?.let { Text(it, color = RzColors.Warning) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (ui.step != OnbStep.PROFILE) GlowButton(stringResource(R.string.action_back), onClick = vm::back, enabled = !ui.busy)
+            if (ui.step != OnbStep.PROFILE) LineButton(stringResource(R.string.action_back), onClick = onBack, enabled = !ui.busy)
             GlowButton(
                 stringResource(if (ui.step == OnbStep.SAFETY) R.string.onb_safety_ack else R.string.action_continue),
-                onClick = vm::next,
+                onClick = onNext,
                 enabled = ui.step != OnbStep.PROFILE || ui.username.length >= 3,
                 loading = ui.busy,
             )

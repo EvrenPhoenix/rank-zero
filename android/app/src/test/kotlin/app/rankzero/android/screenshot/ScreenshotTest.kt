@@ -13,9 +13,17 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import app.rankzero.android.feature.auth.SignInContent
+import app.rankzero.android.feature.auth.SignInUi
+import app.rankzero.android.feature.awakening.AwakeningContent
+import app.rankzero.android.feature.awakening.AwkStep
+import app.rankzero.android.feature.awakening.AwkUi
 import app.rankzero.android.feature.checkin.CheckinContent
 import app.rankzero.android.feature.exercise.ExerciseContent
 import app.rankzero.android.feature.intro.IntroScreen
+import app.rankzero.android.feature.onboarding.OnbStep
+import app.rankzero.android.feature.onboarding.OnbUi
+import app.rankzero.android.feature.onboarding.OnboardingContent
 import app.rankzero.android.feature.settings.SettingsContent
 import app.rankzero.android.feature.status.StatusContent
 import app.rankzero.android.feature.titles.TitlesContent
@@ -27,6 +35,7 @@ import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.designsystem.component.systemBackdrop
 import app.rankzero.core.designsystem.theme.RankZeroTheme
+import app.rankzero.core.domain.game.Track
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Assert.assertThrows
@@ -67,7 +76,7 @@ class ScreenshotTest {
     @Test fun todayNoSignal() = shot("06-today-no-signal") { today(Samples.me(), quest = null, offline = true) }
 
     @Test fun status() = shot("07-status") {
-        StatusContent(Samples.me(), failed = false, gameData = GameData(RuntimeEnvironment.getApplication()), onRetry = {})
+        StatusContent(Samples.me(), failed = false, gameData = gameData, onRetry = {})
     }
 
     @Test fun titles() = shot("08-titles") {
@@ -96,6 +105,24 @@ class ScreenshotTest {
         SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
     }
 
+    @Test fun signIn() = shot("17-sign-in") { SignInContent(SignInUi(), showDev = false, onGoogle = {}, onDevSend = {}, onDevToken = {}, onDevVerify = {}) }
+
+    @Test fun onboardingProfile() = shot("18-onboarding-profile") { onboarding(OnbUi(username = "Kestrel", birthYear = "1996")) }
+
+    @Test fun onboardingGoals() = shot("19-onboarding-goals") { onboarding(OnbUi(step = OnbStep.GOALS, goals = setOf("habit", "strength"))) }
+
+    @Test fun onboardingLimits() = shot("20-onboarding-limits") { onboarding(OnbUi(step = OnbStep.LIMITS, limitations = setOf("knees"), consent = true)) }
+
+    @Test fun onboardingSchedule() = shot("21-onboarding-schedule") { onboarding(OnbUi(step = OnbStep.SCHEDULE)) }
+
+    @Test fun onboardingSafety() = shot("22-onboarding-safety") { onboarding(OnbUi(step = OnbStep.SAFETY)) }
+
+    @Test fun awakeningPush() = shot("23-awakening-push") { awakening(AwkUi(step = AwkStep.PUSH, partial = true)) }
+
+    @Test fun awakeningCardio() = shot("24-awakening-cardio") { awakening(AwkUi(step = AwkStep.CARDIO, cardioMinutes = 12)) }
+
+    @Test fun awakeningResult() = shot("25-awakening-result") { awakening(AwkUi(step = AwkStep.RESULT, result = Samples.awakeningResult())) }
+
     @Test fun guardCatchesRawKeys() {
         val failure = assertThrows(AssertionError::class.java) { shot("raw-key", save = false) { Text("knee_pushup_name") } }
         assertThat(failure).hasMessageThat().contains("knee_pushup_name")
@@ -113,6 +140,28 @@ class ScreenshotTest {
     @Composable
     private fun exercise(e: QuestExerciseDto, xp: Int? = null) =
         ExerciseContent(e, Samples.nextExercise(), xp, onClose = {}, onNext = {}, onSetDone = { _, _ -> }, onRate = {})
+
+    private val gameData by lazy { GameData(RuntimeEnvironment.getApplication()) }
+
+    @Composable
+    private fun onboarding(ui: OnbUi) = OnboardingContent(
+        ui,
+        gameData.avatars,
+        restDaysFor = { gameData.engine.restDays(it.sorted()) },
+        onEdit = {},
+        onBack = {},
+        onNext = {},
+    )
+
+    @Composable
+    private fun awakening(ui: AwkUi) = AwakeningContent(
+        ui,
+        unitOf = { track, stage -> gameData.config.stage(Track.valueOf(track.uppercase()), stage).unit.name.lowercase() },
+        onEdit = {},
+        onBack = {},
+        onNext = {},
+        onFinish = {},
+    )
 
     private fun shot(name: String, save: Boolean = true, content: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false
