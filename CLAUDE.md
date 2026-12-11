@@ -34,6 +34,7 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 - Design: ADR-0014. Parties of 2–5, one per Challenger, invite codes (8 symbols, no look-alikes, 7 days). Members see only the game card, never check-ins, pain, birth year or email.
 - Rift (weekly shared boss) rules are server-only TypeScript (no Kotlin mirror): equal damage per quest (done share × 100), extra exercises add nothing, no penalties.
 - Strangers and minors: free-text chat only when every member is 18+ (only a birth year is stored, so `ADULT_YEAR_GAP` = 19 years), matchmaking 18+ with signals only. Every social route has the per-user `RL_SOCIAL` limit.
+- Matchmaking rules live in `backend/src/services/match.ts` (rank band, UTC offset within 3 h, blocks, 18+ via `services/age.ts`); matched parties (`parties.match_band` set) chat in signals only.
 - Party chat lives in the `PartyRoom` Durable Object (`backend/src/do/party-room.ts`, SQLite-backed: the only kind on the free plan); rules are checked in `services/chat.ts` before anything reaches it. Durable Object bindings must be repeated per env in `wrangler.jsonc` (the `migrations` list is inherited).
 
 ## Android app

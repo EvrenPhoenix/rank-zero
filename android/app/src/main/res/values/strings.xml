@@ -218,6 +218,12 @@
     <string name="party_share">Share invite</string>
     <string name="party_share_text">Join my party in Rank Zero. Code: %1$s</string>
     <string name="party_new_code">New code</string>
+    <string name="party_find_label">Find a party</string>
+    <string name="party_find_intro">Get matched with Challengers near your rank and time zone. For 18 and over. Matched parties cheer each other on with quick signals.</string>
+    <string name="party_find">Find a party</string>
+    <string name="party_finding_status">Searching</string>
+    <string name="party_finding">Looking for Challengers near your rank and time zone. Your party shows up here as soon as there\'s a match.</string>
+    <string name="party_find_stop">Stop looking</string>
     <string name="party_leave">Leave party</string>
     <string name="party_leave_confirm">Leave this party? You can join again with a new code.</string>
     <string name="party_leave_confirm_leader">Leave this party? The longest-standing member becomes leader.</string>
@@ -229,7 +235,7 @@
     <string name="chat_title">Party chat</string>
     <string name="chat_live">Live</string>
     <string name="chat_offline">Reconnecting…</string>
-    <string name="chat_signals_only">This party uses quick signals. Free text is only for parties where everyone is 18 or over.</string>
+    <string name="chat_signals_only">This party uses quick signals. Free text is only for parties of friends where everyone is 18 or over.</string>
     <string name="chat_hold_hint">Hold a message to report or block.</string>
     <string name="chat_empty">No messages yet. Send the first signal.</string>
     <string name="chat_field">Message</string>

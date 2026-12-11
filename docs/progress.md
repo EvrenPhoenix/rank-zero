@@ -28,7 +28,12 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
 
 - **Share cards (Android)** (#56): a card drawn on the phone and shared as a picture through the share sheet. Nothing is uploaded. It shows your username, sigil, title, rank, level and streak, plus "Rift sealed with my party" when shared from a sealed Rift. Open it from Status ("Share my card") or a sealed Rift ("Share the win"). One new screenshot.
 
-**Next:** matchmaking (18+, signals only). Nudges wait for the Firebase project.
+- **Matchmaking** (#57, migration 0009): "Find a party" in the Party tab, for 18+ only.
+  - It matches on the same rank band (E–D, C–B, A–S) and a UTC offset within 3 hours. It never puts you with someone either of you blocked, or in a party with anyone who may be under 18.
+  - It fills an open matched party first, otherwise pairs you with the longest waiter, otherwise you wait (up to 7 days; "Stop looking" any time).
+  - Matched parties chat in signals only, and their invite code works for 18+ only.
+
+**Next:** nudges (build step 7), once Evren has set up the Firebase project and okayed its app key. Then Phase 2 is complete.
 
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 
