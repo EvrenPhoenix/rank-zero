@@ -1,5 +1,17 @@
 # UI shape language: directions (2026-12-11)
 
+**Picked: 3 · Hairline** (Evren, 2026-12-11), now built in `android/core/designsystem`:
+- `SystemWindow`: 16 dp rounded corners and a 1 dp hairline; `emphasis` lights the hairline cyan.
+- `SystemLabel`: spaced caps, no diamond.
+- `GlowButton`: a light pill with dark text.
+- `LineButton`: an outline pill.
+- Chips: pills. The stepper buttons are circles.
+- `RankBadge`: a thin ring with a dot and a serif letter.
+- `EnergyBar`: a thin rounded line; short ladders show steps.
+- Labels use sans, not monospace.
+- The backdrop has no grid.
+- The nav icons and the streak flame are softened.
+
 Evren's feedback: the in-app buttons and the rank badge shapes aren't sleek. The cut-corner, edgy shapes feel unattractive. The goal is a sleeker, classier look that matches the S monogram icon (a flowing S in a fine ring).
 
 These are **mockups** of the Today screen (HTML approximations of the real Compose screen) for choosing a direction. They are not pixel-exact. **Nothing in the app changes until Evren picks one.**

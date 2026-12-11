@@ -48,7 +48,7 @@ import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.delay
 
 /*
- * "Real system" feel: a faint HUD grid behind every screen, windows that
+ * "Real system" feel: a soft glow behind every screen, windows that
  * materialise with a scan line, System lines that type out, haptic ticks and a
  * live status readout. All effects run in the draw phase (no recomposition per
  * frame) and follow the phone's "remove animations" setting.
@@ -95,31 +95,16 @@ fun reducedMotion(): Boolean {
 
 // ------------------------------------------------------------------ backdrop
 
-/** The void the System speaks from: deep background, a violet glow from above and a faint grid. */
+/** The void the System speaks from: a deep background with a soft violet glow from above (no grid in the Hairline look). */
 fun Modifier.systemBackdrop(): Modifier = drawBehind {
     drawRect(RzColors.Void)
     drawRect(
         Brush.radialGradient(
-            colors = listOf(RzColors.Violet.copy(alpha = 0.14f), Color.Transparent),
+            colors = listOf(RzColors.Violet.copy(alpha = 0.12f), Color.Transparent),
             center = Offset(size.width * 0.5f, 0f),
             radius = size.maxDimension * 0.75f,
         ),
     )
-    val step = 32.dp.toPx()
-    val line = RzColors.Line.copy(alpha = 0.18f)
-    val stroke = 1.dp.toPx()
-    var x = step
-    while (x < size.width) {
-        drawLine(line, Offset(x, 0f), Offset(x, size.height), stroke)
-        x += step
-    }
-    var y = step
-    while (y < size.height) {
-        drawLine(line, Offset(0f, y), Offset(size.width, y), stroke)
-        y += step
-    }
-    // Fade the grid out towards the bottom so content stays calm.
-    drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to RzColors.Void.copy(alpha = 0.85f)))
 }
 
 // ------------------------------------------------------------------ materialise
@@ -137,7 +122,7 @@ fun Modifier.materialize(enabled: Boolean = true): Modifier {
         .graphicsLayer {
             val p = progress.value
             alpha = (p * 1.8f).coerceAtMost(1f)
-            // Clip only while revealing, so the energy edge's glow is never cut afterwards.
+            // Clip only while revealing, so nothing is cut afterwards.
             clip = p < 1f
             shape = if (p < 1f) GenericShape { s, _ -> addRect(Rect(0f, 0f, s.width, s.height * p)) } else RectangleShape
         }

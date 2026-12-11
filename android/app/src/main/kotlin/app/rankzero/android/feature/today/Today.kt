@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +53,7 @@ import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.ExerciseFigure
 import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzIcon
@@ -159,9 +159,7 @@ fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Un
                 SystemLabel(stringResource(R.string.today_then))
                 rest.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
             }
-            TextButton(onClick = { onCheckin(q.date) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(term("daily_checkin"), color = RzColors.TextMuted)
-            }
+            LineButton(term("daily_checkin"), onClick = { onCheckin(q.date) }, modifier = Modifier.align(Alignment.CenterHorizontally))
         } else {
             // Rest day or quest complete: the check-in is the one thing left to do.
             DoneCard(restDay = q.exercises.isEmpty())

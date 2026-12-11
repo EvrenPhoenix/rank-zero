@@ -12,6 +12,8 @@ object RzColors {
     val Panel = Color(0xFF0E1530)
     val PanelHigh = Color(0xFF151E40)
     val Line = Color(0xFF223061)
+    /** The 1dp hairline around panels, chips and outline buttons ("Hairline" look, 2026-12-11). */
+    val Hairline = Color(0xFF2A3870)
 
     val Cyan = Color(0xFF3DF2FF)
     val Violet = Color(0xFF8B5CFF)
