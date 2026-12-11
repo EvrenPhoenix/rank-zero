@@ -5,7 +5,7 @@ import { tuneQuest, type TuneJob } from "../ai/tune";
 import { addDays } from "../domain/game";
 import { localDate, localHour } from "../lib/time";
 
-/** Only Challengers who had a quest in the last week (others get rules + the slipping path). */
+/** Only opted-in Challengers who had a quest in the last week (others get rules + the slipping path). */
 const ACTIVE_DAYS = 7;
 
 /**
@@ -17,7 +17,7 @@ export async function enqueueDailyTuning(env: Env, nowMs = Date.now()): Promise<
   const since = addDays(new Date(nowMs).toISOString().slice(0, 10), -ACTIVE_DAYS - 1);
   const { results } = await env.DB.prepare(
     `SELECT u.id, u.timezone FROM users u JOIN player_settings s ON s.user_id = u.id
-     WHERE u.deleted_at IS NULL AND s.start_date IS NOT NULL
+     WHERE u.deleted_at IS NULL AND s.start_date IS NOT NULL AND s.ai_tuning_at IS NOT NULL
        AND EXISTS (SELECT 1 FROM daily_quests q WHERE q.user_id = u.id AND q.local_date >= ?)`,
   )
     .bind(since)

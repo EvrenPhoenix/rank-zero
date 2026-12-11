@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AiCallError, openAiCompatibleChat, type ChatFn } from "../src/ai/client";
 import { MAX_AI_PER_USER_DAY, tuneQuest, type TuneJob } from "../src/ai/tune";
 import { enqueueDailyTuning, handleTuningBatch } from "../src/jobs/ai";
-import { awakenedUser, call, env, todayUtc } from "./helpers";
+import { awakenedUser, call, env, signIn, todayUtc } from "./helpers";
 
 type Quest = {
   date: string;
@@ -24,8 +24,13 @@ const reply =
   async () => ({ text, tokensIn: 300, tokensOut: 20, latencyMs: 5 });
 const EASE_80 = '{"action":"ease","easePercent":80,"reasonKey":"ai_reason_low_energy"}';
 
-async function player() {
+/** An awakened Challenger who switched System tuning on (pass false to leave it off, the default for real players). */
+async function player(optIn = true) {
   const u = await awakenedUser();
+  if (optIn) {
+    const r = await call("/v1/me/ai-tuning", { method: "PUT", token: u.accessToken, body: { enabled: true } });
+    expect(r.status).toBe(200);
+  }
   const me = await call("/v1/me", { token: u.accessToken });
   const quests = await call("/v1/quests", { token: u.accessToken });
   const today = (quests.body!.quests as Quest[]).find((q) => q.date === todayUtc())!;
@@ -49,6 +54,15 @@ describe("tuneQuest", () => {
     expect(await tuneQuest(env, job(p.userId), chat)).toEqual({ status: "skipped", reason: "ai_off" });
     expect(chat).not.toHaveBeenCalled();
     expect(await rows(p.userId)).toEqual([]);
+  });
+
+  it("never tunes (or sends anything about) a Challenger who hasn't opted in", async () => {
+    const p = await player(false);
+    const chat = vi.fn(reply(EASE_80));
+    expect(await tuneQuest(aiEnv(), job(p.userId), chat)).toEqual({ status: "skipped", reason: "not_opted_in" });
+    expect(chat).not.toHaveBeenCalled();
+    expect(await rows(p.userId)).toEqual([]);
+    expect((await todayQuest(p.accessToken)).source).toBe("rules");
   });
 
   it("applies an eased quest: source ai, adapted exercises, never more than the rules, logged", async () => {
@@ -181,14 +195,16 @@ describe("tuneQuest", () => {
 });
 
 describe("jobs", () => {
-  it("cron enqueues today's tuning for active players at their local midnight hour only", async () => {
+  it("cron enqueues today's tuning for active, opted-in players at their local midnight hour only", async () => {
     const p = await player();
+    const notOptedIn = await player(false);
     const sendBatch = vi.fn(async (_m: { body: TuneJob }[]) => {});
     const queueEnv = aiEnv({ AI_QUEUE: { sendBatch, send: vi.fn() } as unknown as Queue });
     const [y, m, d] = todayUtc().split("-").map(Number) as [number, number, number];
     await enqueueDailyTuning(queueEnv, Date.UTC(y, m - 1, d, 0, 7));
     const sent = sendBatch.mock.calls.flatMap((c) => c[0].map((x) => x.body));
     expect(sent).toContainEqual({ userId: p.userId, date: todayUtc(), trigger: "cron" });
+    expect(sent.some((j) => j.userId === notOptedIn.userId)).toBe(false);
     sendBatch.mockClear();
     await enqueueDailyTuning(queueEnv, Date.UTC(y, m - 1, d, 13, 7));
     expect(sendBatch.mock.calls.flatMap((c) => c[0]).some((x) => x.body.userId === p.userId)).toBe(false);
@@ -210,6 +226,28 @@ describe("jobs", () => {
     expect(good.ack).toHaveBeenCalled();
     expect(bad.ack).toHaveBeenCalled();
     expect((await todayQuest(p.accessToken)).source).toBe("ai");
+  });
+});
+
+describe("System tuning opt-in", () => {
+  it("is off by default, can be switched on and off, and shows in /v1/me", async () => {
+    const u = await awakenedUser();
+    const me = async () => (await call("/v1/me", { token: u.accessToken })).body!;
+    expect((await me()).settings.aiTuning).toBe(false);
+    expect((await me()).aiAvailable).toBe(false); // AI is off in tests (and on deployed servers until switched on)
+    const put = (enabled: boolean) =>
+      call("/v1/me/ai-tuning", { method: "PUT", token: u.accessToken, body: { enabled } });
+    expect((await put(true)).body).toEqual({ aiTuning: true });
+    expect((await me()).settings.aiTuning).toBe(true);
+    expect((await put(false)).body).toEqual({ aiTuning: false });
+    expect((await me()).settings.aiTuning).toBe(false);
+  });
+
+  it("needs settings first and a signed-in user", async () => {
+    expect((await call("/v1/me/ai-tuning", { method: "PUT", body: { enabled: true } })).status).toBe(401);
+    const fresh = await signIn();
+    const r = await call("/v1/me/ai-tuning", { method: "PUT", token: fresh.accessToken, body: { enabled: true } });
+    expect(r.status).toBe(409);
   });
 });
 
