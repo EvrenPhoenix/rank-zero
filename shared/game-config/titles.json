@@ -1,5 +1,5 @@
 {
-  "$comment": "Titles (achievements). Names/descriptions live in game-strings.en.json (titles.<id>_name / _desc). Condition types: questsCompleted, streak, trackStage, best, slippingCompleted, completedBeforeHour, completedFromHour, hardRatings.",
+  "$comment": "Titles (achievements). Names/descriptions live in game-strings.en.json (titles.<id>_name / _desc). Condition types: questsCompleted, streak, trackStage, best, slippingCompleted, completedBeforeHour, completedFromHour, hardRatings, riftCleared (awarded by the Rift service).",
   "version": 1,
   "titles": [
     { "id": "first_step", "category": "first", "rarity": "common", "condition": { "type": "questsCompleted", "min": 1 } },
@@ -13,6 +13,7 @@
     { "id": "dawn_patrol", "category": "fun", "rarity": "common", "condition": { "type": "completedBeforeHour", "hour": 7 } },
     { "id": "midnight_grinder", "category": "fun", "rarity": "common", "condition": { "type": "completedFromHour", "hour": 22 } },
     { "id": "honest_effort", "category": "fun", "rarity": "common", "condition": { "type": "hardRatings", "min": 10 } },
+    { "id": "rift_sealer", "category": "party", "rarity": "rare", "condition": { "type": "riftCleared", "min": 1 } },
     { "id": "ten_quests", "category": "first", "rarity": "common", "condition": { "type": "questsCompleted", "min": 10 } }
   ]
 }

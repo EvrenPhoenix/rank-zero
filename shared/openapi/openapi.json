@@ -988,6 +988,9 @@
             "items": {
               "$ref": "#/components/schemas/PartyMember"
             }
+          },
+          "rift": {
+            "$ref": "#/components/schemas/Rift"
           }
         },
         "required": [
@@ -995,7 +998,8 @@
           "inviteCode",
           "inviteExpiresAt",
           "maxMembers",
-          "members"
+          "members",
+          "rift"
         ]
       },
       "PartyMember": {
@@ -1053,6 +1057,54 @@
           "titleId",
           "today"
         ]
+      },
+      "Rift": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "description": "Monday of this week (your local dates)"
+          },
+          "hp": {
+            "type": "integer"
+          },
+          "damage": {
+            "type": "integer",
+            "description": "Never above hp"
+          },
+          "clearedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "damage": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "userId",
+                "damage"
+              ]
+            }
+          }
+        },
+        "required": [
+          "weekStart",
+          "hp",
+          "damage",
+          "clearedAt",
+          "hits"
+        ],
+        "description": "The party's weekly shared boss (ADR-0014)"
       }
     },
     "parameters": {}
