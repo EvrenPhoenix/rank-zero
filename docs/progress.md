@@ -22,6 +22,7 @@ Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deploye
 - "Hairline" UI look: rounded hairline panels, pill buttons, ring rank badge, sans labels (#44).
 - Fix: the optimised build dropped game text, so Today showed raw keys like `knee_pushup_name`. Game strings are now kept, CI checks the APK holds all 217, and a missing one reads as plain words (#45).
 - Screenshot tests: CI saves pictures of Today, Status, Titles and Intro (artifact `ui-screenshots`) and fails if any screen shows a raw key (#47); Exercise, Check-in and Settings added, and Settings gets a clearer switch and outline buttons (#48). Sign-in, Onboarding and Awakening too, so every screen is pictured and checked (#49).
+- "Halo" look replaces Hairline on Evren's call: glowing gradient-edged panels, gradient pill buttons, ring rank badge with an XP arc (#51).
 
 **Left, by hand (Evren):** a fresh NVIDIA key as the staging secret (revoke the old ones), and *Queues · Edit* on the CI token. Steps: `docs/HANDOFF.md` section 8. Then Claude binds the queue and AI goes live on staging for opted-in players.
 

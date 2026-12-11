@@ -1,6 +1,16 @@
 # UI shape language: directions (2026-12-11)
 
-**Picked: 3 · Hairline** (Evren, 2026-12-11), now built in `android/core/designsystem`:
+**Picked: 1 · Halo** (Evren, 2026-12-11, after trying Hairline on the phone the same day), built in `android/core/designsystem`:
+- `SystemWindow`: 22 dp rounded corners, a deep gradient fill, a fine cyan-to-violet edge and a soft glow (`Modifier.dropShadow`); `emphasis` brightens both.
+- `SystemLabel`: spaced caps in soft cyan with a glowing dot.
+- `GlowButton`: a cyan-to-violet gradient pill with a soft glow and white text.
+- `LineButton`: an outline pill with a faint cyan edge.
+- `RankBadge`: a ring like the S icon, with an arc for `progress` (XP into the level, or rank goals met) and a clean letter.
+- `EnergyBar`: 6 dp, a violet-to-cyan fill with a glow.
+- Exercise figures in Today's lists sit in round discs (`framed = true`).
+- The backdrop is an indigo glow from the top.
+
+Earlier pick, replaced: **3 · Hairline** (Evren, 2026-12-11):
 - `SystemWindow`: 16 dp rounded corners and a 1 dp hairline; `emphasis` lights the hairline cyan.
 - `SystemLabel`: spaced caps, no diamond.
 - `GlowButton`: a light pill with dark text.

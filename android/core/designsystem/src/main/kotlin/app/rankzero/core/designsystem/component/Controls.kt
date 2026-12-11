@@ -43,7 +43,7 @@ import app.rankzero.core.designsystem.theme.RzColors
 
 private val ChipShape = RoundedCornerShape(percent = 50)
 
-/** On/off switch in the Hairline look: cyan when on, a visible hairline track with a muted thumb when off. */
+/** On/off switch: cyan when on, a visible outlined track with a muted thumb when off. */
 @Composable
 fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Switch(
