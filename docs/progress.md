@@ -20,6 +20,7 @@ Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deploye
 - New app icon: S monogram, chosen from two concept rounds (#40, `docs/brand/concepts/`).
 - Offline, loading and first-day states on Today, Status and Titles (#42).
 - "Hairline" UI look: rounded hairline panels, pill buttons, ring rank badge, sans labels (#44).
+- Fix: the optimised build dropped game text, so Today showed raw keys like `knee_pushup_name`. Game strings are now kept, CI checks the APK holds all 217, and a missing one reads as plain words (#45).
 
 **Left, by hand (Evren):** a fresh NVIDIA key as the staging secret (revoke the old ones), and *Queues · Edit* on the CI token. Steps: `docs/HANDOFF.md` section 8. Then Claude binds the queue and AI goes live on staging for opted-in players.
 
