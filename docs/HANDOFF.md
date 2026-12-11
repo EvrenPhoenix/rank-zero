@@ -30,7 +30,9 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | 4 | Android Party tab (`feature/party/Party.kt`, `PartyRepository`): Rift HP, members (today done/open/rest, damage dealt), invite code + share sheet, new code, join by code, leave, remove; 3 screenshots | #54 |
 | 5a | Party chat backend: Durable Object `PartyRoom` (SQLite, WebSocket hibernation, 30 days), `/v1/party/chat` (+ `/ws`, `/{id}/report`), `/v1/blocks`, migration 0008; text only when every member is surely 18+ (birth year 19+ years ago), else signals | #55 |
 | 5b | Party chat on Android: "Party chat" window in the Party tab opens `feature/party/PartyChat.kt` (`ChatRepository`: REST + OkHttp WebSocket, ping 25 s, reconnect 2→30 s); signals row, text box only in text mode, hold a message to report/block; 2 screenshots | #55 |
-| 6 | Share cards (made on the phone) | next |
+| 6 | Share cards: `feature/share/ShareCard.kt` drawn on the phone and shared as a PNG (`ui/shareImage`, FileProvider cache): your username, sigil, title, rank ring, level, streak, plus "Rift sealed with my party" from a sealed Rift. From Status ("Share my card") and the Party tab's sealed Rift ("Share the win"); 1 screenshot | #56 |
+| 7 | Nudges via FCM: waits for Evren's "Firebase done" and OK on the Firebase app key | blocked |
+| 8 | Matchmaking (18+, signals only) | next |
 | 6 | Share cards (on-device image, share sheet) | |
 | 7 | Nudges via FCM (needs Evren's Firebase steps, section 8 item 4) | |
 | 8 | Matchmaking (18+, signals only) | |
