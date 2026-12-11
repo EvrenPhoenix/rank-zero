@@ -40,6 +40,8 @@ interface RankZeroApi {
     @POST("v1/party/leave") suspend fun leaveParty()
     @POST("v1/party/invite") suspend fun renewInvite(): PartyResponse
     @DELETE("v1/party/members/{userId}") suspend fun removeMember(@Path("userId") userId: String): PartyResponse
+    @POST("v1/party/match") suspend fun findMatch(): MatchResultDto
+    @DELETE("v1/party/match") suspend fun stopMatch()
     @GET("v1/party/chat") suspend fun chat(@Query("before") before: Long? = null): ChatPageDto
     @POST("v1/party/chat") suspend fun sendChat(@Body body: SendChatRequest): SendChatResponse
     @POST("v1/party/chat/{id}/report") suspend fun reportMessage(@Path("id") id: String, @Body body: ReportRequest)

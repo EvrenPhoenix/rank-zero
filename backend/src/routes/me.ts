@@ -432,6 +432,7 @@ const EXPORT_TABLES = [
   ["rift_hits", "user_id"],
   ["blocks", "user_id"],
   ["reports", "reporter_id"],
+  ["match_queue", "user_id"],
 ] as const;
 
 meRoutes.openapi(
@@ -490,6 +491,7 @@ meRoutes.openapi(
     if (left?.ended) await partyEnded(c.env, left.partyId);
     else if (left) await afterMembersChanged(c.env, left.partyId, userId);
     await deleteChatOf(c.env, userId);
+    await c.env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId).run();
     return c.body(null, 204);
   },
 );

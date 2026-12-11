@@ -4,6 +4,7 @@ import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rate-limit";
 import { afterMembersChanged, partyEnded } from "../services/chat";
+import { findMatch, matchingSince, stopMatching } from "../services/match";
 import { createParty, joinParty, leaveParty, myParty, PARTY_MAX, removeMember, renewInvite } from "../services/party";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -47,10 +48,14 @@ const PartySchema = z
         hits: z.array(z.object({ userId: z.string(), damage: z.number().int() })),
       })
       .openapi("Rift", { description: "The party's weekly shared boss (ADR-0014)" }),
+    matched: z.boolean().openapi({ description: "Made by matchmaking (strangers): signals-only chat" }),
   })
   .openapi("Party");
 
-const PartyResponse = z.object({ party: PartySchema.nullable() });
+const PartyResponse = z.object({
+  party: PartySchema.nullable(),
+  matchingSince: z.string().nullable().optional().openapi({ description: "Set while you wait for a match (GET only)" }),
+});
 
 export const partyRoutes = new OpenAPIHono<AppBindings>();
 partyRoutes.use("/v1/party", requireAuth);
@@ -74,7 +79,54 @@ partyRoutes.openapi(
     summary: "Your party, or null",
     responses: { 200: { description: "Party", ...json(PartyResponse) }, ...errors },
   }),
-  async (c) => c.json({ party: await myParty(c.env.DB, c.get("userId")) }, 200),
+  async (c) => {
+    const userId = c.get("userId");
+    const party = await myParty(c.env.DB, userId);
+    const since = party ? null : await matchingSince(c.env.DB, userId);
+    return c.json({ party, matchingSince: since === null ? null : new Date(since).toISOString() }, 200);
+  },
+);
+
+const MatchResponse = z
+  .object({
+    status: z.enum(["matched", "waiting"]),
+    party: PartySchema.nullable(),
+    waitingSince: z.string().nullable(),
+  })
+  .openapi("MatchResult");
+
+partyRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/party/match",
+    tags: ["party"],
+    security,
+    summary: "Find a party (18+): join a matched party, make one with someone waiting, or wait",
+    responses: { 200: { description: "Matched or waiting", ...json(MatchResponse) }, ...errors },
+  }),
+  async (c) => {
+    const r = await findMatch(c.env.DB, c.get("userId"));
+    if (r.status === "matched") {
+      await afterMembersChanged(c.env, r.party.id);
+      return c.json({ status: r.status, party: r.party, waitingSince: null }, 200);
+    }
+    return c.json({ status: r.status, party: null, waitingSince: new Date(r.since).toISOString() }, 200);
+  },
+);
+
+partyRoutes.openapi(
+  createRoute({
+    method: "delete",
+    path: "/v1/party/match",
+    tags: ["party"],
+    security,
+    summary: "Stop looking for a party",
+    responses: { 204: { description: "Stopped" }, ...errors },
+  }),
+  async (c) => {
+    await stopMatching(c.env.DB, c.get("userId"));
+    return c.body(null, 204);
+  },
 );
 
 partyRoutes.openapi(
