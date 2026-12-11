@@ -991,6 +991,10 @@
           },
           "rift": {
             "$ref": "#/components/schemas/Rift"
+          },
+          "matched": {
+            "type": "boolean",
+            "description": "Made by matchmaking (strangers): signals-only chat"
           }
         },
         "required": [
@@ -999,7 +1003,8 @@
           "inviteExpiresAt",
           "maxMembers",
           "members",
-          "rift"
+          "rift",
+          "matched"
         ]
       },
       "PartyMember": {
@@ -1105,6 +1110,32 @@
           "hits"
         ],
         "description": "The party's weekly shared boss (ADR-0014)"
+      },
+      "MatchResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "matched",
+              "waiting"
+            ]
+          },
+          "party": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "waitingSince": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "party",
+          "waitingSince"
+        ]
       },
       "ChatPage": {
         "type": "object",
@@ -2661,6 +2692,13 @@
                   "properties": {
                     "party": {
                       "$ref": "#/components/schemas/Party"
+                    },
+                    "matchingSince": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Set while you wait for a match (GET only)"
                     }
                   },
                   "required": [
@@ -2752,6 +2790,13 @@
                   "properties": {
                     "party": {
                       "$ref": "#/components/schemas/Party"
+                    },
+                    "matchingSince": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Set while you wait for a match (GET only)"
                     }
                   },
                   "required": [
@@ -2760,6 +2805,167 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/party/match": {
+      "post": {
+        "tags": [
+          "party"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find a party (18+): join a matched party, make one with someone waiting, or wait",
+        "responses": {
+          "200": {
+            "description": "Matched or waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "party"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop looking for a party",
+        "responses": {
+          "204": {
+            "description": "Stopped"
           },
           "400": {
             "description": "Bad request",
@@ -2864,6 +3070,13 @@
                   "properties": {
                     "party": {
                       "$ref": "#/components/schemas/Party"
+                    },
+                    "matchingSince": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Set while you wait for a match (GET only)"
                     }
                   },
                   "required": [
@@ -3035,6 +3248,13 @@
                   "properties": {
                     "party": {
                       "$ref": "#/components/schemas/Party"
+                    },
+                    "matchingSince": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Set while you wait for a match (GET only)"
                     }
                   },
                   "required": [
@@ -3140,6 +3360,13 @@
                   "properties": {
                     "party": {
                       "$ref": "#/components/schemas/Party"
+                    },
+                    "matchingSince": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Set while you wait for a match (GET only)"
                     }
                   },
                   "required": [

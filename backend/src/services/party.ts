@@ -8,6 +8,7 @@ import { gameConfig as cfg, isoWeekday } from "../domain/game";
 import { uuid } from "../lib/auth/crypto";
 import { AppError } from "../lib/errors";
 import { localDate } from "../lib/time";
+import { isAdult } from "./age";
 import { getSettings, getTimezone } from "./player";
 import { onMemberJoined, riftView, type RiftView } from "./rift";
 import { buildStatus } from "./status";
@@ -39,6 +40,8 @@ export interface PartyView {
   maxMembers: number;
   members: PartyMemberView[];
   rift: RiftView;
+  /** Made by matchmaking (strangers): signals-only chat. */
+  matched: boolean;
 }
 
 /** A random invite code; rejection sampling keeps every symbol equally likely. */
@@ -65,13 +68,13 @@ export async function getMembership(db: D1Database, userId: string) {
     .first<{ partyId: string; role: "leader" | "member" }>();
 }
 
-async function requireReady(db: D1Database, userId: string) {
+export async function requireReady(db: D1Database, userId: string) {
   const profile = await db.prepare("SELECT 1 AS ok FROM profiles WHERE user_id = ?").bind(userId).first();
   const settings = await getSettings(db, userId);
   if (!profile || !settings?.startDate) throw new AppError("conflict", "Finish your Awakening first.");
 }
 
-async function requireNoParty(db: D1Database, userId: string) {
+export async function requireNoParty(db: D1Database, userId: string) {
   if (await getMembership(db, userId)) throw new AppError("conflict", "You're already in a party. Leave it first.");
 }
 
@@ -106,19 +109,36 @@ async function writeInvite(
 export async function createParty(db: D1Database, userId: string): Promise<PartyView> {
   await requireReady(db, userId);
   await requireNoParty(db, userId);
+  const id = await insertParty(db, [userId]);
+  return loadParty(db, id, userId);
+}
+
+/**
+ * A new party with its first members (the first leads) and a fresh invite code.
+ * Matchmaking passes the band and UTC offset it matched on. Members leave the match queue.
+ */
+export async function insertParty(
+  db: D1Database,
+  userIds: string[],
+  match?: { band: string; offset: number },
+): Promise<string> {
   const id = uuid();
   const now = Date.now();
   await writeInvite(db, id, now, (code) => [
     db
       .prepare(
-        "INSERT INTO parties (id, invite_code, invite_expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+        `INSERT INTO parties (id, invite_code, invite_expires_at, created_at, updated_at, match_band, match_offset)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, code, now + INVITE_TTL_MS, now, now),
-    db
-      .prepare("INSERT INTO party_members (party_id, user_id, role, joined_at) VALUES (?, ?, 'leader', ?)")
-      .bind(id, userId, now),
+      .bind(id, code, now + INVITE_TTL_MS, now, now, match?.band ?? null, match?.offset ?? null),
+    ...userIds.map((u, i) =>
+      db
+        .prepare("INSERT INTO party_members (party_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)")
+        .bind(id, u, i === 0 ? "leader" : "member", now + i),
+    ),
+    ...userIds.map((u) => db.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(u)),
   ]);
-  return loadParty(db, id, userId);
+  return id;
 }
 
 export async function joinParty(db: D1Database, userId: string, rawCode: string): Promise<PartyView> {
@@ -126,11 +146,23 @@ export async function joinParty(db: D1Database, userId: string, rawCode: string)
   await requireNoParty(db, userId);
   const now = Date.now();
   const party = await db
-    .prepare("SELECT id FROM parties WHERE invite_code = ? AND invite_expires_at > ?")
+    .prepare(
+      "SELECT id, match_band IS NOT NULL AS matched FROM parties WHERE invite_code = ? AND invite_expires_at > ?",
+    )
     .bind(normalizeCode(rawCode), now)
-    .first<{ id: string }>();
+    .first<{ id: string; matched: number }>();
   // Same answer for unknown and expired codes: nothing to learn by guessing.
   if (!party) throw new AppError("not_found", "That invite code isn't valid. Ask for a new one.");
+  // A matched party is strangers: 18+ only, however you got its code.
+  if (party.matched && !(await isAdult(db, userId)))
+    throw new AppError("forbidden", "This party was matched with strangers, so it's for Challengers 18 and over.");
+  if (!(await addMember(db, party.id, userId))) throw new AppError("conflict", "That party is full.");
+  return loadParty(db, party.id, userId);
+}
+
+/** Adds a member if there's a seat (false when full); they leave the match queue. */
+export async function addMember(db: D1Database, partyId: string, userId: string): Promise<boolean> {
+  const now = Date.now();
   let added: D1Result;
   try {
     // Conditional insert: D1 runs writes one at a time, so two joins can't both take the last seat.
@@ -139,16 +171,17 @@ export async function joinParty(db: D1Database, userId: string, rawCode: string)
         `INSERT INTO party_members (party_id, user_id, role, joined_at)
          SELECT ?1, ?2, 'member', ?3 WHERE (SELECT COUNT(*) FROM party_members WHERE party_id = ?1) < ?4`,
       )
-      .bind(party.id, userId, now, PARTY_MAX)
+      .bind(partyId, userId, now, PARTY_MAX)
       .run();
   } catch (e) {
     if (isUniqueError(e, "party_members.user_id"))
       throw new AppError("conflict", "You're already in a party. Leave it first.");
     throw e;
   }
-  if (!added.meta.changes) throw new AppError("conflict", "That party is full.");
-  await onMemberJoined(db, party.id, userId);
-  return loadParty(db, party.id, userId);
+  if (!added.meta.changes) return false;
+  await db.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId).run();
+  await onMemberJoined(db, partyId, userId);
+  return true;
 }
 
 /**
@@ -236,9 +269,11 @@ async function memberView(
 
 export async function loadParty(db: D1Database, partyId: string, viewerId: string): Promise<PartyView> {
   const party = await db
-    .prepare("SELECT id, invite_code AS inviteCode, invite_expires_at AS expires FROM parties WHERE id = ?")
+    .prepare(
+      "SELECT id, invite_code AS inviteCode, invite_expires_at AS expires, match_band AS band FROM parties WHERE id = ?",
+    )
     .bind(partyId)
-    .first<{ id: string; inviteCode: string | null; expires: number | null }>();
+    .first<{ id: string; inviteCode: string | null; expires: number | null; band: string | null }>();
   if (!party) throw new AppError("not_found", "You're not in a party.");
   const rows = (
     await db
@@ -254,6 +289,7 @@ export async function loadParty(db: D1Database, partyId: string, viewerId: strin
     maxMembers: PARTY_MAX,
     members: await Promise.all(rows.map((r) => memberView(db, r))),
     rift: await riftView(db, partyId, viewerId),
+    matched: party.band !== null,
   };
 }
 

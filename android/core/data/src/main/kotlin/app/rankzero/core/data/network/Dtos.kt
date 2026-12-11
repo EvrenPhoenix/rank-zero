@@ -224,8 +224,15 @@ data class SyncResponseDto(
     val maxMembers: Int = 5,
     val members: List<PartyMemberDto>,
     val rift: RiftDto,
+    /** Made by matchmaking (strangers): the chat is signals only. */
+    val matched: Boolean = false,
 )
-@Serializable data class PartyResponse(val party: PartyDto? = null)
+@Serializable data class PartyResponse(
+    val party: PartyDto? = null,
+    /** Set while you wait for a match. */
+    val matchingSince: String? = null,
+)
+@Serializable data class MatchResultDto(val status: String, val party: PartyDto? = null, val waitingSince: String? = null)
 @Serializable data class JoinPartyRequest(val code: String)
 
 // party chat (ADR-0014)

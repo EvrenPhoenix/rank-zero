@@ -9,6 +9,7 @@
 import type { ChatMessage, PartyRoom } from "../do/party-room";
 import { uuid } from "../lib/auth/crypto";
 import { AppError } from "../lib/errors";
+import { ADULT_YEAR_GAP } from "./age";
 import { getMembership } from "./party";
 
 export const SIGNALS = ["lets_go", "done_today", "you_got_this", "rest_day"] as const;
@@ -16,26 +17,28 @@ export type Signal = (typeof SIGNALS)[number];
 export type ChatMode = "text" | "signals";
 export const TEXT_MAX = 300;
 export const PAGE_MAX = 50;
-/**
- * Only a birth year is stored, so someone born this many years ago may still be 17.
- * One more year makes 18+ certain (the safe side for minors).
- */
-export const ADULT_YEAR_GAP = 19;
+export { ADULT_YEAR_GAP } from "./age";
 
 export function room(env: Env, partyId: string): DurableObjectStub<PartyRoom> {
   return env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(partyId));
 }
 
-/** "text" only when every member is surely 18+; a missing birth year counts as not. */
+/**
+ * "text" only for an invite-code party whose members are all surely 18+; a missing
+ * birth year counts as not.
+ */
 export async function chatMode(db: D1Database, partyId: string, year = new Date().getUTCFullYear()): Promise<ChatMode> {
   const r = await db
     .prepare(
-      `SELECT COUNT(*) AS n FROM party_members m JOIN users u ON u.id = m.user_id
-       WHERE m.party_id = ? AND (u.birth_year IS NULL OR ? - u.birth_year < ?)`,
+      `SELECT
+         (SELECT match_band FROM parties WHERE id = ?1) AS band,
+         (SELECT COUNT(*) FROM party_members m JOIN users u ON u.id = m.user_id
+          WHERE m.party_id = ?1 AND (u.birth_year IS NULL OR ?2 - u.birth_year < ?3)) AS n`,
     )
     .bind(partyId, year, ADULT_YEAR_GAP)
-    .first<{ n: number }>();
-  return r?.n === 0 ? "text" : "signals";
+    .first<{ band: string | null; n: number }>();
+  // Matched parties (strangers) stay on signals even when everyone is 18+.
+  return r && r.band === null && r.n === 0 ? "text" : "signals";
 }
 
 // Web addresses in any common form: a scheme, "www.", a name ending in a well-known
