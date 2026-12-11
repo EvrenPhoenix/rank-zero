@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
@@ -91,6 +92,7 @@ fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, 
             "$value$suffix",
             style = MaterialTheme.typography.displaySmall,
             color = RzColors.TextPrimary,
+            textAlign = TextAlign.Center,
             modifier = Modifier.defaultMinSize(minWidth = 96.dp),
         )
         StepButton("+", "Increase", enabled = value < max) { onChange((value + step).coerceAtMost(max)) }
