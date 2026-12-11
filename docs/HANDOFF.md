@@ -46,8 +46,8 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #48: screenshots for Exercise, Check-in and Settings too (16 shots, all with the raw-key check); Settings: a visible switch (`RzSwitch`, also in onboarding), outline buttons, reminder labels moved to strings.xml.
      - #51: **Halo look** (Evren switched from Hairline after trying it): gradient-edged glowing panels, gradient pill buttons, ring badge with XP arc, gradient bars, dot labels, round figure discs. Wording fix kept.
      - #49: screenshots for Sign-in, Onboarding (5 steps) and Awakening (incl. result): 25 shots, every screen covered. Polish from them: outline buttons as tall as primary ones, stepper value centred, a ring marks the picked sigil, Back is an outline button.
-   - Ideas queued:
-     - Compare screenshots against stored ones in CI (needs fixed fonts and a time-free greeting first).
+     - #53: screenshot comparison: every shot is checked against a stored half-size PNG (`app/src/test/screenshots/`), so an accidental UI change fails CI. Fonts were already identical locally and on CI; the Today greeting now takes a fixed hour in tests. Re-record command in CLAUDE.md.
+   - Ideas queued: none right now; Phase 2 (Parties) waits on Evren's OK.
 4. Decisions done (2026-12-11):
    - #36: AI opt-in (migration 0005, Settings switch).
    - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.
