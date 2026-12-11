@@ -10,6 +10,7 @@ import { authRoutes } from "./routes/auth";
 import { configRoutes } from "./routes/config";
 import { healthRoutes } from "./routes/health";
 import { meRoutes } from "./routes/me";
+import { partyRoutes } from "./routes/party";
 import { questRoutes } from "./routes/quests";
 
 export const API_VERSION = "0.1.0";
@@ -44,6 +45,7 @@ export function createApp() {
   app.route("/", authRoutes);
   app.route("/", meRoutes);
   app.route("/", questRoutes);
+  app.route("/", partyRoutes);
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
