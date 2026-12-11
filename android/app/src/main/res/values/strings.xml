@@ -190,4 +190,34 @@
     <string name="celebrate_level">Level %1$d</string>
     <string name="rankup_before">Before</string>
     <string name="rankup_after">After</string>
+
+    <!-- Party (ADR-0014). Game words (Rift, Party) come from game-strings via term(). -->
+    <string name="party_intro">Train with up to 4 friends. Every quest you finish hits your party\'s weekly %1$s, and clearing it gives everyone XP.</string>
+    <string name="party_create">Create a party</string>
+    <string name="party_join_label">Join with a code</string>
+    <string name="party_code_field">Invite code</string>
+    <string name="party_join">Join</string>
+    <string name="party_rift_label">%1$s · this week</string>
+    <string name="party_rift_hp">HP %1$d / %2$d</string>
+    <string name="party_rift_hint">Each finished daily quest hits for up to 100. Rest days never count against you.</string>
+    <string name="party_rift_sealed">Sealed</string>
+    <string name="party_rift_cleared">+150 XP for everyone who dealt damage this week. A new one opens on Monday.</string>
+    <string name="party_members_label">Members %1$d/%2$d</string>
+    <string name="party_leader">Leader</string>
+    <string name="party_member_line">Rank %1$s · Lv. %2$d</string>
+    <string name="party_today_done">Done today</string>
+    <string name="party_today_open">Not yet</string>
+    <string name="party_today_rest">Rest day</string>
+    <string name="party_hits">Dealt %1$d</string>
+    <string name="party_remove">Remove</string>
+    <string name="party_remove_confirm">Remove %1$s from the party?</string>
+    <string name="party_invite_label">Invite</string>
+    <string name="party_invite_until">Valid until %1$s</string>
+    <string name="party_invite_expired">This code has expired.</string>
+    <string name="party_share">Share invite</string>
+    <string name="party_share_text">Join my party in Rank Zero. Code: %1$s</string>
+    <string name="party_new_code">New code</string>
+    <string name="party_leave">Leave party</string>
+    <string name="party_leave_confirm">Leave this party? You can join again with a new code.</string>
+    <string name="party_leave_confirm_leader">Leave this party? The longest-standing member becomes leader.</string>
 </resources>

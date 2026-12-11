@@ -25,6 +25,8 @@ import app.rankzero.android.feature.intro.IntroScreen
 import app.rankzero.android.feature.onboarding.OnbStep
 import app.rankzero.android.feature.onboarding.OnbUi
 import app.rankzero.android.feature.onboarding.OnboardingContent
+import app.rankzero.android.feature.party.PartyContent
+import app.rankzero.android.feature.party.PartyUi
 import app.rankzero.android.feature.settings.SettingsContent
 import app.rankzero.android.feature.status.StatusContent
 import app.rankzero.android.feature.titles.TitlesContent
@@ -34,6 +36,7 @@ import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.repository.GameData
+import app.rankzero.core.designsystem.component.AvatarSpec
 import app.rankzero.core.designsystem.component.systemBackdrop
 import app.rankzero.core.designsystem.theme.RankZeroTheme
 import app.rankzero.core.domain.game.Track
@@ -132,6 +135,14 @@ class ScreenshotTest {
 
     @Test fun awakeningResult() = shot("25-awakening-result") { awakening(AwkUi(step = AwkStep.RESULT, result = Samples.awakeningResult())) }
 
+    @Test fun partyNone() = shot("26-party-none") { party(PartyUi(loading = false)) }
+
+    @Test fun party() = shot("27-party") { party(PartyUi(loading = false, party = Samples.party(), myUserId = Samples.MY_ID)) }
+
+    @Test fun partyRiftCleared() = shot("28-party-rift-cleared") {
+        party(PartyUi(loading = false, party = Samples.party(cleared = true), myUserId = "u-wren"))
+    }
+
     @Test fun guardCatchesRawKeys() {
         val failure = assertThrows(AssertionError::class.java) { shot("raw-key", save = false) { Text("knee_pushup_name") } }
         assertThat(failure).hasMessageThat().contains("knee_pushup_name")
@@ -161,6 +172,22 @@ class ScreenshotTest {
         onEdit = {},
         onBack = {},
         onNext = {},
+    )
+
+    @Composable
+    private fun party(ui: PartyUi) = PartyContent(
+        ui,
+        avatarOf = { id ->
+            val a = gameData.avatars.firstOrNull { it.id == id } ?: gameData.avatars.first()
+            AvatarSpec(a.id, a.shape, a.palette, a.glyph)
+        },
+        onRetry = {},
+        onCreate = {},
+        onJoin = {},
+        onShare = {},
+        onRenew = {},
+        onRemove = {},
+        onLeave = {},
     )
 
     @Composable

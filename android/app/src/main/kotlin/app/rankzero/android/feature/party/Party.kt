@@ -1,0 +1,330 @@
+package app.rankzero.android.feature.party
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.rankzero.android.R
+import app.rankzero.android.ui.Loading
+import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.term
+import app.rankzero.android.ui.titleName
+import app.rankzero.core.data.network.PartyDto
+import app.rankzero.core.data.network.PartyMemberDto
+import app.rankzero.core.data.repository.GameData
+import app.rankzero.core.data.repository.PartyRepository
+import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.data.repository.userMessage
+import app.rankzero.core.designsystem.component.AvatarSigil
+import app.rankzero.core.designsystem.component.AvatarSpec
+import app.rankzero.core.designsystem.component.EnergyBar
+import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.LineButton
+import app.rankzero.core.designsystem.component.Rank
+import app.rankzero.core.designsystem.component.RankBadge
+import app.rankzero.core.designsystem.component.RzIcon
+import app.rankzero.core.designsystem.component.RzIconView
+import app.rankzero.core.designsystem.component.RzTextField
+import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.theme.RzColors
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PartyUi(
+    /** Nothing fetched yet. */
+    val loading: Boolean = true,
+    /** The last fetch failed and there is nothing to show. */
+    val failed: Boolean = false,
+    val party: PartyDto? = null,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val myUserId: String? = null,
+)
+
+@HiltViewModel
+class PartyViewModel @Inject constructor(
+    private val parties: PartyRepository,
+    private val player: PlayerRepository,
+    val gameData: GameData,
+) : ViewModel() {
+    private val _ui = MutableStateFlow(PartyUi())
+    val ui = _ui.asStateFlow()
+
+    fun refresh() = viewModelScope.launch {
+        val me = player.cachedMe()?.userId
+        parties.party()
+            .onSuccess { p -> _ui.update { it.copy(loading = false, failed = false, party = p, myUserId = me) } }
+            .onFailure { _ui.update { it.copy(loading = false, failed = it.party == null, myUserId = me) } }
+    }
+
+    private fun act(block: suspend () -> Result<PartyDto?>) = viewModelScope.launch {
+        _ui.update { it.copy(busy = true, error = null) }
+        val r = block()
+        _ui.update { it.copy(busy = false, party = r.getOrElse { _ -> it.party }, error = r.exceptionOrNull()?.userMessage()) }
+    }
+
+    fun create() = act { parties.create() }
+    fun join(code: String) = act { parties.join(code) }
+    fun renewInvite() = act { parties.renewInvite() }
+    fun remove(userId: String) = act { parties.remove(userId) }
+    fun leave() = act { parties.leave().map { null } }
+}
+
+/** The Party tab: your party's weekly Rift, its members and the invite, or how to start one. */
+@Composable
+fun PartyScreen(vm: PartyViewModel = hiltViewModel()) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { vm.refresh() }
+    val shareText = ui.party?.inviteCode?.let { stringResource(R.string.party_share_text, it) }
+    PartyContent(
+        ui,
+        avatarOf = { id ->
+            val a = vm.gameData.avatars.firstOrNull { it.id == id } ?: vm.gameData.avatars.first()
+            AvatarSpec(a.id, a.shape, a.palette, a.glyph)
+        },
+        onRetry = { vm.refresh() },
+        onCreate = vm::create,
+        onJoin = { vm.join(it) },
+        onShare = {
+            shareText?.let { text ->
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                context.startActivity(Intent.createChooser(send, null))
+            }
+        },
+        onRenew = vm::renewInvite,
+        onRemove = { vm.remove(it) },
+        onLeave = vm::leave,
+    )
+}
+
+@Composable
+internal fun PartyContent(
+    ui: PartyUi,
+    avatarOf: (String) -> AvatarSpec,
+    onRetry: () -> Unit,
+    onCreate: () -> Unit,
+    onJoin: (String) -> Unit,
+    onShare: () -> Unit,
+    onRenew: () -> Unit,
+    onRemove: (String) -> Unit,
+    onLeave: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(term("party"), style = MaterialTheme.typography.headlineSmall, color = RzColors.TextPrimary)
+        val party = ui.party
+        when {
+            party != null -> InParty(party, ui, avatarOf, onShare, onRenew, onRemove, onLeave)
+            ui.failed -> NoSignal(onRetry)
+            ui.loading -> Loading()
+            else -> NoParty(ui.busy, onCreate, onJoin)
+        }
+        ui.error?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+@Composable
+private fun NoParty(busy: Boolean, onCreate: () -> Unit, onJoin: (String) -> Unit) {
+    SystemWindow(label = term("party"), emphasis = true) {
+        Text(stringResource(R.string.party_intro, term("rift")), color = RzColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.padding(top = 16.dp))
+        GlowButton(stringResource(R.string.party_create), onCreate, Modifier.fillMaxWidth(), enabled = !busy, loading = busy)
+    }
+    var code by rememberSaveable { mutableStateOf("") }
+    SystemWindow(label = stringResource(R.string.party_join_label)) {
+        RzTextField(code, { code = it.take(20) }, stringResource(R.string.party_code_field), Modifier.fillMaxWidth())
+        Spacer(Modifier.padding(top = 12.dp))
+        LineButton(stringResource(R.string.party_join), { onJoin(code) }, Modifier.fillMaxWidth(), enabled = !busy && code.isNotBlank())
+    }
+}
+
+@Composable
+private fun InParty(
+    party: PartyDto,
+    ui: PartyUi,
+    avatarOf: (String) -> AvatarSpec,
+    onShare: () -> Unit,
+    onRenew: () -> Unit,
+    onRemove: (String) -> Unit,
+    onLeave: () -> Unit,
+) {
+    val iLead = party.members.any { it.userId == ui.myUserId && it.role == "leader" }
+    RiftWindow(party)
+
+    var removing by remember { mutableStateOf<PartyMemberDto?>(null) }
+    SystemWindow(label = stringResource(R.string.party_members_label, party.members.size, party.maxMembers)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val hits = party.rift.hits.associate { it.userId to it.damage }
+            party.members.forEach { m ->
+                MemberRow(m, avatarOf(m.avatarId), hits[m.userId] ?: 0, canRemove = iLead && m.userId != ui.myUserId) { removing = m }
+            }
+        }
+    }
+
+    SystemWindow(label = stringResource(R.string.party_invite_label)) {
+        val code = party.inviteCode
+        if (code != null) {
+            Text(
+                code.chunked(4).joinToString(" "),
+                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 4.sp),
+                color = RzColors.Cyan,
+            )
+            party.inviteExpiresAt?.let { Text(stringResource(R.string.party_invite_until, shortDate(it)), color = RzColors.TextMuted, style = MaterialTheme.typography.bodySmall) }
+            Spacer(Modifier.padding(top = 12.dp))
+            GlowButton(stringResource(R.string.party_share), onShare, Modifier.fillMaxWidth())
+        } else {
+            Text(stringResource(R.string.party_invite_expired), color = RzColors.TextMuted)
+        }
+        if (iLead) {
+            Spacer(Modifier.padding(top = 10.dp))
+            LineButton(stringResource(R.string.party_new_code), onRenew, Modifier.fillMaxWidth(), enabled = !ui.busy)
+        }
+    }
+
+    var leaving by remember { mutableStateOf(false) }
+    LineButton(stringResource(R.string.party_leave), { leaving = true }, Modifier.fillMaxWidth(), enabled = !ui.busy)
+
+    if (leaving) {
+        Confirm(
+            stringResource(if (iLead && party.members.size > 1) R.string.party_leave_confirm_leader else R.string.party_leave_confirm),
+            stringResource(R.string.party_leave),
+            onConfirm = { leaving = false; onLeave() },
+            onDismiss = { leaving = false },
+        )
+    }
+    removing?.let { m ->
+        Confirm(
+            stringResource(R.string.party_remove_confirm, m.username),
+            stringResource(R.string.party_remove),
+            onConfirm = { removing = null; onRemove(m.userId) },
+            onDismiss = { removing = null },
+        )
+    }
+}
+
+/** The weekly shared boss: HP drains as the party finishes quests. */
+@Composable
+private fun RiftWindow(party: PartyDto) {
+    val r = party.rift
+    val cleared = r.clearedAt != null
+    SystemWindow(label = stringResource(R.string.party_rift_label, term("rift")), emphasis = true) {
+        val left = (r.hp - r.damage).coerceAtLeast(0)
+        Text(
+            if (cleared) stringResource(R.string.party_rift_sealed) else stringResource(R.string.party_rift_hp, left, r.hp),
+            style = MaterialTheme.typography.titleLarge,
+            color = if (cleared) RzColors.Cyan else RzColors.TextPrimary,
+        )
+        Spacer(Modifier.padding(top = 10.dp))
+        // HP drains in violet; once sealed the bar fills with the cyan-to-violet seal.
+        if (cleared) EnergyBar(1f, Modifier.fillMaxWidth())
+        else EnergyBar(if (r.hp == 0) 0f else left / r.hp.toFloat(), Modifier.fillMaxWidth(), color = RzColors.Violet)
+        Spacer(Modifier.padding(top = 10.dp))
+        Text(
+            stringResource(if (cleared) R.string.party_rift_cleared else R.string.party_rift_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (cleared) RzColors.Cyan else RzColors.TextMuted,
+        )
+    }
+}
+
+@Composable
+private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, canRemove: Boolean, onRemove: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AvatarSigil(avatar, size = 44.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(m.username, color = RzColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+                if (m.role == "leader") {
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.party_leader), color = RzColors.Violet, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Text(
+                listOfNotNull(stringResource(R.string.party_member_line, m.rank, m.level), m.titleId?.let { titleName(it) }).joinToString(" · "),
+                color = RzColors.TextMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val (text, color) = when (m.today) {
+                    "done" -> stringResource(R.string.party_today_done) to RzColors.Cyan
+                    "rest" -> stringResource(R.string.party_today_rest) to RzColors.TextMuted
+                    else -> stringResource(R.string.party_today_open) to RzColors.TextFaint
+                }
+                if (m.today == "done") RzIconView(RzIcon.CHECK, RzColors.Cyan, size = 14.dp)
+                Text(text, color = color, style = MaterialTheme.typography.labelMedium)
+                if (m.streak > 0) {
+                    Spacer(Modifier.width(10.dp))
+                    RzIconView(RzIcon.FLAME, RzColors.Warning, size = 13.dp)
+                    Text("${m.streak}", color = RzColors.Warning, style = MaterialTheme.typography.labelMedium)
+                }
+                if (hits > 0) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.party_hits, hits), color = RzColors.SoftCyan, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        RankBadge(runCatching { Rank.valueOf(m.rank) }.getOrDefault(Rank.E), size = 36.dp)
+        if (canRemove) {
+            TextButton(onClick = onRemove, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(stringResource(R.string.party_remove), color = RzColors.TextMuted, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Confirm(text: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(action, color = RzColors.Danger) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private val SHORT_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
+
+private fun shortDate(iso: String): String =
+    runCatching { SHORT_DATE.format(Instant.parse(iso).atZone(ZoneId.systemDefault())) }.getOrDefault(iso.take(10))
