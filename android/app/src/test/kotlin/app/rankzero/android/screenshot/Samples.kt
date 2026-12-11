@@ -1,5 +1,9 @@
 package app.rankzero.android.screenshot
 
+import app.rankzero.android.feature.party.ChatItem
+import app.rankzero.android.feature.party.ChatMember
+import app.rankzero.android.feature.party.ChatUi
+import app.rankzero.android.feature.party.SendState
 import app.rankzero.core.data.network.AwakeningResultDto
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.NextRankDto
@@ -169,4 +173,30 @@ internal object Samples {
             hits = listOf(RiftHitDto(MY_ID, 200), RiftHitDto("u-wren", 100), RiftHitDto("u-sable", 75)),
         ),
     )
+
+    /** An evening in party chat (times in UTC); text only when [mode] is "text". */
+    fun chat(mode: String): ChatUi {
+        val t = java.time.Instant.parse("2026-12-10T18:02:00Z").toEpochMilli()
+        val min = 60_000L
+        val all = listOf(
+            ChatItem("m1", "u-wren", "text", "Leg day done. Who's next?", t),
+            ChatItem("m2", "u-sable", "signal", "rest_day", t + 3 * min),
+            ChatItem("m3", MY_ID, "signal", "you_got_this", t + 4 * min),
+            ChatItem("m4", "u-wren", "text", "The Rift is under half. Two more days like this and it's sealed.", t + 24 * 3600_000L + 7 * min),
+            ChatItem("m5", MY_ID, "text", "On it after work.", t + 24 * 3600_000L + 9 * min),
+            ChatItem("c6", MY_ID, "signal", "lets_go", t + 24 * 3600_000L + 10 * min, SendState.SENDING),
+        )
+        return ChatUi(
+            loading = false,
+            mode = mode,
+            items = if (mode == "text") all else all.filter { it.kind == "signal" },
+            members = mapOf(
+                MY_ID to ChatMember("Kestrel", "a01"),
+                "u-wren" to ChatMember("Wren", "a03"),
+                "u-sable" to ChatMember("Sable", "a05"),
+            ),
+            myUserId = MY_ID,
+            live = true,
+        )
+    }
 }
