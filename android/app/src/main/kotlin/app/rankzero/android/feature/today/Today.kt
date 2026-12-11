@@ -130,13 +130,15 @@ internal fun TodayContent(
     onRetry: () -> Unit,
     onOpenExercise: (String, Int) -> Unit,
     onCheckin: (String) -> Unit,
+    /** Hour of day for the greeting; screenshot tests pin it so shots don't change with the clock. */
+    hour: Int = remember { LocalTime.now().hour },
 ) {
     val q = ui.quest
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Greeting(ui.me)
+        Greeting(ui.me, hour)
         ui.me?.status?.let { PlayerHud(it, takeXpGain) }
         // Only speak up when something is off: "online" is the normal state and needs no badge.
         when {
@@ -182,9 +184,8 @@ internal fun TodayContent(
 }
 
 @Composable
-private fun Greeting(me: MeDto?) {
+private fun Greeting(me: MeDto?, hour: Int) {
     val name = me?.profile?.username ?: term("player")
-    val hour = remember { LocalTime.now().hour }
     val res = when (hour) {
         in 5..11 -> R.string.today_greet_morning
         in 12..17 -> R.string.today_greet_afternoon
