@@ -106,6 +106,19 @@ describe("tuneQuest", () => {
     expect(await tuneQuest(aiEnv(), job(p.userId), reply(EASE_80))).toEqual({ status: "skipped", reason: "user_cap" });
   });
 
+  it("logs the model that actually answered (the fallback when the primary failed)", async () => {
+    const p = await player();
+    const viaFallback: ChatFn = async () => ({
+      text: EASE_80,
+      tokensIn: 1,
+      tokensOut: 1,
+      latencyMs: 5,
+      model: "backup",
+    });
+    await tuneQuest(aiEnv(), job(p.userId), viaFallback);
+    expect((await rows(p.userId)).map((r) => r.model)).toEqual(["backup"]);
+  });
+
   it("never replaces a quest the Challenger already started", async () => {
     const p = await player();
     const e = p.today.exercises[0]!;
@@ -277,6 +290,26 @@ describe("openAiCompatibleChat", () => {
     const fetcher = vi.fn(async (_u: RequestInfo | URL, _i?: RequestInit) => ok());
     await openAiCompatibleChat({ ...cfg, AI_REASONING_EFFORT: "none" }, fetcher as typeof fetch)([]);
     expect(JSON.parse(String(fetcher.mock.calls[0]![1]!.body))).toMatchObject({ reasoning_effort: "none" });
+  });
+
+  it("tries the fallback model once when the primary fails, and says which model answered", async () => {
+    const models: string[] = [];
+    const fetcher = vi.fn(async (_u: RequestInfo | URL, i?: RequestInit) => {
+      const model = JSON.parse(String(i!.body)).model as string;
+      models.push(model);
+      return model === "m" ? new Response("gone", { status: 404 }) : ok();
+    });
+    const r = await openAiCompatibleChat({ ...cfg, AI_FALLBACK_MODEL: "backup" }, fetcher as typeof fetch)([]);
+    expect(models).toEqual(["m", "backup"]);
+    expect(r.model).toBe("backup");
+    // No fallback configured (or the same model): the primary's error stands.
+    for (const fb of [undefined, "m"]) {
+      const f = vi.fn(async () => new Response("gone", { status: 404 }));
+      await expect(openAiCompatibleChat({ ...cfg, AI_FALLBACK_MODEL: fb }, f as typeof fetch)([])).rejects.toThrow(
+        AiCallError,
+      );
+      expect(f).toHaveBeenCalledTimes(1);
+    }
   });
 
   it("goes through AI Gateway when configured", async () => {

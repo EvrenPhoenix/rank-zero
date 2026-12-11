@@ -82,7 +82,7 @@ export async function tuneQuest(env: TuneEnv, job: TuneJob, chat: ChatFn, nowMs 
 
   const record = async (
     o: TuneOutcome,
-    call?: { latencyMs: number; tokensIn: number | null; tokensOut: number | null },
+    call?: { latencyMs: number; tokensIn: number | null; tokensOut: number | null; model?: string },
   ) => {
     await db
       .prepare(
@@ -97,7 +97,7 @@ export async function tuneQuest(env: TuneEnv, job: TuneJob, chat: ChatFn, nowMs 
         o.status,
         o.action ?? null,
         o.reason ?? null,
-        env.AI_MODEL,
+        call?.model ?? env.AI_MODEL,
         PROMPT_VERSION,
         call?.latencyMs ?? null,
         call?.tokensIn ?? null,
