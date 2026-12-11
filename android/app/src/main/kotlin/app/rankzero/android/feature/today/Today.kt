@@ -39,6 +39,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.ui.Loading
+import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.systemLine
@@ -63,6 +65,9 @@ import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.LocalTime
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,30 +77,34 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalTime
-import javax.inject.Inject
 
-data class TodayUi(val date: String, val quest: QuestDto? = null, val me: MeDto? = null, val offline: Boolean = false, val pending: Int = 0)
+data class TodayUi(val date: String, val quest: QuestDto? = null, val me: MeDto? = null, val offline: Boolean = false, val pending: Int = 0, val loading: Boolean = true)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TodayViewModel @Inject constructor(private val quests: QuestRepository, private val player: PlayerRepository) : ViewModel() {
     private val date = MutableStateFlow(LocalDate.now().toString())
     private val offline = MutableStateFlow(false)
+    private val loading = MutableStateFlow(true)
     private var seenXp: Int? = null
 
-    val ui: StateFlow<TodayUi> = combine(date.flatMapLatest { quests.observeQuest(it) }, player.me, offline, quests.pendingCount, date) { q, me, off, pending, d ->
-        TodayUi(d, q, me, off, pending)
+    private val net = combine(offline, loading) { off, load -> off to load }
+    val ui: StateFlow<TodayUi> = combine(date.flatMapLatest { quests.observeQuest(it) }, player.me, net, quests.pendingCount, date) { q, me, n, pending, d ->
+        TodayUi(d, q, me, n.first, pending, n.second)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUi(LocalDate.now().toString()))
 
     /** Called on open: new day? -> pull from the server; offline -> build today's quest on the phone. */
     fun refresh() = viewModelScope.launch {
-        date.value = LocalDate.now().toString()
-        val ok = quests.refresh().isSuccess
-        offline.value = !ok
-        if (!ok) quests.ensureLocalQuest(date.value, player.cachedMe())
-        if (ok) player.refreshMe()
+        loading.value = true
+        try {
+            date.value = LocalDate.now().toString()
+            val ok = quests.refresh().isSuccess
+            offline.value = !ok
+            if (!ok) quests.ensureLocalQuest(date.value, player.cachedMe())
+            if (ok) player.refreshMe()
+        } finally {
+            loading.value = false
+        }
     }
 
     /** XP earned since Today last showed the bar (0 the first time). Lives as long as the Today tab does. */
@@ -119,16 +128,20 @@ fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Un
         ui.me?.status?.let { PlayerHud(it, vm::takeXpGain) }
         // Only speak up when something is off: "online" is the normal state and needs no badge.
         when {
-            ui.offline -> SystemStatus(systemLine("hud_offline"), RzColors.Warning, pulsing = false)
+            ui.offline && q != null -> SystemStatus(systemLine("hud_offline"), RzColors.Warning, pulsing = false)
             ui.pending > 0 -> SystemStatus(systemLine("hud_syncing") + " · ${ui.pending}", RzColors.Cyan, pulsing = true)
         }
         if (q == null) {
-            SystemStatus(stringResource(R.string.syncing), RzColors.Cyan, pulsing = true)
+            // Nothing saved for today yet: wait for the server, or say plainly that it can't be reached.
+            if (ui.offline && !ui.loading) NoSignal(onRetry = { vm.refresh() }) else Loading()
             return@Column
         }
         SystemWindow(label = term("system"), code = q.date) {
             SystemText(systemLine(q.messageKey), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
             if (q.source == "ai") TunedMark()
+            if (ui.me?.status?.questsCompleted == 0 && q.exercises.isNotEmpty() && q.completion < 100) {
+                SystemText(systemLine("first_day"), style = MaterialTheme.typography.bodyMedium, color = RzColors.Cyan)
+            }
             if (q.exercises.isNotEmpty()) {
                 EnergyBar(q.completion / 100f)
                 Text(

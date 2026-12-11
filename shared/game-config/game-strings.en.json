@@ -70,7 +70,9 @@
     "hud_online": "System online",
     "hud_syncing": "Syncing",
     "hud_offline": "Offline · saved on device",
-    "hud_boot": "Linking to the System"
+    "hud_boot": "Linking to the System",
+    "first_day": "Day one, Challenger. Everyone starts at zero. Finish this quest to earn your first title.",
+    "no_signal": "The System can't reach the server right now. Connect to the internet and try again. Nothing you've done is lost."
   },
   "exercises": {
     "wall_pushup_name": "Wall push-up",
