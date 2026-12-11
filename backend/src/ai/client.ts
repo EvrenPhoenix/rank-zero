@@ -5,6 +5,8 @@ export interface ChatResult {
   tokensIn: number | null;
   tokensOut: number | null;
   latencyMs: number;
+  /** The model that answered (the fallback when the primary failed). */
+  model?: string;
 }
 
 /** A chat call the tuner can use; injectable so tests never reach a real provider. */
@@ -27,17 +29,21 @@ export const AI_TIMEOUT_MS = 20_000;
  * retry on timeouts, network errors, 429 and 5xx. Never logs prompt or answer.
  * AI_REASONING_EFFORT (e.g. "none") is sent only when set: reasoning models
  * otherwise spend the whole small answer budget thinking and return nothing.
+ * AI_FALLBACK_MODEL, when set, gets one go if the primary model fails (after its
+ * retry): e.g. the primary is withdrawn (404) or overloaded.
  */
 export function openAiCompatibleChat(
   env: Pick<Env, "AI_BASE_URL" | "AI_MODEL" | "NVIDIA_API_KEY"> & {
     AI_GATEWAY_URL?: string;
     AI_REASONING_EFFORT?: string;
+    AI_FALLBACK_MODEL?: string;
   },
   fetcher: typeof fetch = fetch,
 ): ChatFn {
   const base = (env.AI_GATEWAY_URL || env.AI_BASE_URL).replace(/\/+$/, "");
   const reasoning = env.AI_REASONING_EFFORT ? { reasoning_effort: env.AI_REASONING_EFFORT } : {};
-  return async (messages) => {
+  const fallback = env.AI_FALLBACK_MODEL && env.AI_FALLBACK_MODEL !== env.AI_MODEL ? env.AI_FALLBACK_MODEL : null;
+  const callModel = async (model: string, messages: Parameters<ChatFn>[0]): Promise<ChatResult> => {
     let last: AiCallError | undefined;
     for (let attempt = 0; attempt < 2; attempt++) {
       const started = Date.now();
@@ -47,7 +53,7 @@ export function openAiCompatibleChat(
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.NVIDIA_API_KEY}` },
           body: JSON.stringify({
-            model: env.AI_MODEL,
+            model,
             messages,
             temperature: 0.2,
             max_tokens: 120,
@@ -82,8 +88,18 @@ export function openAiCompatibleChat(
         tokensIn: body.usage?.prompt_tokens ?? null,
         tokensOut: body.usage?.completion_tokens ?? null,
         latencyMs: Date.now() - started,
+        model,
       };
     }
     throw last ?? new AiCallError("network", "no attempt made");
+  };
+  return async (messages) => {
+    try {
+      return await callModel(env.AI_MODEL, messages);
+    } catch (e) {
+      if (!fallback || !(e instanceof AiCallError)) throw e;
+      console.info("ai primary model failed, trying fallback", { code: e.code });
+      return callModel(fallback, messages);
+    }
   };
 }
