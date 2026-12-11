@@ -109,7 +109,7 @@ fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
             Tile(s.restDaysLeftThisWeek.toString(), stringResource(R.string.status_tile_rest), RzColors.Success, Modifier.weight(1f))
         }
         if (s.dungeonsCleared > 0) Text(stringResource(R.string.status_dungeons, s.dungeonsCleared), color = RzColors.TextMuted)
-        SystemWindow(label = stringResource(R.string.status_tracks), animatedEdge = false) {
+        SystemWindow(label = stringResource(R.string.status_tracks), emphasis = false) {
             s.tracks.forEach { t ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,7 +141,7 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
         }
     }
     val met = items.count { it.first }
-    SystemWindow(label = stringResource(R.string.status_next_rank, n.rank), animatedEdge = false) {
+    SystemWindow(label = stringResource(R.string.status_next_rank, n.rank), emphasis = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RankBadge(runCatching { Rank.valueOf(n.rank) }.getOrDefault(Rank.D), size = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -161,7 +161,7 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
 /** A big number with a small label. */
 @Composable
 private fun Tile(value: String, label: String, color: Color, modifier: Modifier = Modifier, icon: RzIcon? = null) {
-    SystemWindow(modifier = modifier, animatedEdge = false, contentPadding = 14.dp) {
+    SystemWindow(modifier = modifier, emphasis = false, contentPadding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             icon?.let { RzIconView(it, color, size = 20.dp) }
             Text(value, style = MaterialTheme.typography.headlineSmall, color = color)

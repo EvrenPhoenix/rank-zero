@@ -108,7 +108,7 @@ fun SignInScreen(vm: SignInViewModel = hiltViewModel()) {
             ui.error?.let { Text(it, color = RzColors.Warning, style = MaterialTheme.typography.bodyMedium) }
         }
         if (BuildConfig.DEBUG) {
-            SystemWindow(animatedEdge = false) {
+            SystemWindow(emphasis = false) {
                 SystemLabel(stringResource(R.string.signin_dev_header), color = RzColors.Violet)
                 RzTextField(email, { email = it }, stringResource(R.string.signin_dev_email), Modifier.fillMaxWidth())
                 TextButton(onClick = { vm.devSend(email) }, enabled = !ui.busy && email.contains("@")) { Text(stringResource(R.string.signin_dev_send)) }
