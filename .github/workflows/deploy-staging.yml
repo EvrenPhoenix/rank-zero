@@ -114,6 +114,8 @@ jobs:
           RZ_API_BASE_URL: ${{ env.STAGING_API_BASE_URL }}
           RZ_UPLOAD_KEYSTORE: ${{ steps.keystore.outputs.path }}
           RZ_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.RZ_UPLOAD_KEYSTORE_PASSWORD }}
+      - name: Test APK keeps all game text
+        run: ../scripts/check-apk-game-strings.sh app/build/outputs/apk/staging/*.apk
       - name: Verify AAB signature
         if: steps.keystore.outputs.path != ''
         run: jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tail -1

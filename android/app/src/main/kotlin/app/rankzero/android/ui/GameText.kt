@@ -11,13 +11,19 @@ import app.rankzero.android.R
 
 /**
  * Game wording by key (generated from shared/game-config/game-strings.en.json
- * into R.string.<prefix><key>). Falls back to the key so a missing string is visible, not a crash.
+ * into R.string.<prefix><key>). The lookup is by name, so optimised builds keep these strings
+ * via res/raw/keep.xml, and CI checks the shrunk APK (scripts/check-apk-game-strings.sh).
+ * If a string is still missing, show readable words ("Daily checkin"), never a crash or a raw key.
  */
 @SuppressLint("DiscouragedApi")
 fun Resources.gameString(packageName: String, prefix: String, key: String): String {
     val id = getIdentifier("$prefix$key", "string", packageName)
-    return if (id != 0) getString(id) else key
+    return if (id != 0) getString(id) else readableKey(key)
 }
+
+/** "knee_pushup_name" -> "Knee pushup": a last-resort label for a missing game string. */
+internal fun readableKey(key: String): String =
+    key.removeSuffix("_name").removeSuffix("_desc").replace('_', ' ').trim().replaceFirstChar { it.uppercaseChar() }
 
 fun Context.gameString(prefix: String, key: String): String = resources.gameString(packageName, prefix, key)
 
