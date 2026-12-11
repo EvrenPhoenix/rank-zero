@@ -9,8 +9,12 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
 **Done**
 - **Parties and invites (backend)** (#54): create, join with an 8-character code, leave (the leader hands over), renew the code, remove a member. 2–5 Challengers, one party each. Members see only the game card (username, sigil, rank, level, streak, title, today done/open/rest). Account deletion leaves the party at once; the export includes the membership. Per-user `RL_SOCIAL` limit.
 - **Weekly Rift (backend)** (#54, migration 0007): HP = 70 × the members' training days left this week (min 140; a mid-week joiner adds theirs). Each synced daily quest hits once a day for its done share × 100, the same for everyone. A clear gives +150 XP and the "Rift Sealer" title to everyone who hit it, once. Quest XP is now added to stats rather than overwritten, so a bonus written at the same moment is never lost.
+- **Party tab (Android)** (#55): a fifth tab between Status and Titles.
+  - With no party: create one or join with a code.
+  - In a party: the Rift's HP draining in violet (a full cyan-to-violet bar and "Sealed" once cleared), members with today's state, streak and damage dealt, the invite code with the share sheet, a new code and remove for the leader, and leave.
+  - Three new screenshots.
 
-**Next:** the Android Party tab (members, Rift HP, invite and join).
+**Next:** party chat (Durable Object + WebSocket), then share cards.
 
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 

@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Path
 
 interface RankZeroApi {
     @GET("health") suspend fun health(): HealthDto
@@ -30,6 +31,14 @@ interface RankZeroApi {
     @PUT("v1/me/ai-tuning") suspend fun setAiTuning(@Body body: AiTuningRequest): AiTuningResponse
     @GET("v1/me/export") suspend fun export(): ResponseBody
     @DELETE("v1/me") suspend fun deleteAccount()
+
+    // party (ADR-0014)
+    @GET("v1/party") suspend fun party(): PartyResponse
+    @POST("v1/party") suspend fun createParty(): PartyResponse
+    @POST("v1/party/join") suspend fun joinParty(@Body body: JoinPartyRequest): PartyResponse
+    @POST("v1/party/leave") suspend fun leaveParty()
+    @POST("v1/party/invite") suspend fun renewInvite(): PartyResponse
+    @DELETE("v1/party/members/{userId}") suspend fun removeMember(@Path("userId") userId: String): PartyResponse
 }
 
 /** Refresh lives on its own client (no auth interceptor / authenticator) to avoid loops. */

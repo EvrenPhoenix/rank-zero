@@ -201,3 +201,29 @@ data class SyncResponseDto(
     val quests: List<QuestDto>,
     val status: StatusDto? = null,
 )
+
+// Parties and the weekly Rift (ADR-0014). Server-owned: the app shows what it last fetched.
+@Serializable data class PartyMemberDto(
+    val userId: String,
+    val username: String,
+    val avatarId: String,
+    val role: String,
+    val rank: String,
+    val level: Int,
+    val streak: Int,
+    val titleId: String? = null,
+    /** "done", "open" or "rest": this member's quest for their own local today. */
+    val today: String,
+)
+@Serializable data class RiftHitDto(val userId: String, val damage: Int)
+@Serializable data class RiftDto(val weekStart: String, val hp: Int, val damage: Int, val clearedAt: String? = null, val hits: List<RiftHitDto> = emptyList())
+@Serializable data class PartyDto(
+    val id: String,
+    val inviteCode: String? = null,
+    val inviteExpiresAt: String? = null,
+    val maxMembers: Int = 5,
+    val members: List<PartyMemberDto>,
+    val rift: RiftDto,
+)
+@Serializable data class PartyResponse(val party: PartyDto? = null)
+@Serializable data class JoinPartyRequest(val code: String)
