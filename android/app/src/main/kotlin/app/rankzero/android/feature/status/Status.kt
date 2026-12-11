@@ -26,6 +26,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.ui.Loading
+import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
@@ -44,23 +46,39 @@ import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import app.rankzero.core.domain.game.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class StatusViewModel @Inject constructor(private val player: PlayerRepository, val gameData: GameData) : ViewModel() {
     val me = player.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    fun refresh() = viewModelScope.launch { player.refreshMe() }
+    private val _failed = MutableStateFlow(false)
+    /** True when the last refresh failed; only matters while nothing is saved on the phone yet. */
+    val failed = _failed.asStateFlow()
+    fun refresh() = viewModelScope.launch {
+        _failed.value = false
+        _failed.value = player.refreshMe().isFailure
+    }
 }
 
 /** The Status window: who you are, the next goal, your numbers and your ladders. Bars charge up on open. */
 @Composable
 fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
+    val failed by vm.failed.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refresh() }
-    val s = me?.status ?: return
+    val s = me?.status
+    if (s == null) {
+        // First launch with nothing saved yet: wait for the server, or say plainly that it can't be reached.
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
+            if (failed) NoSignal(onRetry = { vm.refresh() }) else Loading()
+        }
+        return
+    }
     val p = me?.profile
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemWindow(label = term("status_window")) {
