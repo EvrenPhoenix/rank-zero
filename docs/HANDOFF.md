@@ -41,8 +41,10 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #33: finish card after each exercise ("+N XP" pop, "Next: <exercise>" straight into the next one, "Quest complete" line).
      - #34: Status pass (bars charge up, next-rank goal with progress, number tiles, "Stage x of n").
      - #42: offline, loading and first-day states (a "No connection" window with Try again on Today, Status and Titles; a day-one System line; "x of n unlocked" on Titles).
+     - #45: game text kept in optimised builds (raw keys like `knee_pushup_name` on Today); CI checks the APK holds all 217 game strings.
+     - #47: screenshot tests: CI artifact `ui-screenshots` (Today x5, Status, Titles x2, Intro) and a check that no visible text looks like a key.
    - Ideas queued:
-     - Screenshot tests (Paparazzi) so UI changes can be seen without a phone.
+     - Screenshots for Exercise, Check-in and Settings (split each into a stateless `XContent` first).
 4. Decisions done (2026-12-11):
    - #36: AI opt-in (migration 0005, Settings switch).
    - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.
