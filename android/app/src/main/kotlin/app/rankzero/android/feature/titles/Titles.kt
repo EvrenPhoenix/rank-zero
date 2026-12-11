@@ -65,11 +65,16 @@ fun TitlesScreen(vm: TitlesViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
-    val equipped = me?.profile?.equippedTitleId
+    TitlesContent(titles, me?.profile?.equippedTitleId, failed, onRetry = { vm.load() }, onEquip = { vm.equip(it) })
+}
+
+/** Titles drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun TitlesContent(titles: List<TitleDto>, equipped: String?, failed: Boolean, onRetry: () -> Unit, onEquip: (String?) -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SystemLabel(term("titles"))
         when {
-            titles.isEmpty() && failed -> NoSignal(onRetry = { vm.load() })
+            titles.isEmpty() && failed -> NoSignal(onRetry = onRetry)
             titles.isEmpty() -> Loading()
             else -> {
                 val unlocked = titles.count { it.unlocked }
@@ -86,8 +91,8 @@ fun TitlesScreen(vm: TitlesViewModel = hiltViewModel()) {
                     }
                     when {
                         !t.unlocked -> Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
-                        t.id == equipped -> TextButton(onClick = { vm.equip(null) }) { Text(stringResource(R.string.titles_equipped)) }
-                        else -> TextButton(onClick = { vm.equip(t.id) }) { Text(stringResource(R.string.titles_equip)) }
+                        t.id == equipped -> TextButton(onClick = { onEquip(null) }) { Text(stringResource(R.string.titles_equipped)) }
+                        else -> TextButton(onClick = { onEquip(t.id) }) { Text(stringResource(R.string.titles_equip)) }
                     }
                 }
             }
