@@ -43,6 +43,7 @@ async function socket(u: User) {
   const frames: { type: string; message?: Msg; mode?: string }[] = [];
   let wake: () => void = () => {};
   ws.addEventListener("message", (e) => {
+    if (e.data === "pong") return;
     frames.push(JSON.parse(e.data as string));
     wake();
   });
@@ -185,6 +186,12 @@ describe("party chat", () => {
     await setBirthYear(await userIdOf(minor), new Date().getUTCFullYear() - 15);
     await call("/v1/party/join", { token: minor.accessToken, body: { code } });
     expect(await sa.next(1)).toEqual({ type: "mode", mode: "signals" });
+    // Keep-alive.
+    const pong = new Promise<string>((resolve) =>
+      sa.ws.addEventListener("message", (e) => e.data === "pong" && resolve(e.data)),
+    );
+    sa.ws.send("ping");
+    expect(await pong).toBe("pong");
     // Live text no longer reaches anyone once the party is on signals.
     expect((await send(a, { text: "hi" })).status).toBe(403);
 
