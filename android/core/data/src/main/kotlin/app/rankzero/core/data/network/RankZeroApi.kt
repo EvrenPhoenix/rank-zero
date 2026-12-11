@@ -7,6 +7,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface RankZeroApi {
     @GET("health") suspend fun health(): HealthDto
@@ -39,6 +40,10 @@ interface RankZeroApi {
     @POST("v1/party/leave") suspend fun leaveParty()
     @POST("v1/party/invite") suspend fun renewInvite(): PartyResponse
     @DELETE("v1/party/members/{userId}") suspend fun removeMember(@Path("userId") userId: String): PartyResponse
+    @GET("v1/party/chat") suspend fun chat(@Query("before") before: Long? = null): ChatPageDto
+    @POST("v1/party/chat") suspend fun sendChat(@Body body: SendChatRequest): SendChatResponse
+    @POST("v1/party/chat/{id}/report") suspend fun reportMessage(@Path("id") id: String, @Body body: ReportRequest)
+    @PUT("v1/blocks/{userId}") suspend fun block(@Path("userId") userId: String)
 }
 
 /** Refresh lives on its own client (no auth interceptor / authenticator) to avoid loops. */

@@ -19,7 +19,14 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - 1 message per 2 s and 200 a day per person; retries with the same `clientId` are stored once.
   - Block hides a Challenger's messages (history and live); report keeps a copy for review by hand. Messages are kept 30 days; leaving keeps them, deleting the account removes them; the export includes them.
 
-**Next:** party chat on Android, then share cards.
+- **Party chat (Android)** (#55): a "Party chat" window in the Party tab opens the chat.
+  - Live while open (WebSocket with a keep-alive ping; reconnects and catches up after a drop).
+  - Four signal buttons for every party; a text box only when the party is on text.
+  - Your messages show at once ("Sending…", tap to retry if they didn't go).
+  - Hold someone's message to report it (four reasons; "a person reviews every report by hand") or block them.
+  - Two new screenshots.
+
+**Next:** share cards (made on the phone), then nudges once Firebase is set up.
 
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 
