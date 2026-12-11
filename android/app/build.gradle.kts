@@ -85,6 +85,15 @@ android {
     }
 }
 
+// Screenshot tests compare against the shots stored in src/test/screenshots;
+// -Pscreenshots.record=true rewrites them instead (see ScreenshotTest).
+tasks.withType<Test>().configureEach {
+    val record = providers.gradleProperty("screenshots.record").orElse("false")
+    inputs.files(fileTree("src/test/screenshots")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("screenshotsRecord", record)
+    systemProperty("rankzero.screenshots.record", record.get())
+}
+
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:data"))

@@ -1,6 +1,7 @@
 package app.rankzero.android.screenshot
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -55,6 +56,14 @@ import java.io.File
  *
  * Every shot also fails if any visible text still looks like a resource key
  * (`knee_pushup_name`, `DAILY_QUEST`): game text must always reach the screen as words.
+ *
+ * Each shot is then compared, at half size, with the stored one in `app/src/test/screenshots/`,
+ * so a change that alters a screen by accident fails CI. For an intended change, re-record:
+ * `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' -Pscreenshots.record=true`,
+ * look at the changed PNGs and commit them. On a mismatch the test also writes
+ * `build/outputs/screenshots/diff/<name>.png` (changed pixels in red) and `new/<name>.png`
+ * (the shot to commit if the change is intended). Rendering is the same on every machine
+ * (Robolectric draws with its own fonts), and nothing on screen reads the clock.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -135,6 +144,7 @@ class ScreenshotTest {
         onRetry = {},
         onOpenExercise = { _, _ -> },
         onCheckin = {},
+        hour = 9,
     )
 
     @Composable
@@ -170,18 +180,64 @@ class ScreenshotTest {
         compose.mainClock.advanceTimeBy(10_000)
         compose.waitForIdle()
 
-        if (save) {
-            val image = compose.onRoot().captureToImage().asAndroidBitmap()
-            val dir = File("build/outputs/screenshots").apply { mkdirs() }
-            File(dir, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
+        val image = if (save) compose.onRoot().captureToImage().asAndroidBitmap() else null
+        image?.let { save(it, File(OUT, "$name.png")) }
 
         val texts = visibleText(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         assertWithMessage("$name shows nothing").that(texts).isNotEmpty()
         assertWithMessage("$name shows raw resource keys instead of words")
             .that(texts.filter { RAW_KEY.containsMatchIn(it) })
             .isEmpty()
+
+        image?.let { compareWithStored(name, it) }
     }
+
+    /** Compares the shot at half size (one pixel per dp) with the stored one, or stores it when recording. */
+    private fun compareWithStored(name: String, full: Bitmap) {
+        val shot = Bitmap.createScaledBitmap(full, full.width / 2, full.height / 2, true)
+        val stored = File(STORED, "$name.png")
+        listOf("diff", "new").forEach { File(OUT, "$it/$name.png").delete() }
+        if (RECORD) return save(shot, stored)
+
+        assertWithMessage("$name has no stored screenshot yet. $HOW_TO_RECORD").that(stored.exists()).isTrue()
+        val expected = BitmapFactory.decodeFile(stored.path)
+        assertWithMessage("$name size changed. $HOW_TO_RECORD")
+            .that("${shot.width}x${shot.height}").isEqualTo("${expected.width}x${expected.height}")
+
+        val n = shot.width * shot.height
+        val now = IntArray(n).also { shot.getPixels(it, 0, shot.width, 0, 0, shot.width, shot.height) }
+        val was = IntArray(n).also { expected.getPixels(it, 0, shot.width, 0, 0, shot.width, shot.height) }
+        val diff = IntArray(n)
+        var changed = 0
+        for (i in 0 until n) {
+            if (maxChannelDelta(now[i], was[i]) > TOLERANCE) {
+                changed++
+                diff[i] = CHANGED
+            } else {
+                diff[i] = dim(was[i])
+            }
+        }
+        if (changed > 0) {
+            save(Bitmap.createBitmap(diff, shot.width, shot.height, Bitmap.Config.ARGB_8888), File(OUT, "diff/$name.png"))
+            save(shot, File(OUT, "new/$name.png"))
+        }
+        assertWithMessage(
+            "$name differs from src/test/screenshots/$name.png in $changed pixels " +
+                "(changed pixels in red: build/outputs/screenshots/diff/$name.png). If the change is intended: $HOW_TO_RECORD",
+        ).that(changed).isEqualTo(0)
+    }
+
+    private fun save(image: Bitmap, file: File) {
+        file.parentFile?.mkdirs()
+        file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun maxChannelDelta(a: Int, b: Int): Int =
+        (0 until 32 step 8).maxOf { shift -> kotlin.math.abs((a ushr shift and 0xFF) - (b ushr shift and 0xFF)) }
+
+    /** The stored pixel at a third of its brightness, so the red changes stand out. */
+    private fun dim(c: Int): Int =
+        (0xFF shl 24) or ((c ushr 16 and 0xFF) / 3 shl 16) or ((c ushr 8 and 0xFF) / 3 shl 8) or ((c and 0xFF) / 3)
 
     private fun visibleText(node: SemanticsNode): List<String> =
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
@@ -189,6 +245,23 @@ class ScreenshotTest {
             node.children.flatMap { visibleText(it) }
 
     private companion object {
+        /** Full-size shots for people to look at (the CI artifact). */
+        val OUT = File("build/outputs/screenshots")
+
+        /** Half-size shots the test compares against, kept in git. */
+        val STORED = File("src/test/screenshots")
+
+        /** `-Pscreenshots.record=true` rewrites the stored shots instead of comparing. */
+        val RECORD = System.getProperty("rankzero.screenshots.record") == "true"
+
+        const val HOW_TO_RECORD =
+            "Re-record with ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' -Pscreenshots.record=true and commit the PNGs."
+
+        /** Largest per-channel difference that still counts as the same pixel (rounding only). */
+        const val TOLERANCE = 3
+
+        const val CHANGED = 0xFFFF2D55.toInt()
+
         /** A word joined by underscores (`daily_checkin`, `DAILY_QUEST`): text a person should never see. */
         val RAW_KEY = Regex("""[A-Za-z0-9]_[A-Za-z0-9]""")
     }
