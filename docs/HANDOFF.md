@@ -1,4 +1,4 @@
-# HANDOFF: read this first (updated 2026-12-11: Phase 2 started, ADR-0014; staging AI still waits on 2 manual steps by Evren)
+# HANDOFF: read this first (updated 2026-12-11: Phase 2 built except nudges, which wait on Evren's Firebase steps; staging AI still waits on 2 manual steps by Evren)
 
 A new Claude session continues from here with no memory of the previous one.
 Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDOFF updates go through PRs like everything else (never pushed straight to main).
@@ -6,13 +6,14 @@ Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDO
 ## 1. Project and phase
 **Rank Zero**: original fitness RPG for Android ("Everyone starts at zero."). Real workouts as daily quests, XP/stats, ranks E→S; later parties, guilds, Rifts, dungeons. Owner: **Evren** (GitHub `EvrenPhoenix`), often on a phone: keep summaries short.
 Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, KV), `shared/` (game config, test vectors, OpenAPI), `docs/`.
-**Current phase: Phase 2 (Parties), started on Evren's OK 2026-12-11 ("Start Phase 2"). Design: ADR-0014; build order and PRs in section 3a.** Phase 1.5 (AI-tuned quests): built; Evren decided on 2026-12-11 (section 8). Staging AI is configured but inert until Evren adds the NVIDIA key and the Queues permission.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). The phone test build is now the optimised `rank-zero-test-apk` (#38).
+**Current phase: Phase 2 (Parties), started on Evren's OK 2026-12-11 ("Start Phase 2"). Design: ADR-0014; build order and PRs in section 3a. Steps 1–6 and 8 are merged and on staging (#54–#56). Only step 7 (nudges via FCM) is left, and it waits on Evren: the Firebase steps in `docs/deploy.md` and an OK on shipping Firebase's app key. After that, Phase 2 is done: phone test, then wait for Evren's OK on Phase 3.** Phase 1.5 (AI-tuned quests): built; Evren decided on 2026-12-11 (section 8). Staging AI is configured but inert until Evren adds the NVIDIA key and the Queues permission.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). The phone test build is now the optimised `rank-zero-test-apk` (#38).
 
 ## 2. Merged to `main` and deployed to staging
 - Phase 0 foundation (PRs #1, #8, #9).
 - Phase 1: #11 quest engine, #12 backend API, #13 rate-limit test fix, #14 Android app, #15 pre-generated quest fix (migration 0003), #16 Phase 1 docs + phone checklist (`docs/demo/phase-1.md`). All merged 2026-12-10; Deploy staging green.
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
-- **Test APK for the phone** (optimised, signed with the upload key; GitHub delivers it as a ~2 MB zip holding `app-staging.apk`, ~2.5 MB, which is expected for the R8 build): Deploy staging run 48795511124 (main `2a58c22`: Phase 1.5 + AI opt-in #36 + model fallback #37 + optimised build #38 + S monogram icon #40 + offline/first-day states #42 + Hairline UI look #44 + game-text fix #45 + screenshot-driven polish #48/#49 + Halo look #51; AI still off on staging until section 8 items 3 and 4), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16529120483 (expires about 2027-01-10; a newer Deploy staging run on main also works). Fallback if it misbehaves: the debuggable `rank-zero-debug-apk` from the same run, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16527108709.
+- **Latest test APK (Phase 2: Party tab, Rift, party chat, share cards, Find a party)**: Deploy staging run 48836074549 (main `bed7eb0`), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48836074549/artifacts/16550694603 (download the zip, install `app-staging.apk` over the old app).
+- **Older Phase 1.5 test APK** (optimised, signed with the upload key; GitHub delivers it as a ~2 MB zip holding `app-staging.apk`, ~2.5 MB, which is expected for the R8 build): Deploy staging run 48795511124 (main `2a58c22`: Phase 1.5 + AI opt-in #36 + model fallback #37 + optimised build #38 + S monogram icon #40 + offline/first-day states #42 + Hairline UI look #44 + game-text fix #45 + screenshot-driven polish #48/#49 + Halo look #51; AI still off on staging until section 8 items 3 and 4), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16529120483 (expires about 2027-01-10; a newer Deploy staging run on main also works). Fallback if it misbehaves: the debuggable `rank-zero-debug-apk` from the same run, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16527108709.
 
 ## 3. Phase 1.5 PRs
 | PR | What | State |
@@ -112,7 +113,7 @@ Decided (went with the recommendations):
 - **7. Faster test build:** `rank-zero-test-apk`, R8-optimised, same package and key (#38).
 
 Still needs Evren, by hand:
-1. **Phone test** of the latest test APK (section 2): Today, the finish card, Status, Save check-in, Settings.
+1. **Phone test** of the latest test APK (section 2): Today, the finish card, Status, Save check-in, Settings, and the Party tab (two accounts: create/join, Rift, chat, share card, Find a party).
 2. **Item 3, fresh NVIDIA key:**
    - On build.nvidia.com (signed in), open **API Keys**, generate a new key and copy it. Never paste it into a chat.
    - Cloudflare dashboard → **Workers & Pages** → `rank-zero-api-staging` → **Settings** → **Variables and Secrets** → **Add**.
