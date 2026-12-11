@@ -90,7 +90,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     var confirmDelete by remember { mutableStateOf(false) }
     val reminder = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SystemWindow(label = stringResource(R.string.settings_reminders), animatedEdge = false) {
+        SystemWindow(label = stringResource(R.string.settings_reminders), emphasis = false) {
             if (reminder != null) {
                 Stepper(reminder, { vm.setReminder(it) }, min = 5, max = 22, suffix = ":00")
                 TextButton(onClick = { vm.setReminder(null) }) { Text("Turn off") }
@@ -100,14 +100,14 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
             val on = me?.settings?.aiTuning == true
             val aiTitle = stringResource(R.string.settings_ai_title)
-            SystemWindow(label = stringResource(R.string.settings_ai_title), animatedEdge = false) {
+            SystemWindow(label = stringResource(R.string.settings_ai_title), emphasis = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, modifier = Modifier.weight(1f))
                     Switch(on, { vm.setAiTuning(it) }, modifier = Modifier.semantics { contentDescription = aiTitle })
                 }
             }
         }
-        SystemWindow(animatedEdge = false) {
+        SystemWindow(emphasis = false) {
             Text(stringResource(R.string.settings_privacy) + if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else "", style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             GlowButton(stringResource(R.string.settings_export), onClick = { vm.export(context) }, modifier = Modifier.fillMaxWidth())
             GlowButton(stringResource(R.string.settings_signout), onClick = vm::signOut, modifier = Modifier.fillMaxWidth())

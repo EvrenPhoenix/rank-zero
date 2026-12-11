@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -36,7 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 
-private val ChipShape = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
+private val ChipShape = RoundedCornerShape(percent = 50)
 
 /** Selectable chip (multi- or single-select). 48dp min height for touch. */
 @Composable
@@ -45,8 +47,8 @@ fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
     Box(
         modifier
             .defaultMinSize(minHeight = 44.dp)
-            .border(BorderStroke(1.dp, if (selected) RzColors.Cyan else RzColors.Line), ChipShape)
-            .background(if (selected) RzColors.Cyan.copy(alpha = 0.14f) else Color.Transparent, ChipShape)
+            .border(BorderStroke(1.dp, if (selected) RzColors.Cyan else RzColors.Hairline), ChipShape)
+            .background(if (selected) RzColors.Cyan.copy(alpha = 0.10f) else Color.Transparent, ChipShape)
             .clip(ChipShape)
             .clickable(enabled = enabled, role = Role.Checkbox) {
                 haptics.tick()
@@ -81,9 +83,9 @@ private fun StepButton(label: String, description: String, enabled: Boolean, onC
     Box(
         Modifier
             .size(56.dp)
-            .energyEdge(ChipShape, animated = false)
-            .background(RzColors.PanelHigh, ChipShape)
-            .clip(ChipShape)
+            .border(BorderStroke(1.dp, RzColors.Hairline), CircleShape)
+            .background(RzColors.Panel, CircleShape)
+            .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button) {
                 haptics.tick()
                 onClick()
@@ -111,13 +113,14 @@ fun RzTextField(
         onValueChange = onValueChange,
         label = { Text(label) },
         modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
         singleLine = singleLine,
         isError = isError,
         supportingText = supportingText?.let { { Text(it) } },
         keyboardOptions = if (numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = RzColors.Cyan,
-            unfocusedBorderColor = RzColors.Line,
+            unfocusedBorderColor = RzColors.Hairline,
             focusedLabelColor = RzColors.Cyan,
             cursorColor = RzColors.Cyan,
         ),
@@ -133,19 +136,16 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
         val s = this.size.minDimension
         val st = Stroke(width = s * 0.09f, cap = StrokeCap.Round)
         when (icon) {
-            RzIcon.TODAY -> { // diamond with a dot: the daily quest
-                val p = Path().apply { moveTo(s / 2, s * 0.08f); lineTo(s * 0.92f, s / 2); lineTo(s / 2, s * 0.92f); lineTo(s * 0.08f, s / 2); close() }
-                drawPath(p, tint, style = st); drawCircle(tint, s * 0.09f, Offset(s / 2, s / 2))
+            RzIcon.TODAY -> { // rounded square with a dot: today's page
+                drawRoundRect(tint, Offset(s * 0.14f, s * 0.14f), Size(s * 0.72f, s * 0.72f), CornerRadius(s * 0.2f, s * 0.2f), style = st)
+                drawCircle(tint, s * 0.09f, Offset(s / 2, s / 2))
             }
             RzIcon.STATUS -> { // bars
                 listOf(0.25f to 0.55f, 0.5f to 0.3f, 0.75f to 0.12f).forEach { (x, top) -> drawLine(tint, Offset(s * x, s * 0.88f), Offset(s * x, s * top), st.width, StrokeCap.Round) }
             }
-            RzIcon.TITLES -> { // hexagon badge
-                val p = Path().apply {
-                    for (i in 0 until 6) { val a = Math.PI / 3 * i - Math.PI / 2; val x = s / 2 + s * 0.4f * kotlin.math.cos(a).toFloat(); val y = s / 2 + s * 0.4f * kotlin.math.sin(a).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }
-                    close()
-                }
-                drawPath(p, tint, style = st)
+            RzIcon.TITLES -> { // ring with a dot on top, like the rank badge
+                drawCircle(tint, s * 0.34f, Offset(s / 2, s * 0.54f), style = st)
+                drawCircle(tint, s * 0.08f, Offset(s / 2, s * 0.2f))
             }
             RzIcon.SETTINGS -> { // sliders
                 listOf(0.3f to 0.35f, 0.5f to 0.7f, 0.7f to 0.45f).forEach { (y, knob) ->
@@ -155,10 +155,16 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
             }
             RzIcon.BACK -> drawPath(Path().apply { moveTo(s * 0.62f, s * 0.2f); lineTo(s * 0.32f, s / 2); lineTo(s * 0.62f, s * 0.8f) }, tint, style = st)
             RzIcon.CHECK -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.52f); lineTo(s * 0.42f, s * 0.74f); lineTo(s * 0.82f, s * 0.28f) }, tint, style = st)
-            RzIcon.FLAME -> { // streak: an angular flame
+            RzIcon.FLAME -> { // streak: a soft, rounded flame
                 val p = Path().apply {
-                    moveTo(s * 0.5f, s * 0.08f); lineTo(s * 0.78f, s * 0.48f); lineTo(s * 0.7f, s * 0.82f); lineTo(s * 0.5f, s * 0.92f)
-                    lineTo(s * 0.3f, s * 0.82f); lineTo(s * 0.22f, s * 0.52f); lineTo(s * 0.36f, s * 0.36f); lineTo(s * 0.42f, s * 0.52f); close()
+                    moveTo(s * 0.5f, s * 0.08f)
+                    cubicTo(s * 0.62f, s * 0.3f, s * 0.82f, s * 0.42f, s * 0.8f, s * 0.64f)
+                    cubicTo(s * 0.78f, s * 0.82f, s * 0.64f, s * 0.92f, s * 0.5f, s * 0.92f)
+                    cubicTo(s * 0.36f, s * 0.92f, s * 0.22f, s * 0.82f, s * 0.2f, s * 0.64f)
+                    cubicTo(s * 0.19f, s * 0.5f, s * 0.28f, s * 0.4f, s * 0.36f, s * 0.34f)
+                    cubicTo(s * 0.36f, s * 0.44f, s * 0.4f, s * 0.5f, s * 0.46f, s * 0.52f)
+                    cubicTo(s * 0.44f, s * 0.36f, s * 0.46f, s * 0.2f, s * 0.5f, s * 0.08f)
+                    close()
                 }
                 drawPath(p, tint)
             }
