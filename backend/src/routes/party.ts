@@ -3,6 +3,7 @@ import { ErrorResponseSchema } from "../lib/errors";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rate-limit";
+import { afterMembersChanged, partyEnded } from "../services/chat";
 import { createParty, joinParty, leaveParty, myParty, PARTY_MAX, removeMember, renewInvite } from "../services/party";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -98,7 +99,11 @@ partyRoutes.openapi(
     request: { body: json(z.object({ code: z.string().min(4).max(20) })) },
     responses: { 200: { description: "Joined", ...json(PartyResponse) }, ...errors },
   }),
-  async (c) => c.json({ party: await joinParty(c.env.DB, c.get("userId"), c.req.valid("json").code) }, 200),
+  async (c) => {
+    const party = await joinParty(c.env.DB, c.get("userId"), c.req.valid("json").code);
+    await afterMembersChanged(c.env, party.id);
+    return c.json({ party }, 200);
+  },
 );
 
 partyRoutes.openapi(
@@ -111,7 +116,10 @@ partyRoutes.openapi(
     responses: { 204: { description: "Left" }, ...errors },
   }),
   async (c) => {
-    await leaveParty(c.env.DB, c.get("userId"));
+    const userId = c.get("userId");
+    const left = await leaveParty(c.env.DB, userId);
+    if (left?.ended) await partyEnded(c.env, left.partyId);
+    else if (left) await afterMembersChanged(c.env, left.partyId, userId);
     return c.body(null, 204);
   },
 );
@@ -138,5 +146,10 @@ partyRoutes.openapi(
     request: { params: z.object({ userId: z.string().min(1).max(64) }) },
     responses: { 200: { description: "Removed", ...json(PartyResponse) }, ...errors },
   }),
-  async (c) => c.json({ party: await removeMember(c.env.DB, c.get("userId"), c.req.valid("param").userId) }, 200),
+  async (c) => {
+    const memberId = c.req.valid("param").userId;
+    const party = await removeMember(c.env.DB, c.get("userId"), memberId);
+    await afterMembersChanged(c.env, party.id, memberId);
+    return c.json({ party }, 200);
+  },
 );

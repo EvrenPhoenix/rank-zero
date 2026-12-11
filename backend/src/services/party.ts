@@ -155,10 +155,10 @@ export async function joinParty(db: D1Database, userId: string, rawCode: string)
  * Leaves the party. A leader who leaves hands over to the longest-standing member;
  * the last one out deletes the party. One batch, so the party is never left without a leader.
  */
-export async function leaveParty(db: D1Database, userId: string): Promise<void> {
+export async function leaveParty(db: D1Database, userId: string): Promise<{ partyId: string; ended: boolean } | null> {
   const m = await getMembership(db, userId);
-  if (!m) return;
-  await db.batch([
+  if (!m) return null;
+  const [, , gone] = await db.batch([
     db.prepare("DELETE FROM party_members WHERE user_id = ?").bind(userId),
     db
       .prepare(
@@ -172,6 +172,7 @@ export async function leaveParty(db: D1Database, userId: string): Promise<void> 
       .prepare("DELETE FROM parties WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM party_members WHERE party_id = ?1)")
       .bind(m.partyId),
   ]);
+  return { partyId: m.partyId, ended: gone!.meta.changes > 0 };
 }
 
 async function requireLeader(db: D1Database, userId: string) {

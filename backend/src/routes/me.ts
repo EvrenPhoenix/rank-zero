@@ -8,6 +8,7 @@ import { isValidTimeZone, localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { isAiEnabled } from "../ai/guard";
 import { requireAuth } from "../middleware/auth";
+import { deleteChatOf, exportChatOf, afterMembersChanged, partyEnded } from "../services/chat";
 import { leaveParty } from "../services/party";
 import { getSettings, getTimezone, saveTrackStmt } from "../services/player";
 import { buildStatus } from "../services/status";
@@ -429,6 +430,8 @@ const EXPORT_TABLES = [
   ["player_titles", "user_id"],
   ["party_members", "user_id"],
   ["rift_hits", "user_id"],
+  ["blocks", "user_id"],
+  ["reports", "reporter_id"],
 ] as const;
 
 meRoutes.openapi(
@@ -458,6 +461,7 @@ meRoutes.openapi(
         .bind(userId)
         .all()
     ).results;
+    out.chat_messages = await exportChatOf(c.env, userId);
     c.header("Content-Disposition", 'attachment; filename="rank-zero-export.json"');
     return c.json(out, 200);
   },
@@ -480,8 +484,12 @@ meRoutes.openapi(
       c.env.DB.prepare("UPDATE profiles SET visibility = 'private' WHERE user_id = ?").bind(userId),
     ]);
     await revokeAllForUser(c.env, userId);
-    // Gone from the party at once (a leader hands over), not only at the 30-day purge.
-    await leaveParty(c.env.DB, userId);
+    // Gone from the party at once (a leader hands over), not only at the 30-day purge,
+    // and their chat messages with it (ADR-0014).
+    const left = await leaveParty(c.env.DB, userId);
+    if (left?.ended) await partyEnded(c.env, left.partyId);
+    else if (left) await afterMembersChanged(c.env, left.partyId, userId);
+    await deleteChatOf(c.env, userId);
     return c.body(null, 204);
   },
 );
