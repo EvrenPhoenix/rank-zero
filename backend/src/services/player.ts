@@ -17,6 +17,8 @@ export interface PlayerSettings {
   reminderTime: string | null;
   healthConsentAt: number | null;
   startDate: string | null;
+  /** When "System tuning (AI)" was switched on; null = off (opt-in, ADR-0013). */
+  aiTuningAt: number | null;
 }
 
 export interface PlayerStats {
@@ -44,7 +46,7 @@ export async function getTimezone(db: D1Database, userId: string): Promise<strin
 export async function getSettings(db: D1Database, userId: string): Promise<PlayerSettings | null> {
   const r = await db
     .prepare(
-      "SELECT goals_json, limitations_json, limitations_note, training_days_json, reminder_time, health_consent_at, start_date FROM player_settings WHERE user_id = ?",
+      "SELECT goals_json, limitations_json, limitations_note, training_days_json, reminder_time, health_consent_at, start_date, ai_tuning_at FROM player_settings WHERE user_id = ?",
     )
     .bind(userId)
     .first<Record<string, string | number | null>>();
@@ -58,6 +60,7 @@ export async function getSettings(db: D1Database, userId: string): Promise<Playe
     reminderTime: (r.reminder_time as string | null) ?? null,
     healthConsentAt: (r.health_consent_at as number | null) ?? null,
     startDate: (r.start_date as string | null) ?? null,
+    aiTuningAt: (r.ai_tuning_at as number | null) ?? null,
   };
 }
 

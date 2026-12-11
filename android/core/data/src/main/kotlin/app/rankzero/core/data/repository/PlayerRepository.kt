@@ -3,6 +3,7 @@ package app.rankzero.core.data.repository
 import app.rankzero.core.data.auth.SessionManager
 import app.rankzero.core.data.database.GameDao
 import app.rankzero.core.data.database.SnapshotEntity
+import app.rankzero.core.data.network.AiTuningRequest
 import app.rankzero.core.data.network.AwakeningRequest
 import app.rankzero.core.data.network.AwakeningResultDto
 import app.rankzero.core.data.network.EquipTitleRequest
@@ -83,6 +84,9 @@ class PlayerRepository @Inject constructor(
     suspend fun equipTitle(id: String?) = runCatchingIo { api.equipTitle(EquipTitleRequest(id)); refreshMe().getOrThrow() }
 
     // privacy
+    /** System tuning (AI) is opt-in: nothing is sent to the AI provider unless this is on. */
+    suspend fun setAiTuning(enabled: Boolean) = runCatchingIo { api.setAiTuning(AiTuningRequest(enabled)); refreshMe().getOrThrow() }
+
     suspend fun exportData(): Result<String> = runCatchingIo { api.export().string() }
 
     suspend fun deleteAccount(): Result<Unit> = runCatchingIo {

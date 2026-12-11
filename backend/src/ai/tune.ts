@@ -44,10 +44,15 @@ export async function tuneQuest(env: TuneEnv, job: TuneJob, chat: ChatFn, nowMs 
   const db = env.DB;
 
   const user = await db
-    .prepare("SELECT timezone FROM users WHERE id = ? AND deleted_at IS NULL")
+    .prepare(
+      `SELECT u.timezone, s.ai_tuning_at FROM users u LEFT JOIN player_settings s ON s.user_id = u.id
+       WHERE u.id = ? AND u.deleted_at IS NULL`,
+    )
     .bind(job.userId)
-    .first<{ timezone: string }>();
+    .first<{ timezone: string; ai_tuning_at: number | null }>();
   if (!user) return skip("no_user");
+  // Opt-in only (owner decision 2026-12-11): nothing about a Challenger is sent without it.
+  if (user.ai_tuning_at === null) return skip("not_opted_in");
   const today = localDate(user.timezone, nowMs);
   if (job.date !== today) return skip("not_today");
 

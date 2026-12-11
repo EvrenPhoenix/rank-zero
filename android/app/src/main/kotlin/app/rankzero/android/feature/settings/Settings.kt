@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,9 +21,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -71,6 +76,8 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
             .onFailure { _message.value = it.userMessage() }
     }
 
+    fun setAiTuning(on: Boolean) = viewModelScope.launch { player.setAiTuning(on).onFailure { _message.value = it.userMessage() } }
+
     fun delete() = viewModelScope.launch { player.deleteAccount().onFailure { _message.value = it.userMessage() } }
     fun signOut() = viewModelScope.launch { reminders.schedule(null); player.signOut() }
 }
@@ -89,8 +96,18 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                 TextButton(onClick = { vm.setReminder(null) }) { Text("Turn off") }
             } else TextButton(onClick = { vm.setReminder(18) }) { Text("Turn on (18:00)") }
         }
+        // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
+        if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
+            val on = me?.settings?.aiTuning == true
+            SystemWindow(label = stringResource(R.string.settings_ai_title), animatedEdge = false) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, modifier = Modifier.weight(1f))
+                    Switch(on, { vm.setAiTuning(it) }, modifier = Modifier.semantics { contentDescription = context.getString(R.string.settings_ai_title) })
+                }
+            }
+        }
         SystemWindow(animatedEdge = false) {
-            Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+            Text(stringResource(R.string.settings_privacy) + if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else "", style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             GlowButton(stringResource(R.string.settings_export), onClick = { vm.export(context) }, modifier = Modifier.fillMaxWidth())
             GlowButton(stringResource(R.string.settings_signout), onClick = vm::signOut, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) }

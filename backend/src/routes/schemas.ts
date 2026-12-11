@@ -38,6 +38,9 @@ export const SettingsSchema = z
     timezone: z.string(),
     healthConsent: z.boolean(),
     startDate: z.string().nullable().openapi({ description: "Local date of the Awakening (null before it)" }),
+    aiTuning: z
+      .boolean()
+      .openapi({ description: "Opted in to System tuning (AI). Off by default; set with PUT /v1/me/ai-tuning" }),
   })
   .openapi("Settings");
 
@@ -90,6 +93,9 @@ export const MeSchema = z
     profile: ProfileSchema.nullable(),
     settings: SettingsSchema.nullable(),
     awakened: z.boolean(),
+    aiAvailable: z
+      .boolean()
+      .openapi({ description: "AI tuning is live on this server (show the System tuning switch only then)" }),
     today: LocalDate,
     status: StatusSchema.nullable(),
   })

@@ -7,7 +7,7 @@ import { localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
 import { applyOps, ensureQuest, type StoredQuest } from "../services/game";
-import { getOwnedTitles, getTimezone } from "../services/player";
+import { getOwnedTitles, getSettings, getTimezone } from "../services/player";
 import { buildStatus } from "../services/status";
 import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema } from "./schemas";
 
@@ -83,7 +83,8 @@ questRoutes.openapi(
     if (
       queue &&
       isAiEnabled(c.env) &&
-      ops.some((o) => o.type === "checkin" && o.date === today && !o.pain && r.applied.includes(o.opId))
+      ops.some((o) => o.type === "checkin" && o.date === today && !o.pain && r.applied.includes(o.opId)) &&
+      (await getSettings(c.env.DB, userId))?.aiTuningAt != null
     )
       await queue.send({ userId, date: today, trigger: "checkin" } satisfies TuneJob);
     const dates = [...new Set([today, addDays(today, 1), ...r.dates])].sort();

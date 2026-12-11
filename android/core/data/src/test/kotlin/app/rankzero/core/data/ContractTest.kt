@@ -1,6 +1,7 @@
 package app.rankzero.core.data
 
 import app.rankzero.core.data.network.GameConfigDto
+import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.domain.progression.LevelCurve
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.json.Json
@@ -30,5 +31,21 @@ class ContractTest {
         assertThat(dto.strings.systemLines).containsKey("intro_line_1")
         assertThat(dto.strings.exercises["wall_pushup_name"]).isEqualTo("Wall push-up")
         assertThat(dto.strings.titles).containsKey("first_step_name")
+    }
+
+    private val settings = """{"goals":[],"limitations":[],"trainingDays":[1,3,5],"timezone":"UTC","healthConsent":true%s}"""
+
+    @Test
+    fun `me decodes the System tuning opt-in and is off when an older server omits it`() {
+        val now = """{"userId":"u","awakened":true,"aiAvailable":true,"today":"2026-12-11","settings":${settings.format(""","aiTuning":true""")}}"""
+        val old = """{"userId":"u","awakened":true,"today":"2026-12-11","settings":${settings.format("")}}"""
+
+        val a = json.decodeFromString(MeDto.serializer(), now)
+        val b = json.decodeFromString(MeDto.serializer(), old)
+
+        assertThat(a.aiAvailable).isTrue()
+        assertThat(a.settings!!.aiTuning).isTrue()
+        assertThat(b.aiAvailable).isFalse()
+        assertThat(b.settings!!.aiTuning).isFalse()
     }
 }

@@ -27,6 +27,7 @@ interface RankZeroApi {
     @POST("v1/sync") suspend fun sync(@Body body: SyncRequest): SyncResponseDto
     @GET("v1/titles") suspend fun titles(): TitlesDto
     @PUT("v1/me/title") suspend fun equipTitle(@Body body: EquipTitleRequest): EquipTitleResponse
+    @PUT("v1/me/ai-tuning") suspend fun setAiTuning(@Body body: AiTuningRequest): AiTuningResponse
     @GET("v1/me/export") suspend fun export(): ResponseBody
     @DELETE("v1/me") suspend fun deleteAccount()
 }

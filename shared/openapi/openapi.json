@@ -262,6 +262,10 @@
           "awakened": {
             "type": "boolean"
           },
+          "aiAvailable": {
+            "type": "boolean",
+            "description": "AI tuning is live on this server (show the System tuning switch only then)"
+          },
           "today": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -277,6 +281,7 @@
           "profile",
           "settings",
           "awakened",
+          "aiAvailable",
           "today",
           "status"
         ]
@@ -379,6 +384,10 @@
               "null"
             ],
             "description": "Local date of the Awakening (null before it)"
+          },
+          "aiTuning": {
+            "type": "boolean",
+            "description": "Opted in to System tuning (AI). Off by default; set with PUT /v1/me/ai-tuning"
           }
         },
         "required": [
@@ -390,7 +399,8 @@
           "reminderTime",
           "timezone",
           "healthConsent",
-          "startDate"
+          "startDate",
+          "aiTuning"
         ]
       },
       "Status": {
@@ -1923,6 +1933,86 @@
                   },
                   "required": [
                     "equippedTitleId"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/ai-tuning": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Switch System tuning (AI) on or off for this Challenger (opt-in, off by default)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "aiTuning": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "aiTuning"
                   ]
                 }
               }

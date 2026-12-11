@@ -59,4 +59,4 @@ Game state lives in D1 (`track_progress`, `daily_quests` + `quest_exercises`, `x
 - Min SDK 26, target/compile SDK 37 (compile 37.1).
 
 ## Data model
-See `backend/migrations/0001_init.sql` (Phase 0/1 tables): users, auth identities, magic links (dev/staging only), rotating refresh tokens, profiles, player settings, Awakening results, track progress, daily quests + exercises, check-ins, XP ledger, player stats, rank history, titles, sync ops. Later migrations: `0002`-`0003` (Phase 1 game state), `0004` (`ai_generations` log, `quest_exercises.adapted`).
+See `backend/migrations/0001_init.sql` (Phase 0/1 tables): users, auth identities, magic links (dev/staging only), rotating refresh tokens, profiles, player settings, Awakening results, track progress, daily quests + exercises, check-ins, XP ledger, player stats, rank history, titles, sync ops. Later migrations: `0002`-`0003` (Phase 1 game state), `0004` (`ai_generations` log, `quest_exercises.adapted`), `0005` (`player_settings.ai_tuning_at`: AI opt-in).
