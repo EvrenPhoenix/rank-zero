@@ -31,6 +31,7 @@ import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
+import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.NextRankDto
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.data.repository.PlayerRepository
@@ -71,11 +72,17 @@ fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refresh() }
+    StatusContent(me, failed, vm.gameData, onRetry = { vm.refresh() })
+}
+
+/** Status drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@Composable
+internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRetry: () -> Unit) {
     val s = me?.status
     if (s == null) {
         // First launch with nothing saved yet: wait for the server, or say plainly that it can't be reached.
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
-            if (failed) NoSignal(onRetry = { vm.refresh() }) else Loading()
+            if (failed) NoSignal(onRetry = onRetry) else Loading()
         }
         return
     }
@@ -83,7 +90,7 @@ fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemWindow(label = term("status_window")) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                val avatar = vm.gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: vm.gameData.avatars.first()
+                val avatar = gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: gameData.avatars.first()
                 AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 72.dp)
                 Column(Modifier.weight(1f)) {
                     Text(p?.username ?: term("player"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
@@ -99,7 +106,7 @@ fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
             StatRow(term("stat_agility"), s.stats.agility, s.stats.agility / 100f)
             StatRow(term("stat_vitality"), s.stats.vitality, s.stats.vitality / 100f)
         }
-        s.nextRank?.let { n -> NextRankGoal(n, s.level, s.bestStreak, vm.gameData) }
+        s.nextRank?.let { n -> NextRankGoal(n, s.level, s.bestStreak, gameData) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(s.streak.toString(), stringResource(R.string.status_tile_streak), RzColors.Warning, Modifier.weight(1f), RzIcon.FLAME)
             Tile(s.bestStreak.toString(), stringResource(R.string.status_tile_best), RzColors.TextPrimary, Modifier.weight(1f))
