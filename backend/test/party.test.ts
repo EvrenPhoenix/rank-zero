@@ -73,12 +73,16 @@ describe("parties", () => {
 
   it("reject unknown codes and stop at five members", async () => {
     const stranger = await awakenedUser();
-    expect((await call("/v1/party/join", { token: stranger.accessToken, body: { code: "ZZZZ2222" } })).status).toBe(404);
+    expect((await call("/v1/party/join", { token: stranger.accessToken, body: { code: "ZZZZ2222" } })).status).toBe(
+      404,
+    );
 
     const { party } = await newParty();
     for (let i = 1; i < PARTY_MAX; i++) {
       const u = await awakenedUser();
-      expect((await call("/v1/party/join", { token: u.accessToken, body: { code: party.inviteCode } })).status).toBe(200);
+      expect((await call("/v1/party/join", { token: u.accessToken, body: { code: party.inviteCode } })).status).toBe(
+        200,
+      );
     }
     const sixth = await awakenedUser();
     const full = await call("/v1/party/join", { token: sixth.accessToken, body: { code: party.inviteCode } });
@@ -95,15 +99,21 @@ describe("parties", () => {
     expect(renewed.status).toBe(200);
     expect(renewed.body!.party.inviteCode).not.toBe(party.inviteCode);
     const late = await awakenedUser();
-    expect((await call("/v1/party/join", { token: late.accessToken, body: { code: party.inviteCode } })).status).toBe(404);
+    expect((await call("/v1/party/join", { token: late.accessToken, body: { code: party.inviteCode } })).status).toBe(
+      404,
+    );
   });
 
   it("hide an expired code and refuse it", async () => {
     const { leader, party } = await newParty();
-    await env.DB.prepare("UPDATE parties SET invite_expires_at = ? WHERE id = ?").bind(Date.now() - 1, party.id).run();
+    await env.DB.prepare("UPDATE parties SET invite_expires_at = ? WHERE id = ?")
+      .bind(Date.now() - 1, party.id)
+      .run();
     expect((await getParty(leader.accessToken))!.inviteCode).toBeNull();
     const late = await awakenedUser();
-    expect((await call("/v1/party/join", { token: late.accessToken, body: { code: party.inviteCode } })).status).toBe(404);
+    expect((await call("/v1/party/join", { token: late.accessToken, body: { code: party.inviteCode } })).status).toBe(
+      404,
+    );
   });
 
   it("let the leader remove a member, but not by a member", async () => {
@@ -123,7 +133,8 @@ describe("parties", () => {
     const { leader, party } = await newParty();
     const first = await awakenedUser();
     const second = await awakenedUser();
-    for (const u of [first, second]) await call("/v1/party/join", { token: u.accessToken, body: { code: party.inviteCode } });
+    for (const u of [first, second])
+      await call("/v1/party/join", { token: u.accessToken, body: { code: party.inviteCode } });
     const firstId = (await getParty(first.accessToken))!.members[1]!.userId;
 
     expect((await call("/v1/party/leave", { method: "POST", token: leader.accessToken })).status).toBe(204);
@@ -133,7 +144,9 @@ describe("parties", () => {
 
     await call("/v1/party/leave", { method: "POST", token: first.accessToken });
     await call("/v1/party/leave", { method: "POST", token: second.accessToken });
-    const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM parties WHERE id = ?").bind(party.id).first<{ n: number }>();
+    const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM parties WHERE id = ?")
+      .bind(party.id)
+      .first<{ n: number }>();
     expect(left!.n).toBe(0);
   });
 

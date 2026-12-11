@@ -37,6 +37,15 @@ const PartySchema = z
     inviteExpiresAt: z.string().nullable(),
     maxMembers: z.number().int().openapi({ example: PARTY_MAX }),
     members: z.array(PartyMemberSchema),
+    rift: z
+      .object({
+        weekStart: z.string().openapi({ description: "Monday of this week (your local dates)" }),
+        hp: z.number().int(),
+        damage: z.number().int().openapi({ description: "Never above hp" }),
+        clearedAt: z.string().nullable(),
+        hits: z.array(z.object({ userId: z.string(), damage: z.number().int() })),
+      })
+      .openapi("Rift", { description: "The party's weekly shared boss (ADR-0014)" }),
   })
   .openapi("Party");
 
@@ -46,8 +55,14 @@ export const partyRoutes = new OpenAPIHono<AppBindings>();
 partyRoutes.use("/v1/party", requireAuth);
 partyRoutes.use("/v1/party/*", requireAuth);
 // Per-user limit on top of the per-IP one: invite codes can't be guessed at speed.
-partyRoutes.use("/v1/party", rateLimit("RL_SOCIAL", (c) => c.get("userId")));
-partyRoutes.use("/v1/party/*", rateLimit("RL_SOCIAL", (c) => c.get("userId")));
+partyRoutes.use(
+  "/v1/party",
+  rateLimit("RL_SOCIAL", (c) => c.get("userId")),
+);
+partyRoutes.use(
+  "/v1/party/*",
+  rateLimit("RL_SOCIAL", (c) => c.get("userId")),
+);
 
 partyRoutes.openapi(
   createRoute({
@@ -123,6 +138,5 @@ partyRoutes.openapi(
     request: { params: z.object({ userId: z.string().min(1).max(64) }) },
     responses: { 200: { description: "Removed", ...json(PartyResponse) }, ...errors },
   }),
-  async (c) =>
-    c.json({ party: await removeMember(c.env.DB, c.get("userId"), c.req.valid("param").userId) }, 200),
+  async (c) => c.json({ party: await removeMember(c.env.DB, c.get("userId"), c.req.valid("param").userId) }, 200),
 );

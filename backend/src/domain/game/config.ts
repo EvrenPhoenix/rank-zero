@@ -106,6 +106,7 @@ const titleCondition = z.discriminatedUnion("type", [
   z.object({ type: z.literal("completedBeforeHour"), hour: z.number().int().min(0).max(23) }),
   z.object({ type: z.literal("completedFromHour"), hour: z.number().int().min(0).max(23) }),
   z.object({ type: z.literal("hardRatings"), min: z.number().int() }),
+  z.object({ type: z.literal("riftCleared"), min: z.number().int() }),
 ]);
 const titlesSchema = z.object({
   version: z.number().int(),

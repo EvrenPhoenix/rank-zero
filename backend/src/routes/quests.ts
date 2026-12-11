@@ -8,6 +8,7 @@ import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
 import { applyOps, ensureQuest, type StoredQuest } from "../services/game";
 import { getOwnedTitles, getSettings, getTimezone } from "../services/player";
+import { recordRiftHits } from "../services/rift";
 import { buildStatus } from "../services/status";
 import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema } from "./schemas";
 
@@ -77,6 +78,8 @@ questRoutes.openapi(
     const today = localDate(await getTimezone(c.env.DB, userId));
     const { ops } = c.req.valid("json");
     const r = await applyOps(c.env.DB, userId, ops, today);
+    // Party Rift: synced quests hit this week's boss (and may clear it, adding XP before status is built).
+    await recordRiftHits(c.env.DB, userId, r.dates);
     // A check-in today may change how today should feel: let the AI re-tune (ADR-0013).
     // Pain needs no AI: the rule engine already turns the day into gentle mobility.
     const queue = c.env.AI_QUEUE;

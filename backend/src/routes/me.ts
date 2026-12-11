@@ -428,6 +428,7 @@ const EXPORT_TABLES = [
   ["rank_history", "user_id"],
   ["player_titles", "user_id"],
   ["party_members", "user_id"],
+  ["rift_hits", "user_id"],
 ] as const;
 
 meRoutes.openapi(

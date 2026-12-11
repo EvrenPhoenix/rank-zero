@@ -548,12 +548,13 @@ async function finalizeExercise(
   after.push(
     db
       .prepare(
-        `UPDATE player_stats SET level = ?, xp = ?, strength = ?, endurance = ?, agility = ?, vitality = ?, rank = ?, streak = ?, best_streak = ?,
+        // xp is added, not overwritten, so a Rift bonus written meanwhile (services/rift.ts) is kept.
+        `UPDATE player_stats SET level = ?, xp = xp + ?, strength = ?, endurance = ?, agility = ?, vitality = ?, rank = ?, streak = ?, best_streak = ?,
            state_version = ?, quests_completed = ?, slipping_completed = ?, hard_ratings = ?, updated_at = ? WHERE user_id = ?`,
       )
       .bind(
         stats.level,
-        stats.xp,
+        stats.xp - before.xp,
         stats.strength,
         stats.endurance,
         stats.agility,
