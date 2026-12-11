@@ -4,8 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsNode
@@ -14,6 +17,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import app.rankzero.android.feature.auth.SignInContent
 import app.rankzero.android.feature.auth.SignInUi
 import app.rankzero.android.feature.awakening.AwakeningContent
@@ -26,6 +30,8 @@ import app.rankzero.android.feature.onboarding.OnbStep
 import app.rankzero.android.feature.onboarding.OnbUi
 import app.rankzero.android.feature.onboarding.OnboardingContent
 import app.rankzero.android.feature.party.ChatUi
+import app.rankzero.android.feature.share.ShareCard
+import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.party.PartyChatContent
 import app.rankzero.android.feature.party.PartyContent
 import app.rankzero.android.feature.party.PartyUi
@@ -149,6 +155,13 @@ class ScreenshotTest {
     @Test fun partyChat() = shot("29-party-chat") { chat(Samples.chat(mode = "text")) }
 
     @Test fun partyChatSignals() = shot("30-party-chat-signals") { chat(Samples.chat(mode = "signals")) }
+
+    @Test fun shareCard() = shot("31-share-card") {
+        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
+            val a = gameData.avatars.first { it.id == "a03" }
+            ShareCard(ShareCardData("Wren", AvatarSpec(a.id, a.shape, a.palette, a.glyph), "D", 9, 12, "week_warden", xpProgress = 0.6f, riftSealed = true))
+        }
+    }
 
     @Test fun guardCatchesRawKeys() {
         val failure = assertThrows(AssertionError::class.java) { shot("raw-key", save = false) { Text("knee_pushup_name") } }

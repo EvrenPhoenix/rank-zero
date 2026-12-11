@@ -36,6 +36,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.feature.share.ShareCardData
+import app.rankzero.android.feature.share.ShareCardDialog
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.term
@@ -193,7 +195,16 @@ private fun InParty(
     onOpenChat: () -> Unit,
 ) {
     val iLead = party.members.any { it.userId == ui.myUserId && it.role == "leader" }
-    RiftWindow(party)
+    val me = party.members.firstOrNull { it.userId == ui.myUserId }
+    var sharing by remember { mutableStateOf(false) }
+    RiftWindow(party, onShare = if (me != null) ({ sharing = true }) else null)
+    if (sharing && me != null) {
+        // Only your own card: the others' names and numbers stay in the party.
+        ShareCardDialog(
+            ShareCardData(me.username, avatarOf(me.avatarId), me.rank, me.level, me.streak, me.titleId, riftSealed = true),
+            onDismiss = { sharing = false },
+        )
+    }
 
     var removing by remember { mutableStateOf<PartyMemberDto?>(null) }
     SystemWindow(label = stringResource(R.string.party_members_label, party.members.size, party.maxMembers)) {
@@ -254,7 +265,7 @@ private fun InParty(
 
 /** The weekly shared boss: HP drains as the party finishes quests. */
 @Composable
-private fun RiftWindow(party: PartyDto) {
+private fun RiftWindow(party: PartyDto, onShare: (() -> Unit)?) {
     val r = party.rift
     val cleared = r.clearedAt != null
     SystemWindow(label = stringResource(R.string.party_rift_label, term("rift")), emphasis = true) {
@@ -274,6 +285,10 @@ private fun RiftWindow(party: PartyDto) {
             style = MaterialTheme.typography.bodySmall,
             color = if (cleared) RzColors.Cyan else RzColors.TextMuted,
         )
+        if (cleared && onShare != null) {
+            Spacer(Modifier.padding(top = 12.dp))
+            LineButton(stringResource(R.string.share_rift), onShare, Modifier.fillMaxWidth())
+        }
     }
 }
 
