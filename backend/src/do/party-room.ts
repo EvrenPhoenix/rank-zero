@@ -38,6 +38,8 @@ interface Attachment {
 export class PartyRoom extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Keep-alive pings are answered by the runtime without waking the room.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     void ctx.blockConcurrencyWhile(async () => this.schema());
   }
 
@@ -214,7 +216,7 @@ export class PartyRoom extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  /** Clients only ping; everything they say goes through REST. */
+  /** Clients only ping (normally answered by the auto-response); everything they say goes through REST. */
   override async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
     if (data === "ping") ws.send("pong");
   }
