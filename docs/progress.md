@@ -18,6 +18,7 @@ Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deploye
 - Opt-in "System tuning (AI)" switch, off by default (#36).
 - Optimised phone test build `rank-zero-test-apk` (#38).
 - New app icon: S monogram, chosen from two concept rounds (#40, `docs/brand/concepts/`).
+- Offline, loading and first-day states on Today, Status and Titles (#42).
 
 **Left, by hand (Evren):** a fresh NVIDIA key as the staging secret (revoke the old ones), and *Queues · Edit* on the CI token. Steps: `docs/HANDOFF.md` section 8. Then Claude binds the queue and AI goes live on staging for opted-in players.
 
