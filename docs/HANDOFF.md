@@ -12,7 +12,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Phase 0 foundation (PRs #1, #8, #9).
 - Phase 1: #11 quest engine, #12 backend API, #13 rate-limit test fix, #14 Android app, #15 pre-generated quest fix (migration 0003), #16 Phase 1 docs + phone checklist (`docs/demo/phase-1.md`). All merged 2026-12-10; Deploy staging green.
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
-- **Debug APK for the phone** (signed with the upload key): Deploy staging run 48621293347 (main `f9f14bd`: Phase 1.5 + check-in fix + new icon/System look #29 + Today refresh #30 + check-in words #31; AI off), artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48621293347/artifacts/16442551605 (expires 2027-01-09; a newer Deploy staging run on main also works).
+- **Debug APK for the phone** (signed with the upload key): Deploy staging run 48707559075 (main `d67dda6`: Phase 1.5 + check-in fix + UI polish #29–#34; AI off), artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48707559075/artifacts/16485256195 (expires 2027-01-10; a newer Deploy staging run on main also works).
 
 ## 3. Phase 1.5 PRs
 | PR | What | State |
@@ -32,14 +32,15 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 3. **Ongoing UI polish with Evren's "Claude Duet" chat** (Evren's ask, 2026-12-10). Evren said: "Don't ask for ok. Just automate."
    - Keep making small, mergeable improvements (UI and everything else), each through its own PR. Merge once CI is green.
    - After each one, send a short report to the Duet session: what changed, what to improve next, and what's needed from Evren. Use `send_message` to the session that last messaged you from the Duet chat. It reviews and replies.
+   - The Duet session ended around 19:10Z on 2026-12-10, so the #33/#34 report was not delivered. Reports resume when a new Duet message arrives (reply to that session id).
    - Still Evren's call: the 7 decisions in section 8, anything costing money or outside the repo, and starting Phase 2.
    - Done so far:
      - #29: new app icon (`docs/brand/`) and the "System" look (`SystemFx.kt`).
      - #30: Today opens on one "Next up" action, with a rank/XP/streak HUD and a "+N XP" pop.
      - #31: check-in scales show words.
+     - #33: finish card after each exercise ("+N XP" pop, "Next: <exercise>" straight into the next one, "Quest complete" line).
+     - #34: Status pass (bars charge up, next-rank goal with progress, number tiles, "Stage x of n").
    - Ideas queued:
-     - A warmer finish moment after the last exercise (quest-complete card with the XP total and streak).
-     - A Status screen pass.
      - Empty, offline and first-day states.
      - Screenshot tests (Paparazzi) so UI changes can be seen without a phone.
 4. Send Evren the end-of-phase summary (owner decisions above); wait for the decisions/OK. AI is only switched on after Evren says so, following `docs/deploy.md` "Switching AI on".
