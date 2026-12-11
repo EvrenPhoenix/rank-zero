@@ -2,6 +2,15 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
+## Phase 2 · Parties: in progress (started 2026-12-11)
+
+Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 2026-12-11 ("Start Phase 2").
+
+**Done**
+- **Parties and invites (backend)** (#54): create, join with an 8-character code, leave (the leader hands over), renew the code, remove a member. 2–5 Challengers, one party each. Members see only the game card (username, sigil, rank, level, streak, title, today done/open/rest). Account deletion leaves the party at once; the export includes the membership. Per-user `RL_SOCIAL` limit.
+
+**Next:** Rift (weekly shared boss) on the backend, then the Android Party tab.
+
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 
 Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deployed to staging with **AI off**.

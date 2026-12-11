@@ -45,5 +45,16 @@ To switch it on for **staging** only:
 6. Set `AI_ENABLED` to `"true"` for staging, keep `AI_DAILY_CAP` low (e.g. `"50"`), and keep the config test in `backend/test/ai-guard.test.ts` in step (production off; staging model and cap). Merge.
 Switch off: `AI_ENABLED="false"` (or delete the secret). Watch `ai_generations` (status counts) and the gateway's logs.
 
+## Push notifications (Firebase, ADR-0014)
+Needed only for party nudges (Phase 2, build step 7). Free **Spark** plan: never add a card or upgrade to Blaze. Never paste either file into a chat.
+
+1. **Create the project:** on console.firebase.google.com (signed in), **Create a project** → name `Rank Zero` → continue; switch **Google Analytics off** → **Create project**.
+2. **Register the test app:** on the project page, **Add app** → **Android** → package name `app.rankzero.android.debug`, nickname `Rank Zero test` → **Register app** → **Download google-services.json**. Skip the remaining SDK steps (**Next**, **Next**, **Continue to console**); Claude does those in code.
+3. **App file → GitHub secret:** GitHub → `rank-zero` repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Name `GOOGLE_SERVICES_JSON`; value: the whole content of `google-services.json` → **Add secret**. From a computer instead: `gh secret set GOOGLE_SERVICES_JSON < google-services.json`.
+4. **Server key → Worker secret:** Firebase → gear icon → **Project settings** → **Service accounts** → **Generate new private key** → **Generate key** (a JSON file downloads). Then in Cloudflare: **Workers & Pages** → `rank-zero-api-staging` → **Settings** → **Variables and Secrets** → **Add**. Type **Secret**, name `FCM_SERVICE_ACCOUNT`, value: the whole content of that file → save/deploy. From a computer instead: in `backend/`, `npx wrangler secret put FCM_SERVICE_ACCOUNT --env staging < key.json`. Then **delete the downloaded key file**.
+5. Tell Claude "Firebase done". The release package `app.rankzero.android` is added the same way before a Play release.
+
+The app file holds Firebase's app key. Google designs it to ship inside apps (it names the project and isn't a secret), but it is the one exception to "no API keys in the app" and needs Evren's OK (ADR-0014).
+
 ## Artifacts
 Actions → a run → *Artifacts*: `rank-zero-debug-apk` (install on a phone), `rank-zero-release-aab` (for Play Console).

@@ -16,3 +16,5 @@ One file per decision: context → decision → consequences. Never rewrite an a
 | [0010](0010-staging-safety.md) | Staging: test data only, AI off, rate limits everywhere |
 | [0011](0011-rule-based-quest-engine.md) | Rule-based quest engine: placement, schedule, progression, weekly cap, missed days, pain |
 | [0012](0012-android-auth-and-offline.md) | Android sign-in, sessions and offline-first sync |
+| [0013](0013-ai-quests.md) | AI-tuned quests: a closed menu of safe adjustments to the rule quest |
+| [0014](0014-parties-and-rifts.md) | Phase 2: parties, weekly Rift, party chat, nudges, share cards, matchmaking |

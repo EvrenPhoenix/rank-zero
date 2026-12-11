@@ -8,6 +8,7 @@ import { isValidTimeZone, localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { isAiEnabled } from "../ai/guard";
 import { requireAuth } from "../middleware/auth";
+import { leaveParty } from "../services/party";
 import { getSettings, getTimezone, saveTrackStmt } from "../services/player";
 import { buildStatus } from "../services/status";
 import { LimitationEnum, MeSchema, ProfileSchema, SettingsSchema, StatusSchema, TrackStateSchema } from "./schemas";
@@ -426,6 +427,7 @@ const EXPORT_TABLES = [
   ["player_stats", "user_id"],
   ["rank_history", "user_id"],
   ["player_titles", "user_id"],
+  ["party_members", "user_id"],
 ] as const;
 
 meRoutes.openapi(
@@ -477,6 +479,8 @@ meRoutes.openapi(
       c.env.DB.prepare("UPDATE profiles SET visibility = 'private' WHERE user_id = ?").bind(userId),
     ]);
     await revokeAllForUser(c.env, userId);
+    // Gone from the party at once (a leader hands over), not only at the 30-day purge.
+    await leaveParty(c.env.DB, userId);
     return c.body(null, 204);
   },
 );

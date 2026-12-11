@@ -30,6 +30,11 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 - Safety rules are code, not config: weekly volume ≤110%, one stage at a time after 2 target hits, rest/light days, recovery 70% / slipping one set after missed training days, pain → mobility, limitations respected, no diet/weight wording.
 - Push starts at wall push-ups for 0 or partial push-ups. Never change that without the owner.
 
+## Parties (Phase 2)
+- Design: ADR-0014. Parties of 2–5, one per Challenger, invite codes (8 symbols, no look-alikes, 7 days). Members see only the game card, never check-ins, pain, birth year or email.
+- Rift (weekly shared boss) rules are server-only TypeScript (no Kotlin mirror): equal damage per quest (done share × 100), extra exercises add nothing, no penalties.
+- Strangers and minors: free-text chat only when every member is 18+, matchmaking 18+ with signals only. Every social route has the per-user `RL_SOCIAL` limit.
+
 ## Android app
 - Flow: intro → sign-in → onboarding → Awakening → tabs (Today, Status, Titles, Settings). `navigation/RootViewModel` decides from session + `/v1/me`.
 - Offline-first (ADR-0012): every action updates Room at once + goes into the outbox; `SyncWorker` replays; pending ops are re-applied over server answers. Game config ships as assets copied from `shared/game-config` (`CopyGameConfigTask`).
