@@ -47,6 +47,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
    - #36: AI opt-in (migration 0005, Settings switch).
    - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.
    - #38: optimised test APK.
+   - #40: new app icon, the S monogram Evren picked from two concept rounds (`docs/brand/concepts/`).
 5. **When Evren reports section 8 items 3 and 4 done:**
    - Create the queue: `npx wrangler queues create rank-zero-ai-staging` (or via the Cloudflare API).
    - Add the staging `queues` block from `docs/deploy.md` "Switching AI on" step 3. Merge.

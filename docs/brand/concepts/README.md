@@ -1,5 +1,13 @@
 # App icon concepts (2026-12-11)
 
+## Final: S3 Monogram (Evren's pick, 2026-12-11)
+
+The shipped icon is a flowing S in a fine ring (`docs/brand/mark.svg`, which the launcher drawables `ic_launcher_foreground.xml` and `ic_launcher_monochrome.xml` mirror). Evren chose it over my S1 recommendation. The note below about its likeness to well-known S-in-circle icons was raised and accepted.
+
+![Final icon](icon-final.webp)
+
+Re-render with `node render.js final`.
+
 ## Round 2: an S at the centre (current direction)
 
 After round 1, Evren asked for an icon with an S in the middle and a sleek, classy design. Same preview format as round 1.
