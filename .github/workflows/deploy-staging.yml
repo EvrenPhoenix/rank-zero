@@ -72,7 +72,8 @@ jobs:
           for i in 1 2 3 4 5 6; do
             body=$(curl -fsS "${STAGING_API_BASE_URL}health" || true)
             echo "$body"
-            if echo "$body" | grep -q '"env":"staging"' && echo "$body" | grep -q '"ai":false'; then
+            # AI may be on for staging (owner decision 2026-12-11, opt-in players only): just require the flag.
+            if echo "$body" | grep -q '"env":"staging"' && echo "$body" | grep -Eq '"ai":(true|false)'; then
               code=$(curl -s -o /dev/null -w "%{http_code}" "${STAGING_API_BASE_URL}v1/me")
               [ "$code" = "401" ] && exit 0 || { echo "::error::/v1/me should need auth (got $code)"; exit 1; }
             fi
