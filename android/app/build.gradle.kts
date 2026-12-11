@@ -65,6 +65,15 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
+        // The phone test build (owner decision 2026-12-11): optimised like release (R8, not
+        // debuggable) so responsiveness is judged fairly, but the same package and signing
+        // key as the debug test APK, so Google Sign-In's registered client keeps working.
+        create("staging") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-staging"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     buildFeatures {
