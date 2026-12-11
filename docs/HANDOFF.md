@@ -12,7 +12,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Phase 0 foundation (PRs #1, #8, #9).
 - Phase 1: #11 quest engine, #12 backend API, #13 rate-limit test fix, #14 Android app, #15 pre-generated quest fix (migration 0003), #16 Phase 1 docs + phone checklist (`docs/demo/phase-1.md`). All merged 2026-12-10; Deploy staging green.
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
-- **Debug APK for the phone** (signed with the upload key): Deploy staging run 48707559075 (main `d67dda6`: Phase 1.5 + check-in fix + UI polish #29–#34; AI off), artifact `rank-zero-debug-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48707559075/artifacts/16485256195 (expires 2027-01-10; a newer Deploy staging run on main also works).
+- **Test APK for the phone** (optimised, signed with the upload key): Deploy staging run 48723922130 (main `892f469`: Phase 1.5 + UI polish #29–#34 + AI opt-in switch #36 + model fallback #37 + optimised build #38; AI still off on staging until items 3 and 4), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48723922130/artifacts/16492229387 (expires about 2027-01-10; a newer Deploy staging run on main also works). Fallback if it misbehaves: the debuggable `rank-zero-debug-apk` from the same run, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48723922130/artifacts/16491269068.
 
 ## 3. Phase 1.5 PRs
 | PR | What | State |
