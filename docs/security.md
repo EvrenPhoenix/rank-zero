@@ -17,7 +17,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 - Before each commit we also check `git diff --cached` for `nvapi-`.
 
 ## AI cost/abuse protection
-- AI is **off** on every deployed environment: `AI_ENABLED="false"` and no `NVIDIA_API_KEY` Worker secret. `/health` reports `features.ai`.
+- AI is **off** in production (`AI_ENABLED="false"`, no `NVIDIA_API_KEY` secret). Staging: `AI_ENABLED="true"` with a 50/day cap (owner decision 2026-12-11), but it only runs once the key secret and the queue exist, and only for opted-in players. `/health` reports `features.ai` (true only when the flag **and** the key are present).
 - Any route that can call the AI must sit behind `requireAi` (`backend/src/ai/guard.ts`): AI enabled **and** a signed-in user **and** a per-user limit (`RL_AI`, 10/min). Tests cover all three gates and check the deployed config keeps AI off. Phase 1.5 adds **no** AI route: tuning runs in the background (ADR-0013).
 - AI quest tuning (ADR-0013): only via the hourly cron and check-ins, through a queue; nothing is queued or called unless AI is enabled **and** a queue is bound. Caps: 2 attempts per player per day, `AI_DAILY_CAP` per day overall, 20 s timeout, 1 retry. Every attempt is logged in `ai_generations` (status, model, latency, tokens; never the prompt or answer), kept 30 days.
 - The model can only pick from a closed menu (keep / ease 70-90% / light day) and a whitelisted reason line; validation rejects anything else and the rule quest stays. It can never add volume or progression, and no model text reaches the player.

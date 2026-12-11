@@ -23,6 +23,8 @@
     // Max AI tuning attempts per day across all users (cost guard).
     "AI_DAILY_CAP": "200",
     "AI_REASONING_EFFORT": "",
+    // Model tried once when AI_MODEL fails (empty = none).
+    "AI_FALLBACK_MODEL": "",
     // Google Sign-In Web client ID (public). Project rank-zero-517304, Testing mode.
     "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
     // Email magic links are dev/staging only until there's a domain (ADR-0004).
@@ -69,11 +71,15 @@
         "APP_ENV": "staging",
         "AI_PROVIDER": "nvidia",
         "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
-        "AI_MODEL": "unset",
-        "AI_ENABLED": "false",
+        // Owner decisions 2026-12-11 (ADR-0013, docs/ai-eval.md): staging only, opt-in players,
+        // 50 attempts/day, about a week. Still inert until the NVIDIA_API_KEY secret exists
+        // (isAiEnabled needs both) and the queue is bound (docs/deploy.md "Switching AI on").
+        "AI_MODEL": "poolside/laguna-xs-2.1",
+        "AI_FALLBACK_MODEL": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "AI_ENABLED": "true",
         "AI_GATEWAY_URL": "",
-        "AI_DAILY_CAP": "200",
-        "AI_REASONING_EFFORT": "",
+        "AI_DAILY_CAP": "50",
+        "AI_REASONING_EFFORT": "none",
         "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
         "MAGIC_LINKS_ENABLED": "true",
         "EMAIL_PROVIDER": "log",
@@ -108,6 +114,7 @@
         "AI_GATEWAY_URL": "",
         "AI_DAILY_CAP": "200",
         "AI_REASONING_EFFORT": "",
+        "AI_FALLBACK_MODEL": "",
         "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
         "MAGIC_LINKS_ENABLED": "false",
         "EMAIL_PROVIDER": "log",

@@ -58,10 +58,21 @@ describe("deployed config keeps AI off", () => {
     env: Record<string, { vars: Record<string, string>; ratelimits?: unknown[] }>;
   };
 
-  it.each(["staging", "production"])("%s has AI_ENABLED=false and rate limits", (name) => {
-    const e = config.env[name]!;
-    expect(e.vars.AI_ENABLED).toBe("false");
-    expect(e.ratelimits?.length).toBeGreaterThanOrEqual(2);
+  it.each(["staging", "production"])("%s has rate limits", (name) => {
+    expect(config.env[name]!.ratelimits?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("production keeps AI off", () => {
+    expect(config.env.production!.vars.AI_ENABLED).toBe("false");
+  });
+
+  it("staging AI (owner decision 2026-12-11) is the chosen model, low-capped, with a fallback", () => {
+    const v = config.env.staging!.vars;
+    expect(v.AI_ENABLED).toBe("true");
+    expect(v.AI_MODEL).toBe("poolside/laguna-xs-2.1");
+    expect(v.AI_FALLBACK_MODEL).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
+    expect(v.AI_REASONING_EFFORT).toBe("none");
+    expect(Number(v.AI_DAILY_CAP)).toBeLessThanOrEqual(50);
   });
 
   it("no NVIDIA key or other secret is in the config", () => {
