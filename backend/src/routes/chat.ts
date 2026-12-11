@@ -131,7 +131,8 @@ chatRoutes.openapi(
 
 // Live messages: a WebSocket to the party's room. Not in the OpenAPI document (101 upgrade).
 // Frames from the server: {"type":"message","message":ChatMessage} and {"type":"mode","mode":...};
-// the client may send "ping" (answered "pong"). Close 4001: you left; 4002: the party ended.
+// the client sends "ping" every ~30 s (answered "pong" without waking the room). Close 4001: you
+// left; 4002: the party ended.
 chatRoutes.get("/v1/party/chat/ws", async (c) => {
   if (c.req.header("upgrade")?.toLowerCase() !== "websocket")
     throw new AppError("bad_request", "Expected a WebSocket upgrade.");
