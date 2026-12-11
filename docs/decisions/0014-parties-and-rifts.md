@@ -29,6 +29,7 @@
 **Party chat** (Durable Object `PartyRoom` per party, WebSocket with hibernation, so an idle party costs nothing)
 - **(Evren)** **Free text only when every member is 18+.** Otherwise the party gets preset **signals** only ("Let's go", "Done for today", "You've got this", "Rest day").
   - Free text: 300 characters, no links, 1 message per 2 s and 200 per day per person.
+  - Only a birth year is stored, so "18+" means born 19 or more years ago (the safe side). When someone who may be younger joins, the party switches to signals and earlier text is hidden from then on.
 - Block (hide a member's messages, and never match them with you again) and **report** (a copy goes to a `reports` table). Until Phase 3's moderation queue, reports are reviewed by hand. The app says so.
 - Messages are kept 30 days. Leaving a party keeps your past messages for the others; deleting your account deletes your messages. The data export includes your messages.
 

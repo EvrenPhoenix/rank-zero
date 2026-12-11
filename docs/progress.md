@@ -14,7 +14,12 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - In a party: the Rift's HP draining in violet (a full cyan-to-violet bar and "Sealed" once cleared), members with today's state, streak and damage dealt, the invite code with the share sheet, a new code and remove for the leader, and leave.
   - Three new screenshots.
 
-**Next:** party chat (Durable Object + WebSocket), then share cards.
+- **Party chat (backend)** (#55, migration 0008): one Durable Object `PartyRoom` per party (SQLite, the only kind the free plan has; WebSockets hibernate, so an idle party costs nothing).
+  - Free text (300 characters, no links) only when every member is surely 18+; with only a birth year stored that means born 19 or more years ago. Otherwise four preset signals, and earlier text is hidden.
+  - 1 message per 2 s and 200 a day per person; retries with the same `clientId` are stored once.
+  - Block hides a Challenger's messages (history and live); report keeps a copy for review by hand. Messages are kept 30 days; leaving keeps them, deleting the account removes them; the export includes them.
+
+**Next:** party chat on Android, then share cards.
 
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 
