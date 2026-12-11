@@ -25,6 +25,8 @@ import app.rankzero.android.feature.intro.IntroScreen
 import app.rankzero.android.feature.onboarding.OnbStep
 import app.rankzero.android.feature.onboarding.OnbUi
 import app.rankzero.android.feature.onboarding.OnboardingContent
+import app.rankzero.android.feature.party.ChatUi
+import app.rankzero.android.feature.party.PartyChatContent
 import app.rankzero.android.feature.party.PartyContent
 import app.rankzero.android.feature.party.PartyUi
 import app.rankzero.android.feature.settings.SettingsContent
@@ -51,6 +53,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.ZoneOffset
 
 /**
  * Draws every main screen with sample data and saves a PNG of each to
@@ -143,6 +146,10 @@ class ScreenshotTest {
         party(PartyUi(loading = false, party = Samples.party(cleared = true), myUserId = "u-wren"))
     }
 
+    @Test fun partyChat() = shot("29-party-chat") { chat(Samples.chat(mode = "text")) }
+
+    @Test fun partyChatSignals() = shot("30-party-chat-signals") { chat(Samples.chat(mode = "signals")) }
+
     @Test fun guardCatchesRawKeys() {
         val failure = assertThrows(AssertionError::class.java) { shot("raw-key", save = false) { Text("knee_pushup_name") } }
         assertThat(failure).hasMessageThat().contains("knee_pushup_name")
@@ -188,6 +195,26 @@ class ScreenshotTest {
         onRenew = {},
         onRemove = {},
         onLeave = {},
+        onOpenChat = {},
+    )
+
+    @Composable
+    private fun chat(ui: ChatUi) = PartyChatContent(
+        ui,
+        avatarOf = { id ->
+            val a = gameData.avatars.firstOrNull { it.id == id } ?: gameData.avatars.first()
+            AvatarSpec(a.id, a.shape, a.palette, a.glyph)
+        },
+        onBack = {},
+        onDraft = {},
+        onSend = {},
+        onSignal = {},
+        onRetry = {},
+        onOlder = {},
+        onReport = { _, _ -> },
+        onBlock = {},
+        onReload = {},
+        zone = ZoneOffset.UTC,
     )
 
     @Composable

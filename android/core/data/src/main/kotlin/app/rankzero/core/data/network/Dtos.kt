@@ -227,3 +227,29 @@ data class SyncResponseDto(
 )
 @Serializable data class PartyResponse(val party: PartyDto? = null)
 @Serializable data class JoinPartyRequest(val code: String)
+
+// party chat (ADR-0014)
+@Serializable
+data class ChatMessageDto(
+    val id: String,
+    val userId: String,
+    /** "text" or "signal"; for a signal, [body] is its id ("lets_go"). */
+    val kind: String,
+    val body: String,
+    /** Epoch ms, server time. */
+    val createdAt: Long,
+)
+
+@Serializable
+data class ChatPageDto(
+    /** "text" only when every member is 18+; otherwise "signals". */
+    val mode: String = "signals",
+    val signals: List<String> = emptyList(),
+    /** Newest first. */
+    val messages: List<ChatMessageDto> = emptyList(),
+    val nextBefore: Long? = null,
+)
+
+@Serializable data class SendChatRequest(val clientId: String, val text: String? = null, val signal: String? = null)
+@Serializable data class SendChatResponse(val message: ChatMessageDto)
+@Serializable data class ReportRequest(val reason: String? = null)
