@@ -24,3 +24,9 @@
 - New D1 migration (0004): `ai_generations`, `quest_exercises.adapted`.
 - Model choice is made with an offline eval script (`npm run ai:eval`: fixed scenarios → validity rate, latency, chosen actions) run with a test key; the chosen model is the `AI_MODEL` var.
 - **Owner decisions before AI runs anywhere deployed:** pick/confirm the model, rotate the NVIDIA key and store it as a Worker secret (and/or in AI Gateway), set `AI_ENABLED="true"` for staging only, and accept that check-in/limitation data is sent to the model provider (privacy note in `docs/security.md`).
+
+**Owner decisions (2026-12-11).**
+- **Opt-in, off by default.** A Challenger switches on "System tuning (AI)" in Settings (`PUT /v1/me/ai-tuning`, stored as `player_settings.ai_tuning_at`, migration 0005). The cron, the check-in trigger and `tuneQuest` itself skip everyone else (`not_opted_in`), so nothing about them is sent to the provider. The switch is only shown where AI is live (`/v1/me` → `aiAvailable`), or while it is still on, so it can always be switched off.
+- **Model:** `poolside/laguna-xs-2.1` with `AI_REASONING_EFFORT="none"`; fallback `nvidia/nemotron-3.5-super-vl-120b-a12b` (`AI_FALLBACK_MODEL`) when the primary fails (`docs/ai-eval.md`).
+- **Staging only, `AI_DAILY_CAP="50"`, about a week** of own testing. It goes live there once the fresh NVIDIA key is a staging secret and the queue exists (`docs/deploy.md` "Switching AI on").
+- Before real users: check NVIDIA's API terms on data retention and training use.

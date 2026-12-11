@@ -31,7 +31,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 
 ## Data protection
 - Injuries, pain and check-ins are health data: explicit consent (`player_settings.health_consent_at`), minimal retention, never in logs.
-- When AI is switched on, the model provider (NVIDIA, optionally via Cloudflare AI Gateway) receives, per tuning: goals, limitations and the player's short note, training days, today's rule quest, the last 7 days (kind, completion, ratings) and the last 3 check-ins (energy, soreness, sleep, pain area). Never user ID, name, email or birth year. The privacy text must say this before AI runs for real users (owner decision).
+- When AI is switched on, the model provider (NVIDIA, optionally via Cloudflare AI Gateway) receives, per tuning: goals, limitations and the player's short note, training days, today's rule quest, the last 7 days (kind, completion, ratings) and the last 3 check-ins (energy, soreness, sleep, pain area). Never user ID, name, email or birth year. **Only for players who opted in** ("System tuning (AI)" in Settings, off by default; `player_settings.ai_tuning_at`): the cron, the check-in trigger and the tuner all skip everyone else. The switch text and the privacy line in Settings say what is sent and to whom (owner decision 2026-12-11).
 - Android backup/device-transfer of app data is disabled (`data_extraction_rules.xml`).
 - Age gate 13+. Limitations/pain need explicit consent (`health_consent_at`).
 - `GET /v1/me/export` returns everything stored about the player; `DELETE /v1/me` signs out everywhere at once and a daily cron purges the data after 30 days.
