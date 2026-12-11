@@ -97,7 +97,7 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
                     p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Violet) }
                     Text(stringResource(R.string.status_level, s.level), style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
                 }
-                RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 64.dp)
+                RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 64.dp, progress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
             }
             EnergyBar(if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
             Text(stringResource(R.string.status_xp, s.xpIntoLevel, s.xpForNextLevel), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
@@ -150,7 +150,7 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
     val met = items.count { it.first }
     SystemWindow(label = stringResource(R.string.status_next_rank, n.rank), emphasis = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RankBadge(runCatching { Rank.valueOf(n.rank) }.getOrDefault(Rank.D), size = 40.dp)
+            RankBadge(runCatching { Rank.valueOf(n.rank) }.getOrDefault(Rank.D), size = 40.dp, progress = if (items.isEmpty()) 1f else met / items.size.toFloat())
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 EnergyBar(if (items.isEmpty()) 1f else met / items.size.toFloat(), segments = items.size.coerceAtLeast(1))
                 Text(stringResource(R.string.status_goal_progress, met, items.size), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)

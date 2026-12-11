@@ -12,8 +12,20 @@ object RzColors {
     val Panel = Color(0xFF0E1530)
     val PanelHigh = Color(0xFF151E40)
     val Line = Color(0xFF223061)
-    /** The 1dp hairline around panels, chips and outline buttons ("Hairline" look, 2026-12-11). */
+    /** Neutral 1dp outline for chips, steppers and fields. */
     val Hairline = Color(0xFF2A3870)
+
+    // "Halo" look (Evren's pick, 2026-12-11; docs/brand/ui-concepts).
+    /** Panel fill, top to bottom. */
+    val PanelTop = Color(0xFF141C3C)
+    val PanelBottom = Color(0xFF0D1430)
+    /** Empty part of progress bars. */
+    val Track = Color(0xFF1B2550)
+    /** Panel labels and outline-button text: a soft cyan. */
+    val SoftCyan = Color(0xFF7FDCF0)
+    /** Primary button fill, left to right. */
+    val ButtonStart = Color(0xFF2BC6E0)
+    val ButtonEnd = Color(0xFF7A55F0)
 
     val Cyan = Color(0xFF3DF2FF)
     val Violet = Color(0xFF8B5CFF)

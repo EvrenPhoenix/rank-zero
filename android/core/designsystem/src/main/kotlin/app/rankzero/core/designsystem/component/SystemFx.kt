@@ -95,14 +95,17 @@ fun reducedMotion(): Boolean {
 
 // ------------------------------------------------------------------ backdrop
 
-/** The void the System speaks from: a deep background with a soft violet glow from above (no grid in the Hairline look). */
+/** The void the System speaks from: a deep background with an indigo glow from above ("Halo" look, no grid). */
 fun Modifier.systemBackdrop(): Modifier = drawBehind {
+    // Halo look: a deep indigo glow from the top, fading through the abyss into the void.
     drawRect(RzColors.Void)
     drawRect(
         Brush.radialGradient(
-            colors = listOf(RzColors.Violet.copy(alpha = 0.12f), Color.Transparent),
+            0f to Color(0xFF1B1F52),
+            0.55f to RzColors.Abyss,
+            1f to RzColors.Void,
             center = Offset(size.width * 0.5f, 0f),
-            radius = size.maxDimension * 0.75f,
+            radius = size.maxDimension * 0.85f,
         ),
     )
 }

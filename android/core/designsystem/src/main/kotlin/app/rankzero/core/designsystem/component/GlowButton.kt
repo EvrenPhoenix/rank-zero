@@ -24,16 +24,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 
-/** Fully rounded ends: the "Hairline" look's button shape. */
+/** Fully rounded ends, like the ring of the S monogram. */
 private val PillShape = RoundedCornerShape(percent = 50)
 
+private val PrimaryFill = Brush.horizontalGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd))
+private val PrimaryEdge = Brush.horizontalGradient(listOf(RzColors.Cyan, RzColors.Violet))
+
 /**
- * Primary call-to-action: a light pill with dark text (Hairline look). Minimum 52dp tall.
+ * Primary call-to-action in the "Halo" look: a cyan-to-violet gradient pill with a soft glow
+ * and white text. Minimum 52dp tall.
  *
  * Feedback is instant: the button presses in and ripples the moment a finger
  * lands. Pass [loading] while waiting for the server: the button keeps its
@@ -50,7 +59,7 @@ fun GlowButton(
     PillButton(text, onClick, modifier, enabled, loading, primary = true)
 }
 
-/** Secondary action: an outline pill with a hairline border (e.g. "Daily check-in"). */
+/** Secondary action: an outline pill with a faint cyan edge (e.g. "Daily check-in", "Back"). */
 @Composable
 fun LineButton(
     text: String,
@@ -68,7 +77,15 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(durationMillis = 90), label = "press")
     val clickable = enabled && !loading
     val haptics = rememberSystemHaptics()
-    val fg = if (primary) RzColors.Abyss else RzColors.TextPrimary
+    val fg = if (primary) Color.White else RzColors.SoftCyan
+    val look = if (primary) {
+        Modifier
+            .dropShadow(PillShape, Shadow(radius = 22.dp, color = RzColors.Cyan, offset = DpOffset(0.dp, 6.dp), alpha = if (enabled) 0.2f else 0f))
+            .background(PrimaryFill, PillShape)
+            .border(1.dp, PrimaryEdge, PillShape)
+    } else {
+        Modifier.border(1.dp, RzColors.Cyan.copy(alpha = 0.25f), PillShape)
+    }
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 52.dp, minWidth = if (primary) 160.dp else 0.dp)
@@ -77,7 +94,7 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
                 scaleY = scale
                 alpha = if (enabled || loading) 1f else 0.4f
             }
-            .then(if (primary) Modifier.background(RzColors.TextPrimary, PillShape) else Modifier.border(1.dp, RzColors.Hairline, PillShape))
+            .then(look)
             .clip(PillShape)
             .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = clickable, role = Role.Button) {
                 haptics.tap()
