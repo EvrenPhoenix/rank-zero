@@ -42,6 +42,7 @@ import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
+import app.rankzero.core.data.network.MatchResultDto
 import app.rankzero.core.data.network.PartyDto
 import app.rankzero.core.data.network.PartyMemberDto
 import app.rankzero.core.data.repository.GameData
@@ -58,6 +59,7 @@ import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
+import app.rankzero.core.designsystem.component.SystemStatus
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -79,6 +81,8 @@ data class PartyUi(
     val busy: Boolean = false,
     val error: String? = null,
     val myUserId: String? = null,
+    /** Set while waiting for a match (no party yet). */
+    val matchingSince: String? = null,
 )
 
 @HiltViewModel
@@ -92,9 +96,28 @@ class PartyViewModel @Inject constructor(
 
     fun refresh() = viewModelScope.launch {
         val me = player.cachedMe()?.userId
-        parties.party()
-            .onSuccess { p -> _ui.update { it.copy(loading = false, failed = false, party = p, myUserId = me) } }
+        parties.state()
+            .onSuccess { s ->
+                _ui.update { it.copy(loading = false, failed = false, party = s.party, matchingSince = s.matchingSince, myUserId = me) }
+                // Still waiting: look again (someone may have started looking since).
+                if (s.party == null && s.matchingSince != null) parties.findMatch().onSuccess(::onMatch)
+            }
             .onFailure { _ui.update { it.copy(loading = false, failed = it.party == null, myUserId = me) } }
+    }
+
+    private fun onMatch(r: MatchResultDto) = _ui.update { it.copy(party = r.party ?: it.party, matchingSince = r.waitingSince) }
+
+    fun findMatch() = viewModelScope.launch {
+        _ui.update { it.copy(busy = true, error = null) }
+        val r = parties.findMatch()
+        r.onSuccess(::onMatch)
+        _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+    }
+
+    fun stopMatch() = viewModelScope.launch {
+        _ui.update { it.copy(busy = true, error = null) }
+        val r = parties.stopMatch()
+        _ui.update { it.copy(busy = false, matchingSince = if (r.isSuccess) null else it.matchingSince, error = r.exceptionOrNull()?.userMessage()) }
     }
 
     private fun act(block: suspend () -> Result<PartyDto?>) = viewModelScope.launch {
@@ -126,6 +149,8 @@ fun PartyScreen(onOpenChat: () -> Unit = {}, vm: PartyViewModel = hiltViewModel(
         onRetry = { vm.refresh() },
         onCreate = vm::create,
         onJoin = { vm.join(it) },
+        onFindMatch = { vm.findMatch() },
+        onStopMatch = { vm.stopMatch() },
         onShare = {
             shareText?.let { text ->
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
@@ -146,6 +171,8 @@ internal fun PartyContent(
     onRetry: () -> Unit,
     onCreate: () -> Unit,
     onJoin: (String) -> Unit,
+    onFindMatch: () -> Unit,
+    onStopMatch: () -> Unit,
     onShare: () -> Unit,
     onRenew: () -> Unit,
     onRemove: (String) -> Unit,
@@ -162,14 +189,21 @@ internal fun PartyContent(
             party != null -> InParty(party, ui, avatarOf, onShare, onRenew, onRemove, onLeave, onOpenChat)
             ui.failed -> NoSignal(onRetry)
             ui.loading -> Loading()
-            else -> NoParty(ui.busy, onCreate, onJoin)
+            else -> NoParty(ui.busy, ui.matchingSince != null, onCreate, onJoin, onFindMatch, onStopMatch)
         }
         ui.error?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
 @Composable
-private fun NoParty(busy: Boolean, onCreate: () -> Unit, onJoin: (String) -> Unit) {
+private fun NoParty(
+    busy: Boolean,
+    matching: Boolean,
+    onCreate: () -> Unit,
+    onJoin: (String) -> Unit,
+    onFindMatch: () -> Unit,
+    onStopMatch: () -> Unit,
+) {
     SystemWindow(label = term("party"), emphasis = true) {
         Text(stringResource(R.string.party_intro, term("rift")), color = RzColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.padding(top = 16.dp))
@@ -180,6 +214,20 @@ private fun NoParty(busy: Boolean, onCreate: () -> Unit, onJoin: (String) -> Uni
         RzTextField(code, { code = it.take(20) }, stringResource(R.string.party_code_field), Modifier.fillMaxWidth())
         Spacer(Modifier.padding(top = 12.dp))
         LineButton(stringResource(R.string.party_join), { onJoin(code) }, Modifier.fillMaxWidth(), enabled = !busy && code.isNotBlank())
+    }
+    // Strangers (ADR-0014): 18+ only, signals only. The server checks the age.
+    SystemWindow(label = stringResource(R.string.party_find_label)) {
+        if (matching) {
+            SystemStatus(stringResource(R.string.party_finding_status), RzColors.Cyan, pulsing = true)
+            Spacer(Modifier.padding(top = 8.dp))
+            Text(stringResource(R.string.party_finding), color = RzColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.padding(top = 12.dp))
+            LineButton(stringResource(R.string.party_find_stop), onStopMatch, Modifier.fillMaxWidth(), enabled = !busy)
+        } else {
+            Text(stringResource(R.string.party_find_intro), color = RzColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.padding(top = 12.dp))
+            LineButton(stringResource(R.string.party_find), onFindMatch, Modifier.fillMaxWidth(), enabled = !busy)
+        }
     }
 }
 

@@ -146,6 +146,8 @@ class ScreenshotTest {
 
     @Test fun partyNone() = shot("26-party-none") { party(PartyUi(loading = false)) }
 
+    @Test fun partyFinding() = shot("32-party-finding") { party(PartyUi(loading = false, matchingSince = "2026-12-11T09:00:00Z")) }
+
     @Test fun party() = shot("27-party") { party(PartyUi(loading = false, party = Samples.party(), myUserId = Samples.MY_ID)) }
 
     @Test fun partyRiftCleared() = shot("28-party-rift-cleared") {
@@ -204,6 +206,8 @@ class ScreenshotTest {
         onRetry = {},
         onCreate = {},
         onJoin = {},
+        onFindMatch = {},
+        onStopMatch = {},
         onShare = {},
         onRenew = {},
         onRemove = {},
