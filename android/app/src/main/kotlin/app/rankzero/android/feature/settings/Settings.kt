@@ -35,6 +35,7 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.BuildConfig
 import app.rankzero.android.R
 import app.rankzero.android.notifications.ReminderScheduler
+import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.SettingsRequest
 import app.rankzero.core.data.repository.PlayerRepository
@@ -113,6 +114,7 @@ internal fun SettingsContent(
     var confirmDelete by remember { mutableStateOf(false) }
     val reminder = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        ScreenHeader(stringResource(R.string.tab_settings))
         SystemWindow(label = stringResource(R.string.settings_reminders), emphasis = false) {
             if (reminder != null) {
                 Stepper(reminder, { onSetReminder(it) }, min = 5, max = 22, suffix = ":00")

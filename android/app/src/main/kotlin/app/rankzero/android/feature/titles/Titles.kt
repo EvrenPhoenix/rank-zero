@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleDesc
 import app.rankzero.android.ui.titleName
@@ -33,7 +34,6 @@ import app.rankzero.core.data.network.TitleDto
 import app.rankzero.core.data.network.TitleProgressDto
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.designsystem.component.EnergyBar
-import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -80,15 +80,12 @@ fun TitlesScreen(vm: TitlesViewModel = hiltViewModel()) {
 @Composable
 internal fun TitlesContent(titles: List<TitleDto>, equipped: String?, failed: Boolean, onRetry: () -> Unit, onEquip: (String?) -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SystemLabel(term("titles"))
+        val unlocked = titles.count { it.unlocked }
+        ScreenHeader(term("titles"), subtitle = if (titles.isEmpty()) null else stringResource(R.string.titles_progress, unlocked, titles.size))
         when {
             titles.isEmpty() && failed -> NoSignal(onRetry = onRetry)
             titles.isEmpty() -> Loading()
-            else -> {
-                val unlocked = titles.count { it.unlocked }
-                Text(stringResource(R.string.titles_progress, unlocked, titles.size), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
-                if (unlocked == 0) Text(stringResource(R.string.titles_none_yet), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-            }
+            unlocked == 0 -> Text(stringResource(R.string.titles_none_yet), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
         }
         sortTitles(titles).forEach { t -> TitleRow(t, equipped == t.id, onEquip) }
     }

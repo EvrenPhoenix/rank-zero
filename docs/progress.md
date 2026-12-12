@@ -33,7 +33,7 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - It fills an open matched party first, otherwise pairs you with the longest waiter, otherwise you wait (up to 7 days; "Stop looking" any time).
   - Matched parties chat in signals only, and their invite code works for 18+ only.
 
-**Next:** nudges (build step 7), once Evren has set up the Firebase project and okayed its app key. Then Phase 2 is complete.
+**Next:** UI and experience polish first (Evren, 2026-12-12: "Firebase not yet"). Nudges (build step 7) are parked until Evren sets up the Firebase project and okays its app key; then Phase 2 is complete.
 
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
 
