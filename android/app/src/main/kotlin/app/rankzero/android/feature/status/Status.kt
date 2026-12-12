@@ -33,6 +33,7 @@ import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.share.ShareCardDialog
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
@@ -94,7 +95,8 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
     }
     val p = me?.profile
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SystemWindow(label = term("status_window")) {
+        ScreenHeader(stringResource(R.string.tab_status))
+        SystemWindow(label = term("player")) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 val avatar = gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: gameData.avatars.first()
                 AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 72.dp)
