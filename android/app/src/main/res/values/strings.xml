@@ -27,6 +27,7 @@
     <string name="signin_dev_verify">Sign in with token</string>
     <string name="signin_privacy">We use your Google account only to sign you in. No posts, no contacts.</string>
 
+    <string name="onb_step">Step %1$d of %2$d</string>
     <string name="onb_profile_title">Who is climbing?</string>
     <string name="onb_username">Challenger name</string>
     <string name="onb_username_help">3–20 letters, numbers or _</string>
