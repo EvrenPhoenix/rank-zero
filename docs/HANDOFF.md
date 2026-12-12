@@ -74,6 +74,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #73: the System tuning (AI) switch moves at once with a "Saving…" line while the server records the choice, and goes back if it can't (it used to sit still for a round trip). One change at a time.
      - #74: the Awakening result puts the starting stats in their own "Your stats" window instead of loose bars under the starting-point window.
      - #74 (also): accessibility. Bottom tabs are `selectable` in a `selectableGroup` (TalkBack says which tab is selected), and `RzChip` takes a `role`: pick-one chips (check-in scales and pain, Awakening walk/jog and push-up picks) are radio buttons in a group, and the exercise rating chips are buttons.
+     - #87: Awakening's exercise figure sits in the Halo disc like on Exercise (it floated low in an empty box), and its pick-one answers (Zero / Only part of one, Walk / Jog) are two equal halves like the check-in's.
      - #86: Party member rows: "Done today" is green like every other "done", the check and flame no longer touch their text, and today / streak / damage each wrap as a whole on narrow phones ("Dealt 200" used to split over two lines).
      - #85: the check-in's "Any pain today?" No / Yes are two equal halves across the window (were two small chips on the left), lined up with the 1–5 scales and easier to hit.
      - #84: Today's "Check-in saved" uses the drawn check too, so no typed ✓ is left in the app.
