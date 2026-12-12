@@ -6,6 +6,13 @@ type Quest = {
   date: string;
   kind: string;
   checkedIn: boolean;
+  checkin: {
+    energy: number | null;
+    soreness: number | null;
+    sleep: number | null;
+    pain: boolean;
+    painArea: string | null;
+  } | null;
   exercises: { position: number; exerciseId: string; amounts: number[]; finalized: boolean }[];
 };
 let opCounter = 0;
@@ -142,6 +149,7 @@ describe("daily quests", () => {
     const u = await awakenedUser();
     const before = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
     expect(before.checkedIn).toBe(false);
+    expect(before.checkin).toBeNull();
     const r = await call("/v1/sync", {
       token: u.accessToken,
       body: { ops: [{ opId: opId(), type: "checkin", date: todayUtc(), pain: true, painArea: "knee", energy: 2 }] },
@@ -149,6 +157,8 @@ describe("daily quests", () => {
     const today = (r.body!.quests as Quest[]).find((q) => q.date === todayUtc())!;
     expect(today.kind).toBe("mobility");
     expect(today.checkedIn).toBe(true);
+    // The saved answers come back, so "Update" on the phone starts from them.
+    expect(today.checkin).toEqual({ energy: 2, soreness: null, sleep: null, pain: true, painArea: "knee" });
     expect(today.exercises.map((e) => e.exerciseId)).toEqual(["gentle_mobility"]);
     const done = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(today, "easy") } });
     expect(done.body!.status.tracks[0].amounts).toEqual([5, 5]);

@@ -696,6 +696,9 @@
             "type": "boolean",
             "description": "The daily check-in for this date is saved"
           },
+          "checkin": {
+            "$ref": "#/components/schemas/QuestCheckin"
+          },
           "exercises": {
             "type": "array",
             "items": {
@@ -713,8 +716,52 @@
           "completion",
           "completedAt",
           "checkedIn",
+          "checkin",
           "exercises"
         ]
+      },
+      "QuestCheckin": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "energy": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "soreness": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sleep": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pain": {
+            "type": "boolean"
+          },
+          "painArea": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "energy",
+          "soreness",
+          "sleep",
+          "pain",
+          "painArea"
+        ],
+        "description": "The saved check-in answers, so an update starts from them"
       },
       "QuestExercise": {
         "type": "object",

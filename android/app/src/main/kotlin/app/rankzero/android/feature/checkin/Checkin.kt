@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,12 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,7 @@ import app.rankzero.android.R
 import app.rankzero.android.ui.BackHeader
 import app.rankzero.android.ui.systemLine
 import app.rankzero.android.ui.term
+import app.rankzero.core.data.network.QuestCheckinDto
 import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.RzChip
@@ -50,6 +53,19 @@ import kotlinx.coroutines.launch
 class CheckinViewModel @Inject constructor(private val quests: QuestRepository) : ViewModel() {
     private val _saving = MutableStateFlow(false)
     val saving: StateFlow<Boolean> = _saving.asStateFlow()
+
+    /** Today's saved answers (null inside = none yet); null until Room has answered. */
+    private val _prefill = MutableStateFlow<Prefill?>(null)
+    val prefill: StateFlow<Prefill?> = _prefill.asStateFlow()
+    private var boundDate: String? = null
+
+    data class Prefill(val answers: QuestCheckinDto?)
+
+    fun bind(date: String) {
+        if (boundDate == date) return
+        boundDate = date
+        viewModelScope.launch { _prefill.value = Prefill(quests.quest(date)?.checkin) }
+    }
 
     /**
      * Offline-first: the check-in goes into Room + the outbox and the screen closes at once.
@@ -72,23 +88,28 @@ class CheckinViewModel @Inject constructor(private val quests: QuestRepository) 
 
 @Composable
 fun CheckinScreen(date: String, onDone: () -> Unit, onBack: () -> Unit, vm: CheckinViewModel = hiltViewModel()) {
+    vm.bind(date)
     val saving by vm.saving.collectAsStateWithLifecycle()
-    CheckinContent(saving, onBack = onBack) { energy, soreness, sleep, pain, area -> vm.save(date, energy, soreness, sleep, pain, area, onDone) }
+    val prefill by vm.prefill.collectAsStateWithLifecycle()
+    // A Room read is quick: wait for it rather than show defaults that then jump.
+    val p = prefill ?: return
+    CheckinContent(saving, initial = p.answers, onBack = onBack) { energy, soreness, sleep, pain, area -> vm.save(date, energy, soreness, sleep, pain, area, onDone) }
 }
 
 /** The check-in drawn from plain state, so screenshot tests can show it without a ViewModel. */
 @Composable
 internal fun CheckinContent(
     saving: Boolean,
-    initialPain: Boolean = false,
+    initial: QuestCheckinDto? = null,
     onBack: () -> Unit = {},
     onSave: (energy: Int, soreness: Int, sleep: Int, pain: Boolean, area: String) -> Unit,
 ) {
-    var energy by remember { mutableIntStateOf(3) }
-    var soreness by remember { mutableIntStateOf(2) }
-    var sleep by remember { mutableIntStateOf(3) }
-    var pain by remember { mutableStateOf(initialPain) }
-    var area by remember { mutableStateOf("") }
+    // An update starts from what was saved; a first check-in from the middle of each scale.
+    var energy by rememberSaveable { mutableIntStateOf(initial?.energy ?: 3) }
+    var soreness by rememberSaveable { mutableIntStateOf(initial?.soreness ?: 2) }
+    var sleep by rememberSaveable { mutableIntStateOf(initial?.sleep ?: 3) }
+    var pain by rememberSaveable { mutableStateOf(initial?.pain ?: false) }
+    var area by rememberSaveable { mutableStateOf(initial?.painArea.orEmpty()) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         BackHeader(stringResource(R.string.today_checkin), onBack = onBack)
         SystemWindow(label = term("system")) {
@@ -122,9 +143,16 @@ private fun Scale(label: String, words: Array<String>, value: Int, onChange: (In
         Text(label, style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
         Text(" · " + words[value - 1], style = MaterialTheme.typography.labelMedium, color = RzColors.Cyan)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        (1..5).forEach { v ->
-            RzChip("$v", v == value, { onChange(v) }, Modifier.semantics { stateDescription = words[v - 1] })
+    // Five equal targets across the window, with the two ends named so the direction is clear.
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..5).forEach { v ->
+                RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { stateDescription = words[v - 1] })
+            }
+        }
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+            Text(words.first(), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint, modifier = Modifier.weight(1f))
+            Text(words.last(), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
         }
     }
 }
