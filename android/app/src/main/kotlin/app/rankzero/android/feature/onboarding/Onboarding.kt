@@ -49,6 +49,7 @@ import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
+import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.RzChip
@@ -161,7 +162,11 @@ internal fun OnboardingContent(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("${ui.step.ordinal + 1} / ${OnbStep.entries.size}", style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+        // Where you are in setup: a short segmented bar, one step per segment.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.onb_step, ui.step.ordinal + 1, OnbStep.entries.size), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
+            EnergyBar((ui.step.ordinal + 1) / OnbStep.entries.size.toFloat(), segments = OnbStep.entries.size)
+        }
         when (ui.step) {
             OnbStep.PROFILE -> SystemWindow(label = stringResource(R.string.onb_profile_title)) {
                 RzTextField(ui.username, { v -> onEdit { it.copy(username = v.take(20)) } }, stringResource(R.string.onb_username), Modifier.fillMaxWidth(), supportingText = stringResource(R.string.onb_username_help))
@@ -235,10 +240,11 @@ internal fun OnboardingContent(
             }
         }
         ui.error?.let { Text(it, color = RzColors.Warning) }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (ui.step != OnbStep.PROFILE) LineButton(stringResource(R.string.action_back), onClick = onBack, enabled = !ui.busy)
             GlowButton(
                 stringResource(if (ui.step == OnbStep.SAFETY) R.string.onb_safety_ack else R.string.action_continue),
+                modifier = Modifier.weight(1f),
                 onClick = onNext,
                 enabled = ui.step != OnbStep.PROFILE || ui.username.length >= 3,
                 loading = ui.busy,

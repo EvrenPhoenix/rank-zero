@@ -40,6 +40,7 @@ import app.rankzero.core.data.network.AwakeningResultDto
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.ExerciseFigure
+import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
@@ -121,7 +122,15 @@ internal fun AwakeningContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (ui.step != AwkStep.RESULT) {
-            Text("${term("awakening").uppercase()} · ${ui.step.ordinal + 1} / 4", style = MaterialTheme.typography.labelMedium, color = RzColors.Violet)
+            val tests = AwkStep.entries.size - 1 // the result isn't a test
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "${term("awakening")} · ${stringResource(R.string.onb_step, ui.step.ordinal + 1, tests)}".uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = RzColors.Violet,
+                )
+                EnergyBar((ui.step.ordinal + 1) / tests.toFloat(), segments = tests, color = RzColors.Violet)
+            }
             if (ui.step == AwkStep.PUSH) Text(systemLine("awakening_intro"), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextPrimary)
         }
         when (ui.step) {
@@ -150,9 +159,9 @@ internal fun AwakeningContent(
         ui.error?.let { Text(it, color = RzColors.Warning) }
         if (ui.step != AwkStep.RESULT) {
             Text(systemLine("safety_stop"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (ui.step != AwkStep.PUSH) LineButton(stringResource(R.string.action_back), onClick = onBack, enabled = !ui.busy)
-                GlowButton(stringResource(if (ui.step == AwkStep.CARDIO) R.string.awk_submit else R.string.action_continue), onClick = onNext, loading = ui.busy)
+                GlowButton(stringResource(if (ui.step == AwkStep.CARDIO) R.string.awk_submit else R.string.action_continue), onClick = onNext, loading = ui.busy, modifier = Modifier.weight(1f))
             }
         }
     }
