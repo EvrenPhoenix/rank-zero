@@ -167,6 +167,18 @@ class ScreenshotTest {
         CelebrationOverlay(Celebration(2, "level_up", buildJsonObject { put("to", 5) }), onDismiss = {})
     }
 
+    /** Everyone's first rank-up: F to E at Level 2. */
+    @Test fun celebrateRank() = shot("36-celebrate-rank") {
+        today(Samples.me(), Samples.quest(doneSets = 99))
+        val stats = { s: Int, e: Int, a: Int, v: Int, l: Int ->
+            buildJsonObject { put("strength", s); put("endurance", e); put("agility", a); put("vitality", v); put("level", l) }
+        }
+        CelebrationOverlay(
+            Celebration(3, "rank_up", buildJsonObject { put("from", "F"); put("to", "E"); put("statsBefore", stats(6, 5, 4, 6, 1)); put("statsAfter", stats(7, 6, 5, 7, 2)) }),
+            onDismiss = {},
+        )
+    }
+
     @Test fun party() = shot("27-party") { party(PartyUi(loading = false, party = Samples.party(), myUserId = Samples.MY_ID)) }
 
     @Test fun partyRiftCleared() = shot("28-party-rift-cleared") {

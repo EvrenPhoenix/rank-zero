@@ -126,8 +126,9 @@ private fun Notice(label: String, title: String, body: String?, onDismiss: () ->
 /** Full-screen rank-up sequence + a shareable before/after card. */
 @Composable
 private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
-    val from = data.str("from") ?: "F"
-    val to = data.str("to") ?: "E"
+    // An unknown rank (a newer server) falls back instead of crashing the celebration.
+    val from = data.str("from")?.let { runCatching { Rank.valueOf(it) }.getOrNull() } ?: Rank.F
+    val to = data.str("to")?.let { runCatching { Rank.valueOf(it) }.getOrNull() } ?: Rank.E
     val before = data["statsBefore"]?.jsonObject
     val after = data["statsAfter"]?.jsonObject
     val reveal = remember { Animatable(0f) }
@@ -144,9 +145,9 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
             ) {
                 Text(term("rank_up").uppercase(), style = MaterialTheme.typography.labelLarge, color = RzColors.Violet)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    RankBadge(Rank.valueOf(from), size = 64.dp, modifier = Modifier.graphicsLayer { alpha = 1f - reveal.value * 0.6f })
+                    RankBadge(from, size = 64.dp, modifier = Modifier.graphicsLayer { alpha = 1f - reveal.value * 0.6f })
                     Text("→", style = MaterialTheme.typography.displaySmall, color = RzColors.TextMuted)
-                    RankBadge(Rank.valueOf(to), size = 110.dp, modifier = Modifier.graphicsLayer { scaleX = 0.5f + reveal.value / 2; scaleY = 0.5f + reveal.value / 2; alpha = reveal.value })
+                    RankBadge(to, size = 110.dp, modifier = Modifier.graphicsLayer { scaleX = 0.5f + reveal.value / 2; scaleY = 0.5f + reveal.value / 2; alpha = reveal.value })
                 }
                 Text(systemLine("rank_up_line"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
                 if (before != null && after != null) {
