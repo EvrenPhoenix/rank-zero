@@ -19,10 +19,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -34,9 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.BuildConfig
 import app.rankzero.android.R
+import app.rankzero.android.ui.term
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.Rank
+import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemWindow
@@ -44,11 +51,11 @@ import app.rankzero.core.designsystem.theme.RzColors
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class SignInUi(val busy: Boolean = false, val error: String? = null, val devLinkSent: Boolean = false, val devToken: String = "")
 
@@ -121,7 +128,19 @@ internal fun SignInContent(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(40.dp))
+        // Who you're signing in to: the name, the promise, and the rank everyone starts at.
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            RankBadge(Rank.E, size = 72.dp, progress = 0f, contentDescription = "")
+            Text(
+                term("app_name").uppercase(),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 6.sp),
+                color = RzColors.TextPrimary,
+            )
+            Text(term("tagline"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+        }
+        Spacer(Modifier.height(8.dp))
         SystemWindow(label = stringResource(R.string.signin_title)) {
             Text(stringResource(R.string.signin_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             GlowButton(stringResource(R.string.signin_google), onClick = onGoogle, loading = ui.busy, modifier = Modifier.fillMaxWidth())
