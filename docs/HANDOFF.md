@@ -39,9 +39,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | 8 | Matchmaking (18+, signals only) | |
 
 ## 4. Next steps, in order
-0. **BLOCKED (2026-12-12 12:01 UTC): GitHub Actions won't start jobs** ("recent account payments have failed or your spending limit needs to be increased": the private repo's free Actions minutes are likely used up). Evren was told and must fix billing or wait for the monthly reset. Until then, merge nothing. Once jobs run again:
-   - re-run the failed jobs of the main CI and Deploy staging for `739b42e` (#73) and of PR #74 (`rerun-failed-jobs`, once each);
-   - merge #74 when green and report the Deploy staging link (the #73 APK was never built).
+0. Done (2026-12-12): the GitHub Actions billing block ended when Evren made the repo public; #74–#80 were merged with green CI.
 1. Done: #24 merged; Deploy staging green for #23 and #24 (2026-12-10).
 2. Done: check-in bug fixed in #26 (Save closes at once, sync no longer cancels itself, staging Worker placed next to D1). Verified on staging: phone `/v1/me` 3 s → 0.2 s, `/v1/quests` 3.4 s → 0.2 s.
    - Staging E2E re-run on 2026-12-10, main `5d17a4a`: 20/20 checks.
@@ -76,6 +74,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #73: the System tuning (AI) switch moves at once with a "Saving…" line while the server records the choice, and goes back if it can't (it used to sit still for a round trip). One change at a time.
      - #74: the Awakening result puts the starting stats in their own "Your stats" window instead of loose bars under the starting-point window.
      - #74 (also): accessibility. Bottom tabs are `selectable` in a `selectableGroup` (TalkBack says which tab is selected), and `RzChip` takes a `role`: pick-one chips (check-in scales and pain, Awakening walk/jog and push-up picks) are radio buttons in a group, and the exercise rating chips are buttons.
+     - #81: Exercise says where it sits in the quest ("1 / 4" in the header, read as "Exercise 1 of 4"), done sets show a drawn check (was a typed ✓), and sets still to come are dimmer than the one to do now.
      - #80: screenshots show a true first day (Rank F, Lv. 1, 0 / 100 XP) and the F → E rank-up (new shot 36); the rank-up screen falls back instead of crashing on a rank it doesn't know.
      - #79: rank F (Evren, 2026-12-12): the new starting rank below E, in a dim slate; E comes at Level 2 (first rank-up celebration). Players who were E keep it (ranks never drop). Migration 0011 rebuilds `player_stats` so `rank` can hold F (default F); matchmaking puts F in the first band (F–E–D). Config, engine tests, API, app enum and docs updated.
      - #78: staging gets the `AI_QUEUE` producer and consumer (queue `rank-zero-ai-staging`, created 2026-12-12; the CI token has Queues Edit). The `NVIDIA_API_KEY` secret was added the same day, so System tuning runs on staging for players who switch it on.
@@ -97,11 +96,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
    - #38: optimised test APK.
    - #40: new app icon, the S monogram Evren picked from two concept rounds (`docs/brand/concepts/`).
    - #44: "Hairline" UI look Evren picked from three directions (`docs/brand/ui-concepts/`): rounded hairline panels, pill buttons, ring rank badge.
-5. **When Evren reports section 8 items 3 and 4 done:**
-   - Create the queue: `npx wrangler queues create rank-zero-ai-staging` (or via the Cloudflare API).
-   - Add the staging `queues` block from `docs/deploy.md` "Switching AI on" step 3. Merge.
-   - Check `/health` shows `"ai":true`.
-   - Opt in a throwaway staging account (`PUT /v1/me/ai-tuning`), check in, and confirm an `ai_generations` row appears and the quest gets `source: ai` or keeps the rules.
+5. Done (2026-12-12): AI on staging verified end to end. Queue bound in #78, `/health` shows `"ai":true`. A throwaway account (deleted after) opted in to both switches and sent a no-pain check-in; the queue ran laguna in 475 ms (615 tokens in, 17 out), logged an `ai_generations` row (`applied`, `keep`, `ai_reason_steady`) and the quest came back `source: ai`.
    - Then about a week of Evren's own testing; production stays off.
 
 ## 5. Setup facts
