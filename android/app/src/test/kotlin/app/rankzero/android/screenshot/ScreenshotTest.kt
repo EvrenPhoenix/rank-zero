@@ -131,6 +131,10 @@ class ScreenshotTest {
         SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
     }
 
+    @Test fun settingsNotificationsOff() = shot("35-settings-notifications-off") {
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, notificationsBlocked = true)
+    }
+
     @Test fun signIn() = shot("17-sign-in") { SignInContent(SignInUi(), showDev = false, onGoogle = {}, onDevSend = {}, onDevToken = {}, onDevVerify = {}) }
 
     @Test fun onboardingProfile() = shot("18-onboarding-profile") { onboarding(OnbUi(username = "Kestrel", birthYear = "1996")) }

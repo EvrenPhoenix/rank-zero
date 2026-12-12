@@ -1,7 +1,11 @@
 package app.rankzero.android.feature.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,9 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.BuildConfig
@@ -116,11 +122,34 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val message by vm.message.collectAsStateWithLifecycle()
     val reminderDraft by vm.reminderDraft.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // Checked again each time the screen comes back, e.g. from the phone's notification settings.
+    var notificationsOn by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose {}
+    }
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+    var asked by remember { mutableStateOf(false) }
     SettingsContent(
         me = me,
         message = message,
         reminderDraft = reminderDraft,
-        onSetReminder = { vm.setReminder(it) },
+        notificationsBlocked = !notificationsOn,
+        onOpenNotificationSettings = {
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        },
+        onSetReminder = { hour ->
+            // A reminder needs notifications: ask once (Android 13+), like onboarding does.
+            if (hour != null && !notificationsOn && !asked && Build.VERSION.SDK_INT >= 33) {
+                asked = true
+                askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            vm.setReminder(hour)
+        },
         onSetAiTuning = { vm.setAiTuning(it) },
         onExport = { vm.export(context) },
         onSignOut = { vm.signOut() },
@@ -139,6 +168,8 @@ internal fun SettingsContent(
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
     reminderDraft: ReminderDraft? = null,
+    notificationsBlocked: Boolean = false,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     val saved = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
@@ -149,6 +180,10 @@ internal fun SettingsContent(
             Text(stringResource(R.string.settings_reminder_hint), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             if (reminder != null) {
                 Stepper(reminder, { onSetReminder(it) }, min = 5, max = 22, suffix = ":00")
+                if (notificationsBlocked) {
+                    Text(stringResource(R.string.settings_notifications_off), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
+                    LineButton(stringResource(R.string.settings_notifications_allow), onOpenNotificationSettings, Modifier.fillMaxWidth())
+                }
                 TextButton(onClick = { onSetReminder(null) }) { Text(stringResource(R.string.settings_reminder_off)) }
             } else TextButton(onClick = { onSetReminder(18) }) { Text(stringResource(R.string.settings_reminder_on)) }
         }
