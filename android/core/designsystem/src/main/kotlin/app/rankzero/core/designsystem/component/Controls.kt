@@ -25,22 +25,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val ChipShape = RoundedCornerShape(percent = 50)
 
@@ -165,28 +169,57 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
         val s = this.size.minDimension
         val st = Stroke(width = s * 0.09f, cap = StrokeCap.Round)
         when (icon) {
-            RzIcon.TODAY -> { // rounded square with a dot: today's page
-                drawRoundRect(tint, Offset(s * 0.14f, s * 0.14f), Size(s * 0.72f, s * 0.72f), CornerRadius(s * 0.2f, s * 0.2f), style = st)
-                drawCircle(tint, s * 0.09f, Offset(s / 2, s / 2))
+            RzIcon.TODAY -> { // today's quest: a quest-marker diamond with a solid core
+                val outer = Path().apply { moveTo(s * 0.5f, s * 0.08f); lineTo(s * 0.92f, s * 0.5f); lineTo(s * 0.5f, s * 0.92f); lineTo(s * 0.08f, s * 0.5f); close() }
+                drawPath(outer, tint, style = Stroke(st.width, join = StrokeJoin.Round))
+                val core = Path().apply { moveTo(s * 0.5f, s * 0.32f); lineTo(s * 0.68f, s * 0.5f); lineTo(s * 0.5f, s * 0.68f); lineTo(s * 0.32f, s * 0.5f); close() }
+                drawPath(core, tint, style = Fill)
+                drawPath(core, tint, style = Stroke(st.width * 0.6f, join = StrokeJoin.Round)) // soften the core's points
             }
             RzIcon.STATUS -> { // bars
                 listOf(0.25f to 0.55f, 0.5f to 0.3f, 0.75f to 0.12f).forEach { (x, top) -> drawLine(tint, Offset(s * x, s * 0.88f), Offset(s * x, s * top), st.width, StrokeCap.Round) }
             }
-            RzIcon.PARTY -> { // two Challengers side by side: heads and shoulders
-                drawCircle(tint, s * 0.12f, Offset(s * 0.36f, s * 0.32f), style = st)
-                drawCircle(tint, s * 0.1f, Offset(s * 0.7f, s * 0.38f), style = st)
-                drawArc(tint, 180f, 180f, false, Offset(s * 0.12f, s * 0.54f), Size(s * 0.48f, s * 0.5f), style = st)
-                drawArc(tint, 200f, 140f, false, Offset(s * 0.5f, s * 0.58f), Size(s * 0.4f, s * 0.44f), style = st)
+            RzIcon.PARTY -> { // three Challengers: solid heads, shoulders beneath; the middle one leads
+                drawCircle(tint, s * 0.125f, Offset(s * 0.5f, s * 0.3f))
+                drawCircle(tint, s * 0.09f, Offset(s * 0.19f, s * 0.4f))
+                drawCircle(tint, s * 0.09f, Offset(s * 0.81f, s * 0.4f))
+                drawArc(tint, 195f, 150f, false, Offset(s * 0.27f, s * 0.54f), Size(s * 0.46f, s * 0.46f), style = st)
+                drawArc(tint, 210f, 110f, false, Offset(s * 0.02f, s * 0.62f), Size(s * 0.34f, s * 0.34f), style = st)
+                drawArc(tint, 220f, 110f, false, Offset(s * 0.64f, s * 0.62f), Size(s * 0.34f, s * 0.34f), style = st)
             }
-            RzIcon.TITLES -> { // ring with a dot on top, like the rank badge
-                drawCircle(tint, s * 0.34f, Offset(s / 2, s * 0.54f), style = st)
-                drawCircle(tint, s * 0.08f, Offset(s / 2, s * 0.2f))
-            }
-            RzIcon.SETTINGS -> { // sliders
-                listOf(0.3f to 0.35f, 0.5f to 0.7f, 0.7f to 0.45f).forEach { (y, knob) ->
-                    drawLine(tint, Offset(s * 0.12f, s * y), Offset(s * 0.88f, s * y), st.width * 0.7f, StrokeCap.Round)
-                    drawCircle(tint, s * 0.08f, Offset(s * knob, s * y))
+            RzIcon.TITLES -> { // a crown with jewelled tips, on its band
+                val crown = Path().apply {
+                    moveTo(s * 0.16f, s * 0.7f)
+                    lineTo(s * 0.18f, s * 0.32f)
+                    lineTo(s * 0.36f, s * 0.5f)
+                    lineTo(s * 0.5f, s * 0.24f)
+                    lineTo(s * 0.64f, s * 0.5f)
+                    lineTo(s * 0.82f, s * 0.32f)
+                    lineTo(s * 0.84f, s * 0.7f)
+                    close()
                 }
+                drawPath(crown, tint, style = Stroke(st.width, join = StrokeJoin.Round))
+                listOf(0.18f to 0.24f, 0.5f to 0.15f, 0.82f to 0.24f).forEach { (x, y) -> drawCircle(tint, s * 0.06f, Offset(s * x, s * y)) }
+                drawLine(tint, Offset(s * 0.2f, s * 0.84f), Offset(s * 0.8f, s * 0.84f), st.width, StrokeCap.Round)
+            }
+            RzIcon.SETTINGS -> { // a rounded gear: eight teeth around a hub
+                val gear = Path()
+                val c = s / 2
+                val teeth = 8
+                for (i in 0 until teeth) {
+                    val a = Math.toRadians(i * 360.0 / teeth - 90.0)
+                    val w = Math.toRadians(11.0)
+                    fun pt(angle: Double, r: Float) = Offset(c + (cos(angle) * r * s).toFloat(), c + (sin(angle) * r * s).toFloat())
+                    val p1 = pt(a - w * 1.5, 0.31f)
+                    val p2 = pt(a - w * 0.8, 0.43f)
+                    val p3 = pt(a + w * 0.8, 0.43f)
+                    val p4 = pt(a + w * 1.5, 0.31f)
+                    if (i == 0) gear.moveTo(p1.x, p1.y) else gear.lineTo(p1.x, p1.y)
+                    gear.lineTo(p2.x, p2.y); gear.lineTo(p3.x, p3.y); gear.lineTo(p4.x, p4.y)
+                }
+                gear.close()
+                drawPath(gear, tint, style = Stroke(st.width * 0.9f, join = StrokeJoin.Round))
+                drawCircle(tint, s * 0.12f, Offset(c, c), style = Stroke(st.width * 0.9f))
             }
             RzIcon.BACK -> drawPath(Path().apply { moveTo(s * 0.62f, s * 0.2f); lineTo(s * 0.32f, s / 2); lineTo(s * 0.62f, s * 0.8f) }, tint, style = st)
             RzIcon.MORE -> listOf(0.22f, 0.5f, 0.78f).forEach { y -> drawCircle(tint, s * 0.08f, Offset(s / 2, s * y)) } // options: three dots
