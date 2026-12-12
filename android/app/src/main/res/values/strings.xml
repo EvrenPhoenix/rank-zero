@@ -86,7 +86,7 @@
     <string name="tab_titles">Titles</string>
     <string name="tab_settings">Settings</string>
     <string name="today_checkin">Daily check-in</string>
-    <string name="today_checkin_done">✓ Check-in saved</string>
+    <string name="today_checkin_done">Check-in saved</string>
     <string name="today_checkin_update">Update</string>
     <string name="today_rest_body">Nothing to do today. Sleep well, drink water, and come back tomorrow.</string>
     <string name="today_complete">Quest complete</string>
