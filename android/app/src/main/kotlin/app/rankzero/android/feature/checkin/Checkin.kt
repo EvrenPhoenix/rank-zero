@@ -119,9 +119,10 @@ internal fun CheckinContent(
             Scale(stringResource(R.string.checkin_soreness), stringArrayResource(R.array.checkin_soreness_words), soreness) { soreness = it }
             Scale(stringResource(R.string.checkin_sleep), stringArrayResource(R.array.checkin_sleep_words), sleep) { sleep = it }
             Text(stringResource(R.string.checkin_pain), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary)
-            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RzChip(stringResource(R.string.checkin_no), !pain, { pain = false }, role = Role.RadioButton)
-                RzChip(stringResource(R.string.checkin_yes), pain, { pain = true }, role = Role.RadioButton)
+            // Two equal halves across the window, like the 1-5 scales above.
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RzChip(stringResource(R.string.checkin_no), !pain, { pain = false }, Modifier.weight(1f), role = Role.RadioButton)
+                RzChip(stringResource(R.string.checkin_yes), pain, { pain = true }, Modifier.weight(1f), role = Role.RadioButton)
             }
             if (pain) {
                 RzTextField(area, { area = it.take(80) }, stringResource(R.string.checkin_pain_where), Modifier.fillMaxWidth())
