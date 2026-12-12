@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -17,9 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlin.math.hypot
 import kotlin.math.sqrt
@@ -174,9 +173,15 @@ fun hasIllustration(exerciseId: String) = exerciseId in ANIMS
 @Composable
 fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier = Modifier, animate: Boolean = true, framed: Boolean = false) {
     val anim = ANIMS[exerciseId] ?: ANIMS.getValue("mobility_flow")
-    val t by rememberInfiniteTransition(label = "figure").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(anim.periodMs, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "t",
-    )
+    // Only a moving figure runs a loop: a still one (lists), one on a page that isn't on screen,
+    // or any with the phone's animations off draws its first pose and requests no frames.
+    val t = if (animate && loopsAllowed()) {
+        rememberInfiniteTransition(label = "figure").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(anim.periodMs, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "t",
+        )
+    } else {
+        null
+    }
     Canvas(modifier.semantics { contentDescription = description }) {
         val side = minOf(size.width, size.height)
         if (framed) {
@@ -193,7 +198,7 @@ fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier =
         // floor + props
         drawLine(line, p(o(0f, anim.floorY)), p(o(100f, anim.floorY)), 1.5f * scale)
         anim.props.forEach { drawProp(it, ::p, scale, line) }
-        val pose = if (animate) lerp(anim.a, anim.b, t) else anim.a
+        val pose = if (t != null) lerp(anim.a, anim.b, t.value) else anim.a
         drawFigure(pose, ::p, scale)
     }
 }

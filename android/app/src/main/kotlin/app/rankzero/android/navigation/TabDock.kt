@@ -24,6 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -46,17 +49,18 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.rankzero.android.R
+import app.rankzero.core.designsystem.component.LocalOnScreen
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.reducedMotion
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 internal data class Tab(val label: Int, val icon: RzIcon)
 
@@ -103,7 +107,13 @@ internal fun SwipeTabs(page: @Composable (Int) -> Unit) {
             beyondViewportPageCount = 1, // the neighbours are ready before a swipe starts
             flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = if (instant) tween(0) else SettleSpring),
             key = { it },
-        ) { page(it) }
+        ) { index ->
+            // Neighbour pages are kept ready but not drawn: pause their loops until they slide in.
+            val onScreen by remember(index) {
+                derivedStateOf { abs(index - (pager.currentPage + pager.currentPageOffsetFraction)) < 1f }
+            }
+            CompositionLocalProvider(LocalOnScreen provides onScreen) { page(index) }
+        }
     }
 }
 
