@@ -80,6 +80,7 @@
 
     <string name="tab_today">Today</string>
     <string name="tab_status">Status</string>
+    <string name="status_profile">Profile</string>
     <string name="tab_titles">Titles</string>
     <string name="tab_settings">Settings</string>
     <string name="today_checkin">Daily check-in</string>
