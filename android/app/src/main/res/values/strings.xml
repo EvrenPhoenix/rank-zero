@@ -85,6 +85,8 @@
     <string name="tab_titles">Titles</string>
     <string name="tab_settings">Settings</string>
     <string name="today_checkin">Daily check-in</string>
+    <string name="today_checkin_done">✓ Check-in saved</string>
+    <string name="today_checkin_update">Update</string>
     <string name="today_rest_body">Nothing to do today. Sleep well, drink water, and come back tomorrow.</string>
     <string name="today_complete">Quest complete</string>
     <string name="today_progress">%1$d%% done</string>
@@ -96,6 +98,7 @@
     <string name="today_continue">Continue</string>
     <string name="today_then">Then</string>
     <string name="today_done_body">All done for today. Nice work. A quick check-in helps tomorrow\'s quest fit you.</string>
+    <string name="today_done_body_checked">All done for today. Nice work. Tomorrow\'s quest will fit how you feel.</string>
     <string name="today_xp_gain">+%1$d XP</string>
     <string name="today_tomorrow_ready">Tomorrow\'s quest is saved for offline use.</string>
     <string name="exercise_sets">%1$d × %2$s</string>

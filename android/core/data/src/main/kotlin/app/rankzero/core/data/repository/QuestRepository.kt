@@ -152,6 +152,7 @@ class QuestRepository @Inject constructor(
             val pct = if (ex.isEmpty()) 100 else ex.sumOf { engine.exerciseCompletion(it.amounts, it.done.map { d -> d ?: 0 }) } / ex.size
             q.copy(exercises = ex, completion = pct)
         }
+        "checkin" -> q.copy(checkedIn = true)
         else -> q
     }
 

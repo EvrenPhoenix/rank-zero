@@ -5,6 +5,7 @@ import { awakenedUser, call, env, signIn, todayUtc } from "./helpers";
 type Quest = {
   date: string;
   kind: string;
+  checkedIn: boolean;
   exercises: { position: number; exerciseId: string; amounts: number[]; finalized: boolean }[];
 };
 let opCounter = 0;
@@ -139,12 +140,15 @@ describe("daily quests", () => {
 
   it("reporting pain before starting turns the day into gentle mobility, with no progression", async () => {
     const u = await awakenedUser();
+    const before = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    expect(before.checkedIn).toBe(false);
     const r = await call("/v1/sync", {
       token: u.accessToken,
       body: { ops: [{ opId: opId(), type: "checkin", date: todayUtc(), pain: true, painArea: "knee", energy: 2 }] },
     });
     const today = (r.body!.quests as Quest[]).find((q) => q.date === todayUtc())!;
     expect(today.kind).toBe("mobility");
+    expect(today.checkedIn).toBe(true);
     expect(today.exercises.map((e) => e.exerciseId)).toEqual(["gentle_mobility"]);
     const done = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(today, "easy") } });
     expect(done.body!.status.tracks[0].amounts).toEqual([5, 5]);

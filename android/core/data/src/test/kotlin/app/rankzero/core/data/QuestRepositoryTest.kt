@@ -104,6 +104,16 @@ class QuestRepositoryTest {
     }
 
     @Test
+    fun `a check-in offline shows as saved at once`() = runTest {
+        seed(quest())
+        fake.online = false
+        assertThat(repo.quest("2026-12-07")!!.checkedIn).isFalse()
+        repo.checkin("2026-12-07", energy = 3, soreness = 2, sleep = 3, pain = false, painArea = null)
+        assertThat(repo.quest("2026-12-07")!!.checkedIn).isTrue()
+        assertThat(dao.ops.value).hasSize(1)
+    }
+
+    @Test
     fun `sync sends queued actions in order and clears them`() = runTest {
         seed(quest())
         fake.online = false
