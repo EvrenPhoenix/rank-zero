@@ -1,14 +1,50 @@
 # App icon concepts (2026-12-11)
 
-## Final: S3 Monogram (Evren's pick, 2026-12-11)
+## Final: XP Ring (2026-12-12)
 
-The shipped icon is a flowing S in a fine ring (`docs/brand/mark.svg`, which the launcher drawables `ic_launcher_foreground.xml` and `ic_launcher_monochrome.xml` mirror). Evren chose it over my S1 recommendation. The note below about its likeness to well-known S-in-circle icons was raised and accepted.
+Evren asked for "a good app icon ... a perfect app icon", with research first, and left the choice to Claude. This replaces the S3 Monogram.
 
 ![Final icon](icon-final.webp)
 
-Re-render with `node render.js final`.
+**The idea:** a bold S (S rank, the top of the F to S ladder) inside an XP ring. The ring has filled most of the way round, and its glowing head is still moving. It tells the app's story in one mark: everyone starts at zero and climbs to S. The ring is the same idea as the in-app rank badge, whose edge fills with XP.
 
-## Round 2: an S at the centre (current direction)
+**What the research said, and how the icon follows it:**
+- **One bold symbol, no text, a strong silhouette at small sizes.** The S is thick (7.6 of 108 units) and the ring is 6 units wide. The old monogram's thin ring (1.8) and fine S faded out at 24 px.
+- **Depth with restraint.** Gradients, soft light and glass are in, but with analogous colours rather than clashing ones. The app's violet to cyan is used along the ring, the S goes from white to cyan, the head glows, and a soft light sits behind the S.
+- **Dark-first, and standing out in its category.** Fitness icons are mostly orange, green and red, so indigo with neon cyan and violet is easy to find on a home screen.
+- **Android adaptive icon rules.** The layers are 108 dp and everything sits inside the 66 dp safe zone (ring outer radius 31), so no mask cuts it. There is a monochrome layer for themed icons (Android 13+): ring, head and S in one colour.
+- **Google Play.** The listing icon is a 512 px full-bleed square without rounded corners or a shadow, because Play adds those itself.
+- **The status bar** now has its own icon, `ic_notification`: the monochrome mark cropped to fill 24 dp.
+- **Less noise.** The old background's grid became noise at small sizes, so it is gone. The background is now deep indigo lit from above, with a faint cyan glow low on the right.
+
+Files:
+- The launcher drawables in `android/app/src/main/res/drawable/` are the source of truth:
+  - `ic_launcher_background.xml`, `ic_launcher_foreground.xml` and `ic_launcher_monochrome.xml`;
+  - `ic_notification.xml` for the status bar.
+- `node build.js` writes `../mark.svg`, `../icon-background.svg` and `../app-icon-512.png` from the same numbers.
+- `node render.js final` makes the sheet above; convert it to WebP.
+- The splash screen, the boot screen and the Sign-in mark all use the launcher layers, so they change with it.
+
+**Why not the other round 3 concepts** (sheet below, with the replaced monogram first):
+- **R2 Rank Tile:** a tile inside the launcher's own tile looked nested and busy.
+- **R3 Glass S:** the boldest, but on its own it says nothing about rank or progress.
+
+![Round 3 concepts](icon-concepts-round3.webp)
+
+Re-render that sheet with `node render.js round3` (the old monogram is kept as `monogram-2026-12-11.svg` for it).
+
+Sources:
+- [Android: adaptive icons](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)
+- [Google Play icon design specifications](https://developer.android.com/google-play/resources/icon-design-specifications)
+- [ManyPixels: icon design trends 2026](https://www.manypixels.co/blog/post/the-key-trends-in-icon-design-in-2022)
+- [AppTweak: app icon design tips](https://www.apptweak.com/en/aso-blog/how-to-design-an-app-icon)
+- [Apple HIG: app icons](https://developer-rno.apple.com/design/human-interface-guidelines/foundations/app-icons)
+
+## Earlier final: S3 Monogram (Evren's pick, 2026-12-11; replaced 2026-12-12)
+
+A flowing S in a fine ring. Its likeness to well-known S-in-circle icons was raised and accepted at the time.
+
+## Round 2: an S at the centre
 
 After round 1, Evren asked for an icon with an S in the middle and a sleek, classy design. Same preview format as round 1.
 

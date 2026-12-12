@@ -92,7 +92,7 @@ class ReminderWorker @AssistedInject constructor(
                 PendingIntent.FLAG_IMMUTABLE,
             )
             val n = NotificationCompat.Builder(applicationContext, ReminderScheduler.CHANNEL)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(applicationContext.getString(R.string.notif_title))
                 .setContentText(applicationContext.getString(R.string.notif_body))
                 .setContentIntent(tap)
