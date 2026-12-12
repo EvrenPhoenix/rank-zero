@@ -105,7 +105,19 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
             .onFailure { _message.value = it.userMessage() }
     }
 
-    fun setAiTuning(on: Boolean) = viewModelScope.launch { player.setAiTuning(on).onFailure { _message.value = it.userMessage() } }
+    /** The AI switch as tapped, while the server records the choice; null = show the saved one. */
+    private val _aiDraft = MutableStateFlow<Boolean?>(null)
+    val aiDraft = _aiDraft.asStateFlow()
+
+    /** The switch moves at once with a "Saving…" line; it goes back if the server can't record it. */
+    fun setAiTuning(on: Boolean) {
+        if (_aiDraft.value != null) return // one change at a time
+        _aiDraft.value = on
+        viewModelScope.launch {
+            player.setAiTuning(on).onFailure { _message.value = it.userMessage() }
+            _aiDraft.value = null
+        }
+    }
 
     fun delete() = viewModelScope.launch { player.deleteAccount().onFailure { _message.value = it.userMessage() } }
     fun signOut() = viewModelScope.launch { reminders.schedule(null); player.signOut() }
@@ -121,6 +133,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val reminderDraft by vm.reminderDraft.collectAsStateWithLifecycle()
+    val aiDraft by vm.aiDraft.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Checked again each time the screen comes back, e.g. from the phone's notification settings.
     var notificationsOn by remember { mutableStateOf(true) }
@@ -136,6 +149,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         me = me,
         message = message,
         reminderDraft = reminderDraft,
+        aiDraft = aiDraft,
         notificationsBlocked = !notificationsOn,
         onOpenNotificationSettings = {
             context.startActivity(
@@ -170,6 +184,7 @@ internal fun SettingsContent(
     reminderDraft: ReminderDraft? = null,
     notificationsBlocked: Boolean = false,
     onOpenNotificationSettings: () -> Unit = {},
+    aiDraft: Boolean? = null,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     val saved = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
@@ -189,13 +204,14 @@ internal fun SettingsContent(
         }
         // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
-            val on = me?.settings?.aiTuning == true
+            val on = aiDraft ?: (me?.settings?.aiTuning == true)
             val aiTitle = stringResource(R.string.settings_ai_title)
             SystemWindow(label = stringResource(R.string.settings_ai_title), emphasis = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, modifier = Modifier.weight(1f))
                     RzSwitch(on, { onSetAiTuning(it) }, modifier = Modifier.semantics { contentDescription = aiTitle })
                 }
+                if (aiDraft != null) Text(stringResource(R.string.settings_saving), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
             }
         }
         SystemWindow(label = stringResource(R.string.settings_data), emphasis = false) {
