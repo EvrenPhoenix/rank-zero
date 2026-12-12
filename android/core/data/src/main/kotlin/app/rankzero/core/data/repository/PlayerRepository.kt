@@ -87,6 +87,9 @@ class PlayerRepository @Inject constructor(
     /** System tuning (AI) is opt-in: nothing is sent to the AI provider unless this is on. */
     suspend fun setAiTuning(enabled: Boolean) = runCatchingIo { api.setAiTuning(AiTuningRequest(enabled)); refreshMe().getOrThrow() }
 
+    /** Personalisation: System tuning also sends goals, limitations and the note. The server needs System tuning on. */
+    suspend fun setAiPersonal(enabled: Boolean) = runCatchingIo { api.setAiPersonal(AiTuningRequest(enabled)); refreshMe().getOrThrow() }
+
     suspend fun exportData(): Result<String> = runCatchingIo { api.export().string() }
 
     suspend fun deleteAccount(): Result<Unit> = runCatchingIo {

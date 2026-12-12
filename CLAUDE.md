@@ -21,7 +21,7 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 - `secrets/` (git-ignored) may hold local signing files; the owner's backup is in their private Google Drive folder "Rank Zero - Signing Key (PRIVATE)". Never share it.
 
 ## AI safety (staging/production)
-- Production: AI is OFF (`AI_ENABLED="false"`, no `NVIDIA_API_KEY` secret). Staging: switched on by the owner (2026-12-11): laguna + nemotron fallback, `AI_DAILY_CAP="50"`, **opt-in players only**. It is live only once the NVIDIA key secret and the AI queue exist (`docs/deploy.md` "Switching AI on").
+- Production: AI is OFF (`AI_ENABLED="false"`, no `NVIDIA_API_KEY` secret). Staging: switched on by the owner (2026-12-11): laguna + nemotron fallback, `AI_DAILY_CAP="50"`, **opt-in players only**; goals, limitations and the note go to the AI only with the second opt-in, Personalisation. It is live only once the NVIDIA key secret and the AI queue exist (`docs/deploy.md` "Switching AI on").
 - Any route that can call the AI must use `requireAi` (`backend/src/ai/guard.ts`): AI on + signed-in user + per-user `RL_AI` limit. A test checks production keeps AI off and staging stays on the chosen model with a low cap.
 - Hard progression safety rules live in code; the AI can never override them.
 

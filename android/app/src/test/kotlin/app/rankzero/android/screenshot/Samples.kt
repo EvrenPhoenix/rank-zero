@@ -76,7 +76,7 @@ internal object Samples {
     /** The exercise that comes after [exercise]. */
     fun nextExercise(): QuestExerciseDto = quest().exercises[1]
 
-    fun meWithSettings(aiTuning: Boolean = false) = me().copy(
+    fun meWithSettings(aiTuning: Boolean = false, aiPersonal: Boolean = false) = me().copy(
         aiAvailable = true,
         settings = SettingsDto(
             goals = listOf("strength", "habit"),
@@ -86,6 +86,7 @@ internal object Samples {
             timezone = "Europe/London",
             healthConsent = true,
             aiTuning = aiTuning,
+            aiPersonal = aiPersonal,
         ),
     )
 

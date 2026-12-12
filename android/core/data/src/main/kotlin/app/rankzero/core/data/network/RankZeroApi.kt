@@ -30,6 +30,7 @@ interface RankZeroApi {
     @GET("v1/titles") suspend fun titles(): TitlesDto
     @PUT("v1/me/title") suspend fun equipTitle(@Body body: EquipTitleRequest): EquipTitleResponse
     @PUT("v1/me/ai-tuning") suspend fun setAiTuning(@Body body: AiTuningRequest): AiTuningResponse
+    @PUT("v1/me/ai-personal") suspend fun setAiPersonal(@Body body: AiTuningRequest): AiPersonalResponse
     @GET("v1/me/export") suspend fun export(): ResponseBody
     @DELETE("v1/me") suspend fun deleteAccount()
 

@@ -388,6 +388,10 @@
           "aiTuning": {
             "type": "boolean",
             "description": "Opted in to System tuning (AI). Off by default; set with PUT /v1/me/ai-tuning"
+          },
+          "aiPersonal": {
+            "type": "boolean",
+            "description": "Opted in to Personalisation: the AI also sees goals, limitations and the note. Needs aiTuning; set with PUT /v1/me/ai-personal"
           }
         },
         "required": [
@@ -400,7 +404,8 @@
           "timezone",
           "healthConsent",
           "startDate",
-          "aiTuning"
+          "aiTuning",
+          "aiPersonal"
         ]
       },
       "Status": {
@@ -2337,10 +2342,94 @@
                   "properties": {
                     "aiTuning": {
                       "type": "boolean"
+                    },
+                    "aiPersonal": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
-                    "aiTuning"
+                    "aiTuning",
+                    "aiPersonal"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/ai-personal": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Switch Personalisation on or off: System tuning also uses goals, limitations and the note (opt-in, needs System tuning)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "aiPersonal": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "aiPersonal"
                   ]
                 }
               }
