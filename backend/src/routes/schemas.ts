@@ -118,6 +118,16 @@ export const QuestExerciseSchema = z
   })
   .openapi("QuestExercise");
 
+export const QuestCheckinSchema = z
+  .object({
+    energy: z.number().int().nullable(),
+    soreness: z.number().int().nullable(),
+    sleep: z.number().int().nullable(),
+    pain: z.boolean(),
+    painArea: z.string().nullable(),
+  })
+  .openapi("QuestCheckin");
+
 export const QuestSchema = z
   .object({
     id: z.string(),
@@ -131,6 +141,9 @@ export const QuestSchema = z
     completion: z.number().int(),
     completedAt: z.number().int().nullable(),
     checkedIn: z.boolean().openapi({ description: "The daily check-in for this date is saved" }),
+    checkin: QuestCheckinSchema.nullable().openapi({
+      description: "The saved check-in answers, so an update starts from them",
+    }),
     exercises: z.array(QuestExerciseSchema),
   })
   .openapi("Quest");

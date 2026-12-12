@@ -177,9 +177,20 @@ data class QuestDto(
     val completedAt: Long? = null,
     /** The daily check-in for this date is saved (set at once offline, confirmed by the server). */
     val checkedIn: Boolean = false,
+    /** The saved answers, so "Update" starts from them. */
+    val checkin: QuestCheckinDto? = null,
     val exercises: List<QuestExerciseDto>,
     /** rules | rules_local | ai. "ai" = the System tuned today's quest (ADR-0013). */
     val source: String = "rules",
+)
+
+@Serializable
+data class QuestCheckinDto(
+    val energy: Int? = null,
+    val soreness: Int? = null,
+    val sleep: Int? = null,
+    val pain: Boolean = false,
+    val painArea: String? = null,
 )
 
 @Serializable data class QuestsDto(val today: String, val quests: List<QuestDto>)

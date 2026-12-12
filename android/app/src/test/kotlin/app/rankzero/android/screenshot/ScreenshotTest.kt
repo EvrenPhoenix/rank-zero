@@ -42,6 +42,7 @@ import app.rankzero.android.feature.titles.TitlesContent
 import app.rankzero.android.feature.today.TodayContent
 import app.rankzero.android.feature.today.TodayUi
 import app.rankzero.core.data.network.MeDto
+import app.rankzero.core.data.network.QuestCheckinDto
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.repository.Celebration
@@ -120,7 +121,7 @@ class ScreenshotTest {
 
     @Test fun checkin() = shot("13-checkin") { CheckinContent(saving = false, onBack = {}) { _, _, _, _, _ -> } }
 
-    @Test fun checkinPain() = shot("14-checkin-pain") { CheckinContent(saving = false, initialPain = true) { _, _, _, _, _ -> } }
+    @Test fun checkinPain() = shot("14-checkin-pain") { CheckinContent(saving = false, initial = QuestCheckinDto(energy = 2, soreness = 3, sleep = 2, pain = true, painArea = "Left knee")) { _, _, _, _, _ -> } }
 
     @Test fun settings() = shot("15-settings") {
         SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
