@@ -1,41 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rank Zero monogram (original artwork, chosen by Evren 2026-12-11): a flowing S
-     in a fine ring, violet-to-cyan like the System UI. Fits the 66dp safe zone.
-     Source and previews: docs/brand/. -->
+<!-- Rank Zero icon "XP Ring" (2026-12-12, original artwork): a bold S (S rank, the top) inside
+     an XP ring that has filled most of the way round, its glowing head still moving: the climb
+     from zero to S. Everything sits inside the 66dp safe zone (ring outer radius 31).
+     Source and previews: docs/brand/ (mark.svg, concepts/README.md). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- fine ring -->
+    <!-- the ring's track: the part still to fill -->
     <path
-        android:pathData="M24,54 A30,30 0 1,1 84,54 A30,30 0 1,1 24,54 Z"
-        android:strokeWidth="1.8"
-        android:strokeAlpha="0.85"
-        android:fillColor="#00000000">
-        <aapt:attr name="android:strokeColor">
-            <gradient android:type="linear"
-                android:startX="30" android:startY="84" android:endX="78" android:endY="24"
-                android:startColor="#8B5CFF" android:endColor="#3DF2FF" />
+        android:pathData="M26,54 A28,28 0 1,1 82,54 A28,28 0 1,1 26,54 Z"
+        android:strokeWidth="6"
+        android:strokeColor="#1AFFFFFF"
+        android:fillColor="#00000000" />
+    <!-- the XP arc: from the top, clockwise for 290 degrees, violet to cyan -->
+    <group android:rotation="-90" android:pivotX="54" android:pivotY="54">
+        <path
+            android:pathData="M82,54 A28,28 0 1,1 63.577,27.689"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="sweep" android:centerX="54" android:centerY="54">
+                    <item android:offset="0" android:color="#FF8B5CFF" />
+                    <item android:offset="0.806" android:color="#FF3DF2FF" />
+                    <item android:offset="0.9" android:color="#FF3DF2FF" />
+                    <item android:offset="1" android:color="#FF8B5CFF" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+    <!-- the arc's glowing head -->
+    <path android:pathData="M18.689,44.423 A9,9 0 1,1 36.689,44.423 A9,9 0 1,1 18.689,44.423 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="27.689" android:centerY="44.423" android:gradientRadius="9">
+                <item android:offset="0" android:color="#993DF2FF" />
+                <item android:offset="1" android:color="#003DF2FF" />
+            </gradient>
         </aapt:attr>
     </path>
-    <!-- soft glow behind the S -->
     <path
-        android:pathData="M65.5,40.5 C62,33.5 46.5,33 43.5,41.5 C40.5,51 67.5,51.5 66,64.5 C64.5,76 45.5,76.5 41.5,67.5"
-        android:strokeWidth="13"
-        android:strokeLineCap="round"
-        android:strokeColor="#3DF2FF"
-        android:strokeAlpha="0.18"
-        android:fillColor="#00000000" />
-    <!-- the S -->
+        android:pathData="M24.089,44.423 A3.6,3.6 0 1,1 31.289,44.423 A3.6,3.6 0 1,1 24.089,44.423 Z"
+        android:fillColor="#FFFFFFFF" />
+    <!-- soft light behind the S -->
+    <path android:pathData="M30,52 A24,24 0 1,1 78,52 A24,24 0 1,1 30,52 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="54" android:centerY="52" android:gradientRadius="24">
+                <item android:offset="0" android:color="#383DF2FF" />
+                <item android:offset="0.55" android:color="#163DF2FF" />
+                <item android:offset="1" android:color="#003DF2FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- the S: white at the top, cooling to cyan -->
     <path
-        android:pathData="M65.5,40.5 C62,33.5 46.5,33 43.5,41.5 C40.5,51 67.5,51.5 66,64.5 C64.5,76 45.5,76.5 41.5,67.5"
-        android:strokeWidth="6.5"
+        android:pathData="M61.864,40.782 A9.6,8.4 0 1,0 54,54 A9.6,8.4 0 1,1 46.136,67.218"
+        android:strokeWidth="7.6"
         android:strokeLineCap="round"
         android:fillColor="#00000000">
         <aapt:attr name="android:strokeColor">
             <gradient android:type="linear"
-                android:startX="40" android:startY="78" android:endX="68" android:endY="30"
-                android:startColor="#3DF2FF" android:endColor="#FFFFFF" />
+                android:startX="54" android:startY="32" android:endX="54" android:endY="76"
+                android:startColor="#FFFFFFFF" android:endColor="#FF7DF4FF" />
         </aapt:attr>
     </path>
 </vector>
