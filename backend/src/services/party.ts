@@ -259,7 +259,7 @@ async function memberView(
     username: p?.username ?? "",
     avatarId: p?.avatarId ?? "a01",
     role: row.role,
-    rank: status?.rank ?? "E",
+    rank: status?.rank ?? "F",
     level: status?.level ?? 1,
     streak: status?.streak ?? 0,
     titleId: p?.titleId ?? null,

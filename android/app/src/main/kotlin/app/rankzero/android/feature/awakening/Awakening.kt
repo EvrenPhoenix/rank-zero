@@ -183,7 +183,7 @@ private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (Strin
     var shown by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { for (i in 1..6) { delay(350); shown = i } }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) { RankBadge(Rank.E, size = 96.dp) }
+        AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) { RankBadge(runCatching { Rank.valueOf(r.rank) }.getOrDefault(Rank.F), size = 96.dp) }
         AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) {
             Text(systemLine("awakening_result"), style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
         }

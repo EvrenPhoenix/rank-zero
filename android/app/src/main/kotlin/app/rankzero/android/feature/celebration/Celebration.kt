@@ -126,8 +126,8 @@ private fun Notice(label: String, title: String, body: String?, onDismiss: () ->
 /** Full-screen rank-up sequence + a shareable before/after card. */
 @Composable
 private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
-    val from = data.str("from") ?: "E"
-    val to = data.str("to") ?: "D"
+    val from = data.str("from") ?: "F"
+    val to = data.str("to") ?: "E"
     val before = data["statsBefore"]?.jsonObject
     val after = data["statsAfter"]?.jsonObject
     val reveal = remember { Animatable(0f) }

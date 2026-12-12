@@ -425,7 +425,7 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                 }
             }
         }
-        RankBadge(runCatching { Rank.valueOf(m.rank) }.getOrDefault(Rank.E), size = 36.dp)
+        RankBadge(runCatching { Rank.valueOf(m.rank) }.getOrDefault(Rank.F), size = 36.dp)
         if (canRemove) {
             // Removing someone is rare: it sits behind an options button, not on every row.
             var menu by remember { mutableStateOf(false) }

@@ -253,7 +253,7 @@ const AwakeningResultSchema = z
       agility: z.number().int(),
       vitality: z.number().int(),
     }),
-    rank: z.literal("E"),
+    rank: z.literal("F"),
     startDate: z.string(),
   })
   .openapi("AwakeningResult");
@@ -315,9 +315,9 @@ meRoutes.openapi(
       db
         .prepare(
           `INSERT INTO player_stats (user_id, level, xp, strength, endurance, agility, vitality, rank, streak, best_streak, state_version, updated_at)
-         VALUES (?, 1, 0, ?, ?, ?, ?, 'E', 0, 0, 1, ?)
+         VALUES (?, 1, 0, ?, ?, ?, ?, 'F', 0, 0, 1, ?)
          ON CONFLICT (user_id) DO UPDATE SET level = 1, xp = 0, strength = excluded.strength, endurance = excluded.endurance,
-           agility = excluded.agility, vitality = excluded.vitality, rank = 'E', streak = 0, best_streak = 0,
+           agility = excluded.agility, vitality = excluded.vitality, rank = 'F', streak = 0, best_streak = 0,
            state_version = player_stats.state_version + 1, updated_at = excluded.updated_at`,
         )
         .bind(userId, placed.stats.strength, placed.stats.endurance, placed.stats.agility, placed.stats.vitality, now),
@@ -335,7 +335,7 @@ meRoutes.openapi(
           stageCount: cfg.ladders.tracks[t.track].length,
         })),
         stats: placed.stats,
-        rank: "E" as const,
+        rank: "F" as const,
         startDate: start,
       },
       200,
