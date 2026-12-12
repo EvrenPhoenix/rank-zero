@@ -1,20 +1,14 @@
 package app.rankzero.android.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,26 +24,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.rankzero.android.R
 import app.rankzero.core.designsystem.component.RzIcon
@@ -59,7 +53,9 @@ import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal data class Tab(val label: Int, val icon: RzIcon)
@@ -75,24 +71,14 @@ internal val TABS = listOf(
 
 /**
  * The motion: soft springs, so a section glides in, slows and settles like a bubble rather than
- * stopping dead. A tap slides across with the same feel as a swipe; the selected icon pops with
- * a small bounce.
+ * stopping dead. A tap slides across with the same feel as a swipe.
  */
 private val PageSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 280f)
 private val SettleSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 320f)
-private val PopSpring = spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)
-
-private val DockShape = RoundedCornerShape(percent = 50)
-private val DockFill = Brush.verticalGradient(listOf(RzColors.PanelTop.copy(alpha = 0.97f), RzColors.Abyss.copy(alpha = 0.97f)))
-private val DockEdge = Brush.linearGradient(
-    0f to RzColors.Cyan.copy(alpha = 0.5f),
-    0.5f to RzColors.Violet.copy(alpha = 0.3f),
-    1f to RzColors.Violet.copy(alpha = 0.5f),
-)
 
 /**
  * The five sections as pages: swipe sideways to move between them, or tap the dock. The dock's
- * lens follows the swipe as it happens. Back on any other section returns to the first (Today).
+ * bubble follows the swipe as it happens. Back on any other section returns to the first (Today).
  * Each page's ViewModel is scoped to the surrounding destination, so its state survives paging.
  */
 @Composable
@@ -139,104 +125,150 @@ internal fun TabsFrame(dock: @Composable () -> Unit, pages: @Composable () -> Un
     }
 }
 
+private val PillShape = RoundedCornerShape(percent = 50)
+
+/** Dark glass: a deep fill, lit from above by a fine edge that fades as it goes down. */
+private val DockFill = Brush.verticalGradient(listOf(RzColors.PanelTop.copy(alpha = 0.95f), RzColors.Abyss.copy(alpha = 0.97f)))
+private val DockEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.04f)))
+
+/** The bubble: the primary button's gradient, a soft sheen on its upper half and a neon glow. */
+private val BubbleFill = Brush.horizontalGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd))
+private val BubbleSheen = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.2f), 0.55f to Color.Transparent)
+
+private val IconSize = 22.dp
+private val IconGap = 7.dp // between the bubble's icon and its label
+private val BubblePad = 16.dp // inside the bubble, either side of icon + label
+private val MinSlot = 40.dp // the narrowest a resting icon's slot may get (small phones, large text)
+
 /**
- * The tab dock: a floating Halo pill (gradient fill, cyan-to-violet edge, soft violet glow) with
- * a glowing lens behind the current section. The lens follows [position] (the pager's page plus
- * how far a swipe has moved), read only while drawing, so it glides with the finger without
- * recomposing anything. [selected] is the page that is (or is about to be) on screen.
+ * The tab dock: a floating dark-glass capsule. Resting sections show only their icon; the
+ * current one sits in a glowing gradient bubble that opens to show its name beside the icon.
+ * The bubble follows [position] (the pager's page plus how far a swipe has moved) while it
+ * happens: it slides along, stretches a little in between like a bubble, and the names cross-fade.
+ * [position] is read only while laying out and drawing, so a swipe never recomposes the dock.
+ * [selected] is the page that is (or is about to be) on screen.
  */
 @Composable
 internal fun TabDock(selected: () -> Int, position: () -> Float, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberSystemHaptics()
-    val instant = reducedMotion()
     val current = selected()
-    Box(
-        modifier
-            .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp)
-            .fillMaxWidth()
-            .height(64.dp)
-            .dropShadow(DockShape, Shadow(radius = 22.dp, color = RzColors.Violet, alpha = 0.22f))
-            .clip(DockShape)
-            .background(DockFill)
-            .border(1.dp, DockEdge, DockShape),
-    ) {
-        Row(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 6.dp)
-                .drawBehind { drawLens(position(), TABS.size) }
-                .selectableGroup(), // screen readers say "tab, selected, 1 of 5"
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    val labels = TABS.map { stringResource(it.label) }
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // How wide each section's bubble is when fully open: icon, gap, name and padding.
+    val openWidths = remember(labels, labelStyle, density) {
+        val fixed = with(density) { (IconSize + IconGap + BubblePad * 2).toPx() }
+        FloatArray(TABS.size) { fixed + measurer.measure(labels[it], labelStyle, maxLines = 1, softWrap = false).size.width }
+    }
+    Layout(
+        content = {
+            Box(
+                Modifier
+                    .dropShadow(PillShape, Shadow(radius = 16.dp, color = RzColors.Cyan, alpha = 0.32f))
+                    .dropShadow(PillShape, Shadow(radius = 10.dp, color = RzColors.Violet, offset = DpOffset(0.dp, 4.dp), alpha = 0.3f))
+                    .background(BubbleFill, PillShape)
+                    .background(BubbleSheen, PillShape),
+            )
             TABS.forEachIndexed { i, tab ->
                 val on = i == current
-                val tint by animateColorAsState(if (on) RzColors.Cyan else RzColors.TextMuted, tween(180), label = "tabTint")
-                val lift by animateFloatAsState(if (on) 1f else 0f, if (instant) tween(0) else PopSpring, label = "tabLift")
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(DockShape)
+                TabItem(
+                    tab.icon,
+                    labels[i],
+                    labelStyle,
+                    open = { (1f - abs(position() - i)).coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .clip(PillShape)
                         .selectable(selected = on, role = Role.Tab) {
                             if (!on) haptics.tick()
                             onSelect(i)
                         },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    // The current icon grows a touch and rises a hair, so the lens reads as "this one".
-                    RzIconView(
-                        tab.icon,
-                        tint,
-                        Modifier.graphicsLayer {
-                            val s = 1f + 0.12f * lift
-                            scaleX = s
-                            scaleY = s
-                            translationY = -1.5f.dp.toPx() * lift
-                        },
-                        size = 22.dp,
-                    )
-                    Text(
-                        stringResource(tab.label),
-                        Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (on) RzColors.TextPrimary else RzColors.TextMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                )
             }
+        },
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .height(64.dp)
+            .dropShadow(PillShape, Shadow(radius = 24.dp, color = Color.Black, offset = DpOffset(0.dp, 8.dp), alpha = 0.5f))
+            .dropShadow(PillShape, Shadow(radius = 28.dp, color = RzColors.Violet, alpha = 0.12f))
+            .clip(PillShape)
+            .background(DockFill)
+            .border(1.dp, DockEdge, PillShape)
+            .padding(8.dp)
+            .selectableGroup(), // screen readers say "tab, selected, 1 of 5"
+    ) { measurables, constraints ->
+        val n = TABS.size
+        val width = constraints.maxWidth.toFloat()
+        val height = constraints.maxHeight
+        val p = position().coerceIn(0f, n - 1f)
+        // The open section takes what its name needs (at least an equal share, at most what
+        // leaves every resting icon MinSlot); the others share the rest equally. Mid-swipe the two
+        // neighbours are each partly open, so widths change smoothly.
+        val open = FloatArray(n) { (1f - abs(p - it)).coerceIn(0f, 1f) }
+        val maxOpen = width - (n - 1) * MinSlot.toPx()
+        val full = FloatArray(n) { openWidths[it].coerceAtMost(maxOpen).coerceAtLeast(width / n) }
+        var taken = 0f
+        for (k in 0 until n) taken += open[k] * full[k]
+        val rest = (width - taken) / (n - 1)
+        val edges = FloatArray(n + 1)
+        for (k in 0 until n) edges[k + 1] = edges[k] + rest + (full[k] - rest) * open[k]
+        val x = IntArray(n + 1) { edges[it].roundToInt() }
+
+        // The bubble glides from one section's centre to the next, stretching as it travels.
+        val from = floor(p).toInt().coerceAtMost(n - 1)
+        val to = (from + 1).coerceAtMost(n - 1)
+        val f = p - from
+        val travel = sin(PI.toFloat() * f)
+        val centre = lerp((edges[from] + edges[from + 1]) / 2, (edges[to] + edges[to + 1]) / 2, f)
+        val bubbleW = (lerp(full[from], full[to], f) * (1f + 0.16f * travel)).roundToInt()
+        val bubbleH = (height * (1f - 0.08f * travel)).roundToInt()
+        val bubble = measurables[0].measure(Constraints.fixed(bubbleW, bubbleH))
+        val items = List(n) { k -> measurables[k + 1].measure(Constraints.fixed(x[k + 1] - x[k], height)) }
+        layout(width.roundToInt(), height) {
+            bubble.place((centre - bubbleW / 2f).roundToInt(), (height - bubbleH) / 2)
+            items.forEachIndexed { k, item -> item.place(x[k], 0) }
         }
     }
 }
 
 /**
- * The lens: a soft glow, a cyan-to-violet capsule and its fine edge, centred on [position]. On
- * its way between two sections it stretches like a bubble (wider, a touch flatter) and rounds
- * back as it arrives.
+ * One section in the dock. Resting ([open] = 0) it is a muted icon in the middle of its slot;
+ * open ([open] = 1) it is a white icon with the section's name beside it, centred together.
+ * In between the icon slides over and the colours and name cross-fade (all in layout and draw).
  */
-private fun DrawScope.drawLens(position: Float, count: Int) {
-    val slot = size.width / count
-    val p = position.coerceIn(0f, count - 1f)
-    val travel = sin(PI.toFloat() * (p - floor(p))) // 0 on a section, 1 halfway between two
-    val inset = 3.dp.toPx()
-    val top = 7.dp.toPx()
-    val w = (slot - inset * 2) * (1f + 0.45f * travel)
-    val h = (size.height - top * 2) * (1f - 0.1f * travel)
-    val center = Offset(p * slot + slot / 2, size.height / 2)
-    val left = center.x - w / 2
-    val y = center.y - h / 2
-    drawCircle(
-        Brush.radialGradient(listOf(RzColors.Cyan.copy(alpha = 0.16f), Color.Transparent), center, radius = h),
-        radius = h,
-        center = center,
-    )
-    val fill = Brush.horizontalGradient(listOf(RzColors.Cyan.copy(alpha = 0.16f), RzColors.Violet.copy(alpha = 0.2f)), startX = left, endX = left + w)
-    val edge = Brush.horizontalGradient(listOf(RzColors.Cyan.copy(alpha = 0.6f), RzColors.Violet.copy(alpha = 0.5f)), startX = left, endX = left + w)
-    val corner = CornerRadius(h / 2)
-    drawRoundRect(fill, Offset(left, y), Size(w, h), corner)
-    drawRoundRect(edge, Offset(left, y), Size(w, h), corner, style = Stroke(1.dp.toPx()))
+@Composable
+private fun TabItem(icon: RzIcon, label: String, style: TextStyle, open: () -> Float, modifier: Modifier) {
+    Layout(
+        content = {
+            Box {
+                RzIconView(icon, RzColors.TextMuted, Modifier.graphicsLayer { alpha = 1f - open() }, size = IconSize)
+                RzIconView(icon, Color.White, Modifier.graphicsLayer { alpha = open() }, size = IconSize)
+            }
+            Text(
+                label,
+                Modifier.graphicsLayer { alpha = ((open() - 0.4f) / 0.6f).coerceIn(0f, 1f) },
+                style = style,
+                color = Color.White,
+                maxLines = 1,
+                softWrap = false,
+            )
+        },
+        modifier = modifier.clipToBounds(),
+    ) { (iconM, labelM), constraints ->
+        val iconP = iconM.measure(Constraints())
+        val labelP = labelM.measure(Constraints())
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        layout(w, h) {
+            val gap = IconGap.toPx()
+            val together = iconP.width + gap + labelP.width
+            val left = lerp((w - iconP.width) / 2f, (w - together) / 2f, open())
+            iconP.place(left.roundToInt(), (h - iconP.height) / 2)
+            labelP.place((left + iconP.width + gap).roundToInt(), (h - labelP.height) / 2)
+        }
+    }
 }
+
+private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
