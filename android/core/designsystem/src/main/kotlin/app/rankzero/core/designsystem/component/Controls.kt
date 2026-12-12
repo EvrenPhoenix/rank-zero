@@ -184,8 +184,9 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
                 drawCircle(tint, s * 0.09f, Offset(s * 0.19f, s * 0.4f))
                 drawCircle(tint, s * 0.09f, Offset(s * 0.81f, s * 0.4f))
                 drawArc(tint, 195f, 150f, false, Offset(s * 0.27f, s * 0.54f), Size(s * 0.46f, s * 0.46f), style = st)
-                drawArc(tint, 210f, 110f, false, Offset(s * 0.02f, s * 0.62f), Size(s * 0.34f, s * 0.34f), style = st)
-                drawArc(tint, 220f, 110f, false, Offset(s * 0.64f, s * 0.62f), Size(s * 0.34f, s * 0.34f), style = st)
+                // the side shoulders show only their outer halves, so they sit behind the leader's
+                drawArc(tint, 190f, 75f, false, Offset(s * 0.02f, s * 0.6f), Size(s * 0.34f, s * 0.34f), style = st)
+                drawArc(tint, 275f, 75f, false, Offset(s * 0.64f, s * 0.6f), Size(s * 0.34f, s * 0.34f), style = st)
             }
             RzIcon.TITLES -> { // a crown with jewelled tips, on its band
                 val crown = Path().apply {
