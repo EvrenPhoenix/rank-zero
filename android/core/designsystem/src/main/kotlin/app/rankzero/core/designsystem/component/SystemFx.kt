@@ -23,19 +23,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -93,21 +93,34 @@ fun reducedMotion(): Boolean {
     }
 }
 
+/**
+ * Whether this content is on screen. The main screen's pager keeps the pages next to the visible
+ * one ready (composed, not drawn) and turns this off for them, so their looping animations stop
+ * ticking while nobody can see them.
+ */
+val LocalOnScreen = compositionLocalOf { true }
+
+/** True when this content may run looping animations: it is on screen and the phone allows motion. */
+@Composable
+fun loopsAllowed(): Boolean = LocalOnScreen.current && !reducedMotion()
+
 // ------------------------------------------------------------------ backdrop
 
 /** The void the System speaks from: a deep background with an indigo glow from above ("Halo" look, no grid). */
-fun Modifier.systemBackdrop(): Modifier = drawBehind {
+fun Modifier.systemBackdrop(): Modifier = drawWithCache {
     // Halo look: a deep indigo glow from the top, fading through the abyss into the void.
-    drawRect(RzColors.Void)
-    drawRect(
-        Brush.radialGradient(
-            0f to Color(0xFF1B1F52),
-            0.55f to RzColors.Abyss,
-            1f to RzColors.Void,
-            center = Offset(size.width * 0.5f, 0f),
-            radius = size.maxDimension * 0.85f,
-        ),
+    // The gradient is built once per size, not on every frame something above it moves.
+    val glow = Brush.radialGradient(
+        0f to Color(0xFF1B1F52),
+        0.55f to RzColors.Abyss,
+        1f to RzColors.Void,
+        center = Offset(size.width * 0.5f, 0f),
+        radius = size.maxDimension * 0.85f,
     )
+    onDrawBehind {
+        drawRect(RzColors.Void)
+        drawRect(glow)
+    }
 }
 
 // ------------------------------------------------------------------ materialise
@@ -174,7 +187,7 @@ fun SystemText(text: String, style: TextStyle, color: Color, modifier: Modifier 
 /** Small status light; [pulsing] for work in progress. Animates in the draw phase only. */
 @Composable
 fun StatusDot(color: Color, pulsing: Boolean, modifier: Modifier = Modifier) {
-    val alpha = if (pulsing) {
+    val alpha = if (pulsing && loopsAllowed()) {
         val t = rememberInfiniteTransition(label = "statusDot")
         t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "a")
     } else {
