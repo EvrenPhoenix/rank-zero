@@ -138,9 +138,9 @@ internal fun AwakeningContent(
         when (ui.step) {
             AwkStep.PUSH -> TestStep(R.string.awk_pushups_title, R.string.awk_pushups_help, "full_pushup") {
                 Stepper(ui.pushups, { v -> onEdit { it.copy(pushups = v, partial = false) } }, max = 200)
-                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RzChip(stringResource(R.string.awk_pushups_zero), ui.pushups == 0 && !ui.partial, { onEdit { it.copy(pushups = 0, partial = false) } }, role = Role.RadioButton)
-                    RzChip(stringResource(R.string.awk_pushups_partial), ui.partial, { onEdit { it.copy(pushups = 0, partial = true) } }, role = Role.RadioButton)
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RzChip(stringResource(R.string.awk_pushups_zero), ui.pushups == 0 && !ui.partial, { onEdit { it.copy(pushups = 0, partial = false) } }, Modifier.weight(1f), role = Role.RadioButton)
+                    RzChip(stringResource(R.string.awk_pushups_partial), ui.partial, { onEdit { it.copy(pushups = 0, partial = true) } }, Modifier.weight(1f), role = Role.RadioButton)
                 }
             }
             AwkStep.LEGS -> TestStep(R.string.awk_squats_title, R.string.awk_squats_help, "bodyweight_squat") {
@@ -150,9 +150,9 @@ internal fun AwakeningContent(
                 Stepper(ui.core, { v -> onEdit { it.copy(core = v) } }, max = 300)
             }
             AwkStep.CARDIO -> TestStep(R.string.awk_cardio_title, R.string.awk_cardio_help, if (ui.jog) "easy_jog" else "easy_walk") {
-                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RzChip(stringResource(R.string.awk_walk), !ui.jog, { onEdit { it.copy(jog = false) } }, role = Role.RadioButton)
-                    RzChip(stringResource(R.string.awk_jog), ui.jog, { onEdit { it.copy(jog = true) } }, role = Role.RadioButton)
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RzChip(stringResource(R.string.awk_walk), !ui.jog, { onEdit { it.copy(jog = false) } }, Modifier.weight(1f), role = Role.RadioButton)
+                    RzChip(stringResource(R.string.awk_jog), ui.jog, { onEdit { it.copy(jog = true) } }, Modifier.weight(1f), role = Role.RadioButton)
                 }
                 Stepper(ui.cardioMinutes, { v -> onEdit { it.copy(cardioMinutes = v) } }, max = 180, step = 1, suffix = " min")
             }
@@ -172,7 +172,7 @@ internal fun AwakeningContent(
 @Composable
 private fun TestStep(title: Int, help: Int, figure: String, content: @Composable () -> Unit) {
     SystemWindow(label = stringResource(title)) {
-        ExerciseFigure(figure, stringResource(title), Modifier.fillMaxWidth().height(150.dp))
+        ExerciseFigure(figure, stringResource(title), Modifier.fillMaxWidth().height(150.dp), framed = true) // the Halo disc, as on Exercise
         Text(stringResource(help), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextPrimary)
         content()
     }
