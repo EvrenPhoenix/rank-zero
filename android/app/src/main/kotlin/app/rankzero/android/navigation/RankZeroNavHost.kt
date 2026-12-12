@@ -3,21 +3,15 @@ package app.rankzero.android.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,21 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.rankzero.android.R
@@ -62,19 +48,13 @@ import app.rankzero.android.feature.today.TodayScreen
 import app.rankzero.android.ui.systemLine
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.SystemStatus
-import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.component.systemBackdrop
-import app.rankzero.core.designsystem.component.RzIcon
-import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.serialization.Serializable
 
-@Serializable data object TodayRoute
-@Serializable data object StatusRoute
-@Serializable data object PartyRoute
+/** The five main sections, side by side in one pager (Today, Status, Party, Titles, Settings). */
+@Serializable data object TabsRoute
 @Serializable data object PartyChatRoute
-@Serializable data object TitlesRoute
-@Serializable data object SettingsRoute
 @Serializable data class ExerciseRoute(val date: String, val position: Int)
 @Serializable data class CheckinRoute(val date: String)
 
@@ -125,102 +105,48 @@ private fun OfflineSetup(onRetry: () -> Unit) {
 
 private const val NAV_FADE_MS = 150
 
-private data class Tab(val route: Any, val label: Int, val icon: RzIcon)
-private val TABS = listOf(
-    Tab(TodayRoute, R.string.tab_today, RzIcon.TODAY),
-    Tab(StatusRoute, R.string.tab_status, RzIcon.STATUS),
-    Tab(PartyRoute, app.rankzero.core.designsystem.R.string.term_party, RzIcon.PARTY), // game word, from game-strings
-    Tab(TitlesRoute, R.string.tab_titles, RzIcon.TITLES),
-    Tab(SettingsRoute, R.string.tab_settings, RzIcon.SETTINGS),
-)
-
 @Composable
 private fun MainScaffold() {
     val nav = rememberNavController()
-    val entry by nav.currentBackStackEntryAsState()
-    val onTab = TABS.any { t -> entry?.destination?.hasRoute(t.route::class) == true }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
-            NavHost(
-                nav,
-                startDestination = TodayRoute,
-                // The default 700 ms crossfade made every tab/exercise tap feel slow.
-                enterTransition = { fadeIn(tween(NAV_FADE_MS)) },
-                exitTransition = { fadeOut(tween(NAV_FADE_MS)) },
-            ) {
-                composable<TodayRoute> {
-                    TodayScreen(
-                        onOpenExercise = { date, pos -> nav.navigate(ExerciseRoute(date, pos)) },
-                        onCheckin = { date -> nav.navigate(CheckinRoute(date)) },
-                    )
-                }
-                composable<StatusRoute> { StatusScreen() }
-                composable<PartyRoute> { PartyScreen(onOpenChat = { nav.navigate(PartyChatRoute) }) }
-                composable<PartyChatRoute> { PartyChatScreen(onBack = { nav.popBackStack() }) }
-                composable<TitlesRoute> { TitlesScreen() }
-                composable<SettingsRoute> { SettingsScreen() }
-                composable<ExerciseRoute> { e ->
-                    val r = e.toRoute<ExerciseRoute>()
-                    ExerciseScreen(
-                        date = r.date,
-                        position = r.position,
-                        onClose = { nav.popBackStack() },
-                        // Straight into the next exercise; Back still returns to Today, not to the finished one.
-                        onNext = { pos -> nav.navigate(ExerciseRoute(r.date, pos)) { popUpTo<TodayRoute>() } },
-                    )
-                }
-                composable<CheckinRoute> { e -> CheckinScreen(date = e.toRoute<CheckinRoute>().date, onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() }) }
-            }
+    NavHost(
+        nav,
+        startDestination = TabsRoute,
+        // The default 700 ms crossfade made every tab/exercise tap feel slow.
+        enterTransition = { fadeIn(tween(NAV_FADE_MS)) },
+        exitTransition = { fadeOut(tween(NAV_FADE_MS)) },
+    ) {
+        composable<TabsRoute> {
+            MainTabs(
+                onOpenExercise = { date, pos -> nav.navigate(ExerciseRoute(date, pos)) },
+                onCheckin = { date -> nav.navigate(CheckinRoute(date)) },
+                onOpenChat = { nav.navigate(PartyChatRoute) },
+            )
         }
-        if (onTab) {
-            val haptics = rememberSystemHaptics()
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .selectableGroup() // screen readers say "tab, selected, 1 of 5"
-                    .drawBehind {
-                        drawRect(RzColors.Abyss.copy(alpha = 0.96f))
-                        // HUD dock edge: a thin energy line along the top.
-                        drawLine(
-                            Brush.horizontalGradient(listOf(Color.Transparent, RzColors.Cyan.copy(alpha = 0.7f), RzColors.Violet.copy(alpha = 0.7f), Color.Transparent)),
-                            Offset(0f, 0f),
-                            Offset(size.width, 0f),
-                            strokeWidth = 1.dp.toPx(),
-                        )
-                    }
-                    .navigationBarsPadding()
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                TABS.forEach { tab ->
-                    val selected = entry?.destination?.hasRoute(tab.route::class) == true
-                    val tint = if (selected) RzColors.Cyan else RzColors.TextMuted
-                    Column(
-                        Modifier
-                            .selectable(selected = selected, role = Role.Tab) {
-                                if (!selected) haptics.tick()
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // Selected tab: a short lit bar above the icon.
-                        Box(
-                            Modifier
-                                .padding(bottom = 4.dp)
-                                .width(18.dp)
-                                .height(2.dp)
-                                .background(if (selected) RzColors.Cyan else Color.Transparent),
-                        )
-                        RzIconView(tab.icon, tint)
-                        Text(stringResource(tab.label), style = MaterialTheme.typography.labelSmall, color = tint)
-                    }
-                }
-            }
+        composable<PartyChatRoute> { PartyChatScreen(onBack = { nav.popBackStack() }) }
+        composable<ExerciseRoute> { e ->
+            val r = e.toRoute<ExerciseRoute>()
+            ExerciseScreen(
+                date = r.date,
+                position = r.position,
+                onClose = { nav.popBackStack() },
+                // Straight into the next exercise; Back still returns to Today, not to the finished one.
+                onNext = { pos -> nav.navigate(ExerciseRoute(r.date, pos)) { popUpTo<TabsRoute>() } },
+            )
+        }
+        composable<CheckinRoute> { e -> CheckinScreen(date = e.toRoute<CheckinRoute>().date, onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() }) }
+    }
+}
+
+/** Today, Status, Party, Titles and Settings as swipeable pages over the tab dock. */
+@Composable
+private fun MainTabs(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Unit, onOpenChat: () -> Unit) {
+    SwipeTabs { page ->
+        when (page) {
+            0 -> TodayScreen(onOpenExercise = onOpenExercise, onCheckin = onCheckin)
+            1 -> StatusScreen()
+            2 -> PartyScreen(onOpenChat = onOpenChat)
+            3 -> TitlesScreen()
+            else -> SettingsScreen()
         }
     }
 }
