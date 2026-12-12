@@ -98,7 +98,13 @@
         },
       ],
       "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "9433f935562c474991b2575c206c515c" }],
-      // AI_QUEUE (rank-zero-ai-staging) is added when AI is switched on here: see docs/deploy.md "Switching AI on".
+      // AI tuning jobs (ADR-0013). The queue exists (created 2026-12-12); the deploy token needs Account · Queues · Edit.
+      "queues": {
+        "producers": [{ "binding": "AI_QUEUE", "queue": "rank-zero-ai-staging" }],
+        "consumers": [
+          { "queue": "rank-zero-ai-staging", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 1 },
+        ],
+      },
       "ratelimits": [
         { "name": "RL_PUBLIC", "namespace_id": "7201", "simple": { "limit": 120, "period": 60 } },
         { "name": "RL_AI", "namespace_id": "7203", "simple": { "limit": 10, "period": 60 } },
