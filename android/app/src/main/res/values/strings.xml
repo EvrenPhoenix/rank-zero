@@ -171,6 +171,8 @@
     <string name="status_next_rank">Next: Rank %1$s</string>
     <string name="status_need_level">Reach level %1$d</string>
     <string name="status_need_streak">Best streak %1$d days</string>
+    <string name="status_need_best">%1$s: %2$s in one set</string>
+    <string name="status_need_now">%1$d / %2$d</string>
 
     <string name="titles_equip">Equip</string>
     <string name="titles_equipped">Equipped</string>
