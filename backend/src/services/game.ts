@@ -56,6 +56,14 @@ export interface StoredExercise extends QuestExercise {
 
 export type QuestSource = "rules" | "rules_local" | "ai";
 
+export interface CheckinAnswers {
+  energy: number | null;
+  soreness: number | null;
+  sleep: number | null;
+  pain: boolean;
+  painArea: string | null;
+}
+
 export interface StoredQuest extends Omit<Quest, "exercises"> {
   id: string;
   /** Who wrote it: the rule engine, or the rule engine tuned by the AI (ADR-0013). */
@@ -64,6 +72,8 @@ export interface StoredQuest extends Omit<Quest, "exercises"> {
   completedAt: number | null;
   /** The daily check-in for this date is saved (it is optional, but shown on Today). */
   checkedIn: boolean;
+  /** The saved answers, so "Update" on the phone starts from them instead of the defaults. */
+  checkin: CheckinAnswers | null;
   exercises: StoredExercise[];
 }
 
@@ -102,7 +112,7 @@ async function requireReady(
 export async function loadQuest(db: D1Database, userId: string, date: string): Promise<StoredQuest | null> {
   const q = await db
     .prepare(
-      "SELECT q.*, EXISTS (SELECT 1 FROM checkins c WHERE c.user_id = q.user_id AND c.local_date = q.local_date) AS checked_in FROM daily_quests q WHERE q.user_id = ? AND q.local_date = ?",
+      "SELECT q.*, c.local_date AS c_date, c.energy AS c_energy, c.soreness AS c_soreness, c.sleep AS c_sleep, c.pain AS c_pain, c.pain_area AS c_pain_area FROM daily_quests q LEFT JOIN checkins c ON c.user_id = q.user_id AND c.local_date = q.local_date WHERE q.user_id = ? AND q.local_date = ?",
     )
     .bind(userId, date)
     .first<Record<string, string | number | null>>();
@@ -120,7 +130,17 @@ export async function loadQuest(db: D1Database, userId: string, date: string): P
     messageKey: String(q.message_key),
     completion: Number(q.completion),
     completedAt: (q.completed_at as number | null) ?? null,
-    checkedIn: Number(q.checked_in) === 1,
+    checkedIn: q.c_date !== null,
+    checkin:
+      q.c_date === null
+        ? null
+        : {
+            energy: (q.c_energy as number | null) ?? null,
+            soreness: (q.c_soreness as number | null) ?? null,
+            sleep: (q.c_sleep as number | null) ?? null,
+            pain: Number(q.c_pain) === 1,
+            painArea: (q.c_pain_area as string | null) ?? null,
+          },
     exercises: results.map((e) => ({
       position: Number(e.position),
       track: e.track as QuestExercise["track"],
