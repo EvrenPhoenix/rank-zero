@@ -128,12 +128,17 @@ internal fun ExerciseContent(
     onSetDone: (setIndex: Int, amount: Int) -> Unit,
     onRate: (String) -> Unit,
     step: Pair<Int, Int>? = null,
+    restAtStart: Int = 0, // screenshot tests only: open on a running rest timer
 ) {
     val scroll = rememberScrollState()
     // Bring the finish card into view the moment the exercise is rated.
     LaunchedEffect(e.finalized) { if (e.finalized) scroll.animateScrollTo(scroll.maxValue) }
     val haptics = rememberSystemHaptics()
-    var restLeft by remember { mutableIntStateOf(0) }
+    var restLeft by remember { mutableIntStateOf(restAtStart) }
+    var restTotal by remember { mutableIntStateOf(restAtStart.coerceAtLeast(1)) } // the ring's full turn; "+15 s" grows it
+    fun startRest(afterSet: Int) {
+        if (afterSet < e.amounts.lastIndex && e.restS > 0) { restLeft = e.restS; restTotal = e.restS }
+    }
     var timerFor by remember { mutableStateOf<Int?>(null) } // set index whose hold/walk timer is running
     var adjusting by remember { mutableStateOf<Int?>(null) }
     val nextSet = e.done.indexOfFirst { it == null }
@@ -176,7 +181,7 @@ internal fun ExerciseContent(
         when {
             restLeft > 0 -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SystemLabel(stringResource(R.string.ex_rest))
-                TimerRing(restLeft / e.restS.coerceAtLeast(1).toFloat(), "${restLeft}s")
+                TimerRing(restLeft / restTotal.toFloat(), "${restLeft}s")
                 if (nextSet >= 0) {
                     Text(
                         stringResource(R.string.ex_next, stringResource(R.string.ex_set, nextSet + 1) + " · " + amountText(e.amounts[nextSet], e.unit, e.perSide)),
@@ -184,10 +189,18 @@ internal fun ExerciseContent(
                         color = RzColors.TextMuted,
                     )
                 }
-                TextButton(onClick = { restLeft = 0 }) { Text(stringResource(R.string.action_skip)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Need a little longer? Add 15 s (the ring grows with it) instead of starting the set early.
+                    val moreDesc = stringResource(R.string.ex_rest_more_desc)
+                    TextButton(onClick = { restLeft += 15; restTotal = maxOf(restTotal, restLeft) }, Modifier.semantics { contentDescription = moreDesc }) {
+                        Text(stringResource(R.string.ex_rest_more))
+                    }
+                    TextButton(onClick = { restLeft = 0 }) { Text(stringResource(R.string.action_skip)) }
+                }
             }
             timerFor != null -> HoldTimer(seconds = e.amounts[timerFor!!], onFinished = { secs ->
-                onSetDone(timerFor!!, secs); timerFor = null; if (e.restS > 0) restLeft = e.restS
+                val i = timerFor!!
+                onSetDone(i, secs); timerFor = null; startRest(i)
             })
             else -> e.amounts.forEachIndexed { i, amount ->
                 val done = e.done.getOrNull(i)
@@ -196,7 +209,7 @@ internal fun ExerciseContent(
                     doneLabel = done?.let { amountText(it, e.unit, e.perSide) }.orEmpty(), isNext = i == nextSet && !e.finalized, finalized = e.finalized,
                     onDone = {
                         if (e.unit == "seconds") timerFor = i
-                        else { onSetDone(i, amount); if (i < e.amounts.lastIndex && e.restS > 0) restLeft = e.restS }
+                        else { onSetDone(i, amount); startRest(i) }
                     },
                     onAdjust = { adjusting = i },
                 )

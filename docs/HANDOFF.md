@@ -74,6 +74,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #73: the System tuning (AI) switch moves at once with a "Saving…" line while the server records the choice, and goes back if it can't (it used to sit still for a round trip). One change at a time.
      - #74: the Awakening result puts the starting stats in their own "Your stats" window instead of loose bars under the starting-point window.
      - #74 (also): accessibility. Bottom tabs are `selectable` in a `selectableGroup` (TalkBack says which tab is selected), and `RzChip` takes a `role`: pick-one chips (check-in scales and pain, Awakening walk/jog and push-up picks) are radio buttons in a group, and the exercise rating chips are buttons.
+     - #83: the rest timer has "+15 s" next to Skip (the ring grows with it; TalkBack: "Rest 15 seconds longer"), a timed hold that was the last set no longer starts a rest before "How did that feel?", and a new shot 37 shows the rest state.
      - #82: Sign-in opens with the app icon itself (Evren's monogram on its glow, in the panels' rounded-square shape with the Halo edge) instead of a dim rank-F tile.
      - #81: Exercise says where it sits in the quest ("1 / 4" in the header, read as "Exercise 1 of 4"), done sets show a drawn check (was a typed ✓), and sets still to come are dimmer than the one to do now.
      - #80: screenshots show a true first day (Rank F, Lv. 1, 0 / 100 XP) and the F → E rank-up (new shot 36); the rank-up screen falls back instead of crashing on a rank it doesn't know.
