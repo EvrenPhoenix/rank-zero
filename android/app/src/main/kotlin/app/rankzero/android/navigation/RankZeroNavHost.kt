@@ -92,7 +92,7 @@ fun RankZeroRoot(vm: RootViewModel = hiltViewModel()) {
             Destination.AWAKENING -> AwakeningScreen()
             Destination.MAIN -> MainScaffold()
         }
-        celebration?.let { CelebrationOverlay(it, onDismiss = { vm.dismissCelebration(it.id) }) }
+        celebration?.let { CelebrationOverlay(it, onDismiss = { vm.dismissCelebration(it.id) }, onEquipTitle = vm::equipTitle) }
     }
 }
 

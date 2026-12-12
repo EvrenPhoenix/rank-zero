@@ -1,8 +1,11 @@
 package app.rankzero.android.feature.celebration
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,15 +30,19 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.rankzero.android.R
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.shareImage
 import app.rankzero.android.ui.systemLine
 import app.rankzero.android.ui.term
+import app.rankzero.android.ui.titleDesc
 import app.rankzero.android.ui.titleName
 import app.rankzero.core.data.repository.Celebration
 import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.SystemWindow
@@ -52,25 +58,69 @@ private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
 private fun JsonObject.int(k: String) = this[k]?.jsonPrimitive?.intOrNull
 
 @Composable
-fun CelebrationOverlay(c: Celebration, onDismiss: () -> Unit) {
+fun CelebrationOverlay(c: Celebration, onDismiss: () -> Unit, onEquipTitle: (String) -> Unit = {}) {
     when (c.type) {
         "rank_up" -> RankUp(c.data, onDismiss)
-        "stage_up" -> Notice(stringResource(R.string.celebrate_stage_up, exerciseName(c.data.str("exerciseId") ?: "")), systemLine("stage_up"), onDismiss)
-        "title_unlocked" -> Notice(stringResource(R.string.celebrate_title, titleName(c.data.str("titleId") ?: "")), null, onDismiss)
-        "level_up" -> Notice(stringResource(R.string.celebrate_level, c.data.int("to") ?: 0), null, onDismiss)
+        "stage_up" -> Notice(
+            label = stringResource(R.string.celebrate_stage_label),
+            title = stringResource(R.string.celebrate_stage_up, exerciseName(c.data.str("exerciseId") ?: "")),
+            body = systemLine("stage_up"),
+            onDismiss = onDismiss,
+        )
+        "title_unlocked" -> {
+            val id = c.data.str("titleId") ?: ""
+            Notice(
+                label = stringResource(R.string.celebrate_title_label),
+                title = titleName(id),
+                body = titleDesc(id),
+                onDismiss = onDismiss,
+                // Wear it right away, or keep going: the Titles tab can change it any time.
+                primary = stringResource(R.string.celebrate_equip) to { onEquipTitle(id); onDismiss() },
+            )
+        }
+        "level_up" -> Notice(
+            label = stringResource(R.string.celebrate_level_label),
+            title = stringResource(R.string.celebrate_level, c.data.int("to") ?: 0),
+            body = null,
+            onDismiss = onDismiss,
+        )
         else -> LaunchedEffect(c.id) { onDismiss() }
     }
 }
 
+/**
+ * A small win in the app's own look: a glowing window over a dimmed screen. Tapping outside or
+ * Back dismisses it. [primary] adds a main action (e.g. "Equip"); Continue then becomes secondary.
+ */
 @Composable
-private fun Notice(title: String, body: String?, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, color = RzColors.Cyan) },
-        text = body?.let { { Text(it) } },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_continue)) } },
-        containerColor = RzColors.Panel,
-    )
+private fun Notice(label: String, title: String, body: String?, onDismiss: () -> Unit, primary: Pair<String, () -> Unit>? = null) {
+    BackHandler(onBack = onDismiss)
+    val noRipple = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(RzColors.Void.copy(alpha = 0.88f))
+            .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss)
+            .safeDrawingPadding()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        SystemWindow(
+            label = label,
+            emphasis = true,
+            // Taps on the window itself don't fall through to the dimmed backdrop.
+            modifier = Modifier.fillMaxWidth().clickable(interactionSource = noRipple, indication = null) {},
+        ) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = RzColors.Cyan)
+            body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted) }
+            if (primary != null) {
+                GlowButton(primary.first, onClick = primary.second, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                LineButton(stringResource(R.string.action_continue), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+            } else {
+                GlowButton(stringResource(R.string.action_continue), onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
+        }
+    }
 }
 
 /** Full-screen rank-up sequence + a shareable before/after card. */
