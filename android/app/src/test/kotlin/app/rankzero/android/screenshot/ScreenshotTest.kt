@@ -90,7 +90,7 @@ class ScreenshotTest {
 
     @Test fun todayInProgress() = shot("03-today-in-progress") { today(Samples.me(), Samples.quest(doneSets = 5)) }
 
-    @Test fun todayComplete() = shot("04-today-complete") { today(Samples.me(), Samples.quest(doneSets = 99)) }
+    @Test fun todayComplete() = shot("04-today-complete") { today(Samples.me(), Samples.quest(doneSets = 99).copy(checkedIn = true)) }
 
     @Test fun todayRestDay() = shot("05-today-rest-day") { today(Samples.me(), Samples.restDay()) }
 
