@@ -114,7 +114,7 @@ class ScreenshotTest {
 
     @Test fun exerciseFinished() = shot("12-exercise-finished") { exercise(Samples.exercise(doneSets = 3, finalized = true), xp = 45) }
 
-    @Test fun checkin() = shot("13-checkin") { CheckinContent(saving = false) { _, _, _, _, _ -> } }
+    @Test fun checkin() = shot("13-checkin") { CheckinContent(saving = false, onBack = {}) { _, _, _, _, _ -> } }
 
     @Test fun checkinPain() = shot("14-checkin-pain") { CheckinContent(saving = false, initialPain = true) { _, _, _, _, _ -> } }
 

@@ -3,9 +3,7 @@ package app.rankzero.android.feature.exercise
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,13 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.ui.BackHeader
 import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseCues
 import app.rankzero.android.ui.exerciseName
@@ -54,10 +52,11 @@ import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
-import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.component.TimerRing
+import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -66,7 +65,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class ExerciseViewModel @Inject constructor(private val quests: QuestRepository, private val player: PlayerRepository) : ViewModel() {
@@ -134,10 +132,7 @@ internal fun ExerciseContent(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.clickable(role = Role.Button, onClick = onClose).padding(8.dp)) { RzIconView(RzIcon.BACK, RzColors.TextPrimary) }
-            Text(exerciseName(e.exerciseId), style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
-        }
+        BackHeader(exerciseName(e.exerciseId), onBack = onClose, titleStyle = MaterialTheme.typography.headlineMedium)
         ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.fillMaxWidth().height(200.dp))
         if (e.adapted) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -162,7 +157,8 @@ internal fun ExerciseContent(
             else -> e.amounts.forEachIndexed { i, amount ->
                 val done = e.done.getOrNull(i)
                 SetRow(
-                    index = i, label = amountText(amount, e.unit, e.perSide), done = done, isNext = i == nextSet && !e.finalized, finalized = e.finalized,
+                    index = i, label = amountText(amount, e.unit, e.perSide), done = done,
+                    doneLabel = done?.let { amountText(it, e.unit, e.perSide) }.orEmpty(), isNext = i == nextSet && !e.finalized, finalized = e.finalized,
                     onDone = {
                         if (e.unit == "seconds") timerFor = i
                         else { onSetDone(i, amount); if (i < e.amounts.lastIndex && e.restS > 0) restLeft = e.restS }
@@ -233,12 +229,12 @@ private fun FinishCard(xp: Int?, next: QuestExerciseDto?, onNext: () -> Unit, on
 }
 
 @Composable
-private fun SetRow(index: Int, label: String, done: Int?, isNext: Boolean, finalized: Boolean, onDone: () -> Unit, onAdjust: () -> Unit) {
+private fun SetRow(index: Int, label: String, done: Int?, doneLabel: String, isNext: Boolean, finalized: Boolean, onDone: () -> Unit, onAdjust: () -> Unit) {
     SystemWindow(emphasis = isNext, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ex_set, index + 1), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-                Text(if (done != null) "$done ✓" else label, style = MaterialTheme.typography.titleLarge, color = if (done != null) RzColors.Success else RzColors.TextPrimary)
+                Text(if (done != null) "$doneLabel ✓" else label, style = MaterialTheme.typography.titleLarge, color = if (done != null) RzColors.Success else RzColors.TextPrimary)
             }
             if (!finalized) {
                 if (done == null && isNext) GlowButton(stringResource(R.string.ex_tap_done), onClick = onDone)
