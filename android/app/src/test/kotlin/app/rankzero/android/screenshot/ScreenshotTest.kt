@@ -107,9 +107,16 @@ class ScreenshotTest {
         StatusContent(Samples.me(), failed = false, gameData = gameData, onRetry = {})
     }
 
-    /** The tab dock under Status, as the app shows it: the lens sits on Status. */
+    /** The tab dock under Status, as the app shows it: Status is open in the bubble. */
     @Test fun tabDock() = shot("38-tab-dock") {
         TabsFrame(dock = { TabDock(selected = { 1 }, position = { 1f }, onSelect = {}) }) {
+            StatusContent(Samples.me(), failed = false, gameData = gameData, onRetry = {})
+        }
+    }
+
+    /** Mid-swipe from Status to Party: the bubble stretched between the two, names cross-fading. */
+    @Test fun tabDockSwipe() = shot("39-tab-dock-swipe") {
+        TabsFrame(dock = { TabDock(selected = { 1 }, position = { 1.5f }, onSelect = {}) }) {
             StatusContent(Samples.me(), failed = false, gameData = gameData, onRetry = {})
         }
     }

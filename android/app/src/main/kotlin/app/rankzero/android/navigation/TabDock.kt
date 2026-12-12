@@ -222,7 +222,7 @@ internal fun TabDock(selected: () -> Int, position: () -> Float, onSelect: (Int)
         val f = p - from
         val travel = sin(PI.toFloat() * f)
         val centre = lerp((edges[from] + edges[from + 1]) / 2, (edges[to] + edges[to + 1]) / 2, f)
-        val bubbleW = (lerp(full[from], full[to], f) * (1f + 0.16f * travel)).roundToInt()
+        val bubbleW = (lerp(full[from], full[to], f) * (1f + 0.28f * travel)).roundToInt()
         val bubbleH = (height * (1f - 0.08f * travel)).roundToInt()
         val bubble = measurables[0].measure(Constraints.fixed(bubbleW, bubbleH))
         val items = List(n) { k -> measurables[k + 1].measure(Constraints.fixed(x[k + 1] - x[k], height)) }
@@ -246,9 +246,10 @@ private fun TabItem(icon: RzIcon, label: String, style: TextStyle, open: () -> F
                 RzIconView(icon, RzColors.TextMuted, Modifier.graphicsLayer { alpha = 1f - open() }, size = IconSize)
                 RzIconView(icon, Color.White, Modifier.graphicsLayer { alpha = open() }, size = IconSize)
             }
+            // The name shows only once its section is mostly open, so names never crowd mid-swipe.
             Text(
                 label,
-                Modifier.graphicsLayer { alpha = ((open() - 0.4f) / 0.6f).coerceIn(0f, 1f) },
+                Modifier.graphicsLayer { alpha = ((open() - 0.6f) / 0.4f).coerceIn(0f, 1f) },
                 style = style,
                 color = Color.White,
                 maxLines = 1,
