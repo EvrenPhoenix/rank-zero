@@ -236,6 +236,9 @@
     <string name="party_today_rest">Rest day</string>
     <string name="party_hits">Dealt %1$d</string>
     <string name="party_remove">Remove</string>
+    <string name="party_remove_from">Remove from party</string>
+    <string name="party_member_options">Options for %1$s</string>
+    <string name="party_you">You</string>
     <string name="party_remove_confirm">Remove %1$s from the party?</string>
     <string name="party_invite_label">Invite</string>
     <string name="party_invite_until">Valid until %1$s</string>

@@ -1,21 +1,27 @@
 package app.rankzero.android.feature.party
 
 import android.content.Intent
+import android.text.format.DateFormat
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,8 +34,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -72,6 +82,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -280,7 +291,7 @@ private fun InParty(
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val hits = party.rift.hits.associate { it.userId to it.damage }
             party.members.forEach { m ->
-                MemberRow(m, avatarOf(m.avatarId), hits[m.userId] ?: 0, canRemove = iLead && m.userId != ui.myUserId) { removing = m }
+                MemberRow(m, avatarOf(m.avatarId), hits[m.userId] ?: 0, isMe = m.userId == ui.myUserId, optionsSlot = iLead, canRemove = iLead && m.userId != ui.myUserId) { removing = m }
             }
         }
     }
@@ -356,16 +367,21 @@ private fun RiftWindow(party: PartyDto, onShare: (() -> Unit)?) {
 }
 
 @Composable
-private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, canRemove: Boolean, onRemove: () -> Unit) {
+private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Boolean, optionsSlot: Boolean, canRemove: Boolean, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         AvatarSigil(avatar, size = 44.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(m.username, color = RzColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
-                if (m.role == "leader") {
+                // "Leader", "You" or both: who runs the party, and which row is yours.
+                val tags = listOfNotNull(
+                    stringResource(R.string.party_leader).takeIf { m.role == "leader" },
+                    stringResource(R.string.party_you).takeIf { isMe },
+                )
+                if (tags.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.party_leader), color = RzColors.Violet, style = MaterialTheme.typography.labelSmall)
+                    Text(tags.joinToString(" · "), color = RzColors.Violet, style = MaterialTheme.typography.labelSmall)
                 }
             }
             Text(
@@ -394,9 +410,23 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, canRemov
         }
         RankBadge(runCatching { Rank.valueOf(m.rank) }.getOrDefault(Rank.E), size = 36.dp)
         if (canRemove) {
-            TextButton(onClick = onRemove, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Text(stringResource(R.string.party_remove), color = RzColors.TextMuted, style = MaterialTheme.typography.labelMedium)
+            // Removing someone is rare: it sits behind an options button, not on every row.
+            var menu by remember { mutableStateOf(false) }
+            val options = stringResource(R.string.party_member_options, m.username)
+            Box {
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { menu = true }.semantics { contentDescription = options },
+                    contentAlignment = Alignment.Center,
+                ) { RzIconView(RzIcon.MORE, RzColors.TextMuted, size = 20.dp) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.party_remove_from), color = RzColors.Danger) },
+                        onClick = { menu = false; onRemove() },
+                    )
+                }
             }
+        } else if (optionsSlot) {
+            Spacer(Modifier.size(48.dp)) // keeps the rank badges in one column
         }
     }
 }
@@ -411,7 +441,8 @@ private fun Confirm(text: String, action: String, onConfirm: () -> Unit, onDismi
     )
 }
 
-private val SHORT_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
-
-private fun shortDate(iso: String): String =
-    runCatching { SHORT_DATE.format(Instant.parse(iso).atZone(ZoneId.systemDefault())) }.getOrDefault(iso.take(10))
+/** "Dec 18" in the phone's own order and language. */
+private fun shortDate(iso: String): String = runCatching {
+    val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMd")
+    DateTimeFormatter.ofPattern(pattern).format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
+}.getOrDefault(iso.take(10))
