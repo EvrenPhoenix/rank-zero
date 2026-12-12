@@ -99,7 +99,7 @@ internal object Samples {
             TrackProgressDto("cardio", 0, "easy_walk", listOf(420), 7),
         ),
         stats = StatsDto(strength = 6, endurance = 5, agility = 4, vitality = 6),
-        rank = "E",
+        rank = "F",
         startDate = DATE,
     )
 

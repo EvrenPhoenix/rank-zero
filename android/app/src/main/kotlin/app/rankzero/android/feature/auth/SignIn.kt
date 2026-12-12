@@ -131,7 +131,7 @@ internal fun SignInContent(
         Spacer(Modifier.height(40.dp))
         // Who you're signing in to: the name, the promise, and the rank everyone starts at.
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            RankBadge(Rank.E, size = 72.dp, progress = 0f, contentDescription = "")
+            RankBadge(Rank.F, size = 72.dp, progress = 0f, contentDescription = "")
             Text(
                 term("app_name").uppercase(),
                 Modifier.semantics { heading() },

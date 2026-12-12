@@ -11,7 +11,7 @@ export const ProgressionConfigSchema = z
       maxLevel: z.number().int().min(2),
     }),
     streak: z.object({ minQuestCompletion: z.number().min(0).max(1) }),
-    ranks: z.array(z.enum(["E", "D", "C", "B", "A", "S"])).length(6),
+    ranks: z.array(z.enum(["F", "E", "D", "C", "B", "A", "S"])).length(7),
   })
   .openapi("ProgressionConfig");
 

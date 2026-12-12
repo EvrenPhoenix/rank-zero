@@ -106,7 +106,7 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
                     p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Violet) }
                     Text(stringResource(R.string.status_level, s.level), style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
                 }
-                RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 64.dp, progress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
+                RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 64.dp, progress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
             }
             EnergyBar(if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
             Text(stringResource(R.string.status_xp, s.xpIntoLevel, s.xpForNextLevel), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
