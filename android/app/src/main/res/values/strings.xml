@@ -227,6 +227,7 @@
     <string name="party_friends_label">With friends</string>
     <string name="party_join_label">Join with a code</string>
     <string name="party_code_field">Invite code</string>
+    <string name="party_code_hint">From your friend\'s invite · %1$d / %2$d</string>
     <string name="party_join">Join</string>
     <string name="party_rift_label">%1$s · this week</string>
     <string name="party_rift_hp">HP %1$d / %2$d</string>
