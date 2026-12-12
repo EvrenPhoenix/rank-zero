@@ -196,7 +196,8 @@ internal fun TodayContent(
 /** Shown once today's check-in is saved: a calm confirmation, and a way to change the answers. */
 @Composable
 private fun CheckinDone(modifier: Modifier = Modifier, onUpdate: () -> Unit) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        RzIconView(RzIcon.CHECK, RzColors.Success, size = 18.dp)
         Text(stringResource(R.string.today_checkin_done), style = MaterialTheme.typography.labelLarge, color = RzColors.Success)
         TextButton(onClick = onUpdate) { Text(stringResource(R.string.today_checkin_update)) }
     }
