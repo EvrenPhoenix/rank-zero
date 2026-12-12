@@ -29,7 +29,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.ui.BackHeader
 import app.rankzero.android.ui.systemLine
+import app.rankzero.android.ui.term
 import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.RzChip
@@ -38,11 +40,11 @@ import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class CheckinViewModel @Inject constructor(private val quests: QuestRepository) : ViewModel() {
@@ -69,9 +71,9 @@ class CheckinViewModel @Inject constructor(private val quests: QuestRepository) 
 }
 
 @Composable
-fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltViewModel()) {
+fun CheckinScreen(date: String, onDone: () -> Unit, onBack: () -> Unit, vm: CheckinViewModel = hiltViewModel()) {
     val saving by vm.saving.collectAsStateWithLifecycle()
-    CheckinContent(saving) { energy, soreness, sleep, pain, area -> vm.save(date, energy, soreness, sleep, pain, area, onDone) }
+    CheckinContent(saving, onBack = onBack) { energy, soreness, sleep, pain, area -> vm.save(date, energy, soreness, sleep, pain, area, onDone) }
 }
 
 /** The check-in drawn from plain state, so screenshot tests can show it without a ViewModel. */
@@ -79,6 +81,7 @@ fun CheckinScreen(date: String, onDone: () -> Unit, vm: CheckinViewModel = hiltV
 internal fun CheckinContent(
     saving: Boolean,
     initialPain: Boolean = false,
+    onBack: () -> Unit = {},
     onSave: (energy: Int, soreness: Int, sleep: Int, pain: Boolean, area: String) -> Unit,
 ) {
     var energy by remember { mutableIntStateOf(3) }
@@ -87,7 +90,8 @@ internal fun CheckinContent(
     var pain by remember { mutableStateOf(initialPain) }
     var area by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SystemWindow(label = stringResource(R.string.today_checkin)) {
+        BackHeader(stringResource(R.string.today_checkin), onBack = onBack)
+        SystemWindow(label = term("system")) {
             SystemText(systemLine("checkin_prompt"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
             Scale(stringResource(R.string.checkin_energy), stringArrayResource(R.array.checkin_energy_words), energy) { energy = it }
             Scale(stringResource(R.string.checkin_soreness), stringArrayResource(R.array.checkin_soreness_words), soreness) { soreness = it }

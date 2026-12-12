@@ -6,6 +6,7 @@ import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.rankzero.android.R
 
@@ -44,5 +45,5 @@ fun amountText(amount: Int, unit: String, perSide: Boolean): String = when {
     unit == "seconds" && amount >= 120 -> stringResource(R.string.amount_minutes, amount / 60)
     unit == "seconds" -> stringResource(R.string.amount_seconds, amount)
     perSide -> stringResource(R.string.amount_reps_side, amount)
-    else -> stringResource(R.string.amount_reps, amount)
+    else -> pluralStringResource(R.plurals.amount_reps, amount, amount)
 }
