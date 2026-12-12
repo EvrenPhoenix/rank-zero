@@ -39,6 +39,9 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | 8 | Matchmaking (18+, signals only) | |
 
 ## 4. Next steps, in order
+0. **BLOCKED (2026-12-12 12:01 UTC): GitHub Actions won't start jobs** ("recent account payments have failed or your spending limit needs to be increased": the private repo's free Actions minutes are likely used up). Evren was told and must fix billing or wait for the monthly reset. Until then, merge nothing. Once jobs run again:
+   - re-run the failed jobs of the main CI and Deploy staging for `739b42e` (#73) and of PR #74 (`rerun-failed-jobs`, once each);
+   - merge #74 when green and report the Deploy staging link (the #73 APK was never built).
 1. Done: #24 merged; Deploy staging green for #23 and #24 (2026-12-10).
 2. Done: check-in bug fixed in #26 (Save closes at once, sync no longer cancels itself, staging Worker placed next to D1). Verified on staging: phone `/v1/me` 3 s → 0.2 s, `/v1/quests` 3.4 s → 0.2 s.
    - Staging E2E re-run on 2026-12-10, main `5d17a4a`: 20/20 checks.
@@ -72,6 +75,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #72: Settings warns when notifications are off for the app while a reminder is set ("Turn on notifications" opens the phone's notification settings; re-checked on return), and turning a reminder on asks for the notification permission once on Android 13+, as onboarding does. Shot 35.
      - #73: the System tuning (AI) switch moves at once with a "Saving…" line while the server records the choice, and goes back if it can't (it used to sit still for a round trip). One change at a time.
      - #74: the Awakening result puts the starting stats in their own "Your stats" window instead of loose bars under the starting-point window.
+     - #75: accessibility. Bottom tabs are `selectable` in a `selectableGroup` (TalkBack says which tab is selected), and `RzChip` takes a `role`: pick-one chips (check-in scales and pain, Awakening walk/jog and push-up picks) are radio buttons in a group, and the exercise rating chips are buttons.
      - #65: quests carry `checkedIn` (server: EXISTS on `checkins`; app: set at once by the offline check-in op). Today shows "✓ Check-in saved · Update" instead of the check-in button, and the done card stops asking for a check-in.
      - #64: Onboarding and Awakening show "Step x of n" with a segmented bar (was a faint "1 / 5") and a full-width Continue next to Back; Sign-in opens with the E ring, "RANK ZERO" and the tagline above the sign-in window.
      - #63: the Status window is labelled "Profile" (Evren picked a neutral word on 2026-12-12 after asking for "Player", which `banned-terms.json` bans; "Challenger" stays the game word).

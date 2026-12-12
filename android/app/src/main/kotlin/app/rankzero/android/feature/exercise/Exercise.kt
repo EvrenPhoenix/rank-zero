@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -184,7 +185,7 @@ internal fun ExerciseContent(
             SystemWindow(label = stringResource(R.string.ex_rate_title)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("easy" to R.string.ex_rate_easy, "okay" to R.string.ex_rate_okay, "hard" to R.string.ex_rate_hard).forEach { (k, label) ->
-                        RzChip(stringResource(label), false, { onRate(k) })
+                        RzChip(stringResource(label), false, { onRate(k) }, role = Role.Button)
                     }
                 }
             }
