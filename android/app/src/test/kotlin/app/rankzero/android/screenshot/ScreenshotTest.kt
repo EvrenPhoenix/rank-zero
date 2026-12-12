@@ -213,7 +213,7 @@ class ScreenshotTest {
 
     @Composable
     private fun exercise(e: QuestExerciseDto, xp: Int? = null) =
-        ExerciseContent(e, Samples.nextExercise(), xp, onClose = {}, onNext = {}, onSetDone = { _, _ -> }, onRate = {})
+        ExerciseContent(e, Samples.nextExercise(), xp, onClose = {}, onNext = {}, onSetDone = { _, _ -> }, onRate = {}, step = 1 to 4)
 
     private val gameData by lazy { GameData(RuntimeEnvironment.getApplication()) }
 
