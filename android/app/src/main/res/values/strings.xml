@@ -97,6 +97,7 @@
     <string name="today_start">Start</string>
     <string name="today_continue">Continue</string>
     <string name="today_then">Then</string>
+    <string name="today_done_list">Done</string>
     <string name="today_done_body">All done for today. Nice work. A quick check-in helps tomorrow\'s quest fit you.</string>
     <string name="today_done_body_checked">All done for today. Nice work. Tomorrow\'s quest will fit how you feel.</string>
     <string name="today_xp_gain">+%1$d XP</string>
