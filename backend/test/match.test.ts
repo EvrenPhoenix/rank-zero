@@ -23,8 +23,8 @@ beforeEach(async () => {
 });
 
 describe("matchmaking rules", () => {
-  it("bands ranks in pairs", () => {
-    expect(["E", "D", "C", "B", "A", "S"].map(bandOf)).toEqual(["ED", "ED", "CB", "CB", "AS", "AS"]);
+  it("bands ranks: F–E–D, C–B, A–S", () => {
+    expect(["F", "E", "D", "C", "B", "A", "S"].map(bandOf)).toEqual(["ED", "ED", "ED", "CB", "CB", "AS", "AS"]);
   });
 
   it("reads UTC offsets with daylight saving", () => {

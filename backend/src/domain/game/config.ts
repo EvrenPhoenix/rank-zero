@@ -16,7 +16,7 @@ export const LIMITATIONS = ["wrists", "shoulders", "lower_back", "knees", "ankle
 export type Limitation = (typeof LIMITATIONS)[number];
 export type Rating = "easy" | "okay" | "hard";
 export type Unit = "reps" | "seconds";
-export const RANKS = ["E", "D", "C", "B", "A", "S"] as const;
+export const RANKS = ["F", "E", "D", "C", "B", "A", "S"] as const;
 export type Rank = (typeof RANKS)[number];
 
 const dose = z.object({ sets: z.number().int().min(1).max(10), amount: z.number().int().min(1) });

@@ -11,5 +11,5 @@
     "$comment": "A day keeps the streak if at least this fraction of the day's quest is done (rest days and completed recovery quests also count).",
     "minQuestCompletion": 0.75
   },
-  "ranks": ["E", "D", "C", "B", "A", "S"]
+  "ranks": ["F", "E", "D", "C", "B", "A", "S"]
 }

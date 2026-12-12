@@ -129,6 +129,7 @@
             "items": {
               "type": "string",
               "enum": [
+                "F",
                 "E",
                 "D",
                 "C",
@@ -429,6 +430,7 @@
           "rank": {
             "type": "string",
             "enum": [
+              "F",
               "E",
               "D",
               "C",
@@ -490,6 +492,7 @@
               "rank": {
                 "type": "string",
                 "enum": [
+                  "F",
                   "E",
                   "D",
                   "C",
@@ -632,7 +635,7 @@
           "rank": {
             "type": "string",
             "enum": [
-              "E"
+              "F"
             ]
           },
           "startDate": {

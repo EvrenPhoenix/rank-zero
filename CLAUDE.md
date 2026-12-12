@@ -29,6 +29,7 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 - Rules: ADR-0011. TS `backend/src/domain/game` is authoritative; Kotlin `android/core/domain/.../game/Engine.kt` mirrors it for offline days. Change both, then `npm run vectors` and review the diff (CI runs `vectors:check`).
 - Safety rules are code, not config: weekly volume ≤110%, one stage at a time after 2 target hits, rest/light days, recovery 70% / slipping one set after missed training days, pain → mobility, limitations respected, no diet/weight wording.
 - Push starts at wall push-ups for 0 or partial push-ups. Never change that without the owner.
+- Ranks F, E, D, C, B, A, S: everyone starts at F, E comes at Level 2 (Evren, 2026-12-12). Ranks never drop.
 
 ## Parties (Phase 2)
 - Design: ADR-0014. Parties of 2–5, one per Challenger, invite codes (8 symbols, no look-alikes, 7 days). Members see only the game card, never check-ins, pain, birth year or email.

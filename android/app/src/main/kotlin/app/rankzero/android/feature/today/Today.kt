@@ -228,7 +228,7 @@ private fun PlayerHud(s: StatusDto, takeXpGain: (Int) -> Int) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.E), size = 44.dp, progress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
+        RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 44.dp, progress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

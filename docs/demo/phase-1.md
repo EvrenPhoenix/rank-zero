@@ -11,7 +11,7 @@
 ## Checklist
 1. Watch the intro → **Begin Awakening** → **Continue with Google** → pick your account.
 2. Name, birth year, pick a sigil → goals → limitations (tick consent) → pick 2-6 training days (include **today**) → keep the reminder on → **I understand**.
-3. **Awakening**: push-ups → tap **Only part of one** → squats / crunches / walk minutes as you can → **Complete Awakening**. Expect **wall push-ups** and Rank E.
+3. **Awakening**: push-ups → tap **Only part of one** → squats / crunches / walk minutes as you can → **Complete Awakening**. Expect **wall push-ups** and Rank F (the starting rank since 2026-12-12; E comes at Level 2).
 4. **See today's quest** → tap **Wall push-up** → do a set → **Tap when done** → rest timer → next set → rate **Okay** → "+20 XP".
 5. Finish the other 3 exercises (the walk has a timer; you can stop early).
 6. Back on Today: "Quest complete". Status: level 2, streak 1. Titles: **First Step** → Equip.

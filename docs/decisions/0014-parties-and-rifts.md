@@ -49,7 +49,7 @@
 
 **Matchmaking** (last; strangers)
 - **(Evren)** 18+ only, opt-in "Find a party".
-- Matches on a rank band (E–D, C–B, A–S) and a UTC offset within 3 h.
+- Matches on a rank band (F–E–D, C–B, A–S; F joined the first band 2026-12-12) and a UTC offset within 3 h.
 - Matched parties use **signals only**, no free text, even when everyone is 18+.
 
 **Build order** (each its own PR, Firebase-free first):

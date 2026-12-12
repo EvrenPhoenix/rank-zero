@@ -21,7 +21,7 @@ import java.io.IOException
 
 class ConfigRepositoryTest {
     private val sample = GameConfigDto(
-        progression = ProgressionConfigDto(1, LevelCurveDto(100.0, 1.5, 100), StreakDto(0.75), listOf("E", "D", "C", "B", "A", "S")),
+        progression = ProgressionConfigDto(1, LevelCurveDto(100.0, 1.5, 100), StreakDto(0.75), listOf("F", "E", "D", "C", "B", "A", "S")),
         strings = GameStringsDto(1, mapOf("player" to "Challenger"), mapOf("intro_line_1" to "You have been chosen.")),
     )
 

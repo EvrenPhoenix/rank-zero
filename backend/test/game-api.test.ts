@@ -74,9 +74,9 @@ describe("onboarding", () => {
     expect(ok.body).toMatchObject({ trainingDays: [1, 3, 5], restDays: [2, 4] });
   });
 
-  it("the Awakening places a partial push-up at wall push-ups, Rank E", async () => {
+  it("the Awakening places a partial push-up at wall push-ups, Rank F", async () => {
     const u = await awakenedUser({ pushups: 0, pushupsPartial: true });
-    expect(u.awakening.rank).toBe("E");
+    expect(u.awakening.rank).toBe("F");
     expect(u.awakening.tracks[0]).toMatchObject({
       track: "push",
       stage: 0,
@@ -87,7 +87,7 @@ describe("onboarding", () => {
     expect(me.body).toMatchObject({
       awakened: true,
       settings: { startDate: todayUtc() },
-      status: { level: 1, xp: 0, rank: "E", streak: 0 },
+      status: { level: 1, xp: 0, rank: "F", streak: 0 },
     });
   });
 

@@ -14,6 +14,6 @@ Rules (safety rules are code, never config the AI can touch):
 - **Pain:** a pain check-in replaces the day with gentle mobility; 3+ pain days in a week → advice to see a professional. No progression.
 - **No diet, calorie or weight targets** anywhere (banned-terms test covers all game wording).
 - **XP:** per exercise (20 + 5 × stage) × completion; full-quest bonus (30 normal, 10 other); streak bonus +5%/day capped at +50%.
-- **Ranks** need milestones (personal bests at given stages + level + best streak), never drop. **Titles** from simple conditions.
+- **Ranks** need milestones (personal bests at given stages + level + best streak), never drop. Everyone starts at F and reaches E at Level 2 (Evren, 2026-12-12; players who were already E keep it; migration 0011 lets `player_stats.rank` hold F). **Titles** from simple conditions.
 
 **Consequences.** Every engine change updates both languages and regenerates vectors (`npm run vectors`); CI fails on drift. Ranks and titles are server-only (shown after sync).

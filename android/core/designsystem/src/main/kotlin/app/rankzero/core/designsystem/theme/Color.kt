@@ -39,6 +39,8 @@ object RzColors {
     val Warning = Color(0xFFFFC857)
     val Danger = Color(0xFFFF4D6D)
 
+    /** The starting rank (2026-12-12): a dim slate below E's light grey. */
+    val RankF = Color(0xFF6E7891)
     val RankE = Color(0xFF9AA5B8)
     val RankD = Color(0xFF4ADE80)
     val RankC = Color(0xFF3DF2FF)
