@@ -2,7 +2,7 @@
  * Matchmaking (ADR-0014): "Find a party" puts strangers together.
  *
  * - 18+ only and opt in. Matched parties chat in signals only (services/chat.ts).
- * - Same rank band (E–D, C–B, A–S) and a UTC offset within 3 hours (on the clock face,
+ * - Same rank band (F–E–D, C–B, A–S; the band id stays "ED") and a UTC offset within 3 hours (on the clock face,
  *   so UTC+14 and UTC−10 count as close).
  * - Never with someone either of you blocked, never with a party that has anyone who
  *   may be under 18.
@@ -41,7 +41,7 @@ export async function findMatch(db: D1Database, userId: string, now = Date.now()
     .prepare("SELECT rank FROM player_stats WHERE user_id = ?")
     .bind(userId)
     .first<{ rank: string }>();
-  const band = bandOf(stats?.rank ?? "E");
+  const band = bandOf(stats?.rank ?? "F");
   const offset = utcOffsetMinutes(await getTimezone(db, userId), now);
   const year = new Date(now).getUTCFullYear();
 

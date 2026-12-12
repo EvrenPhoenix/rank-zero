@@ -302,6 +302,12 @@ describe("XP", () => {
 });
 
 describe("ranks and titles", () => {
+  it("everyone starts at F; E comes at Level 2", () => {
+    expect(evaluateRank({ level: 1, bests: [], bestStreak: 0, currentRank: "F" })).toBe("F");
+    expect(evaluateRank({ level: 2, bests: [], bestStreak: 0, currentRank: "F" })).toBe("E");
+    // Players who were E at Level 1 before F existed keep E.
+    expect(evaluateRank({ level: 1, bests: [], bestStreak: 0, currentRank: "E" })).toBe("E");
+  });
   it("rank D needs the first full push-up, not just XP; ranks never drop", () => {
     expect(evaluateRank({ level: 30, bests: [], bestStreak: 0, currentRank: "E" })).toBe("E");
     expect(

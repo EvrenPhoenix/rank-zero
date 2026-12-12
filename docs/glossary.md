@@ -16,7 +16,7 @@ Change a word there and it changes everywhere.
 | Large group | Guild | |
 | Timed challenge | Dungeon | |
 | Huge shared guild boss | Raid | |
-| Ranks | E, D, C, B, A, S | Kept by decision |
+| Ranks | F, E, D, C, B, A, S | Kept by decision; F (the starting rank) added by Evren 2026-12-12 |
 | Stats | Strength, Endurance, Agility, Vitality | |
 
 ## Original-IP guard

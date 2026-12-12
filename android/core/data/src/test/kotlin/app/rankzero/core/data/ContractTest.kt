@@ -26,7 +26,7 @@ class ContractTest {
         val dto = json.decodeFromString(GameConfigDto.serializer(), payload)
 
         assertThat(dto.progression.levelCurve.toDomain()).isEqualTo(LevelCurve.DEFAULT)
-        assertThat(dto.progression.ranks).containsExactly("E", "D", "C", "B", "A", "S").inOrder()
+        assertThat(dto.progression.ranks).containsExactly("F", "E", "D", "C", "B", "A", "S").inOrder()
         assertThat(dto.strings.terms["player"]).isEqualTo("Challenger")
         assertThat(dto.strings.systemLines).containsKey("intro_line_1")
         assertThat(dto.strings.exercises["wall_pushup_name"]).isEqualTo("Wall push-up")

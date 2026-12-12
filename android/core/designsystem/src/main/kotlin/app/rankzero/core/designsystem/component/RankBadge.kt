@@ -36,7 +36,7 @@ import app.rankzero.core.designsystem.theme.RzColors
 import androidx.compose.ui.graphics.Shadow as TextShadow
 
 enum class Rank(val color: Color) {
-    E(RzColors.RankE), D(RzColors.RankD), C(RzColors.RankC), B(RzColors.RankB), A(RzColors.RankA), S(RzColors.RankS),
+    F(RzColors.RankF), E(RzColors.RankE), D(RzColors.RankD), C(RzColors.RankC), B(RzColors.RankB), A(RzColors.RankA), S(RzColors.RankS),
 }
 
 /** Corner radius of the tile, as a share of its side (16 on a 52 tile, like the panels' soft corners). */
