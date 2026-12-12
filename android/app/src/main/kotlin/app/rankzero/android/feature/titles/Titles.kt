@@ -30,7 +30,9 @@ import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleDesc
 import app.rankzero.android.ui.titleName
 import app.rankzero.core.data.network.TitleDto
+import app.rankzero.core.data.network.TitleProgressDto
 import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
@@ -58,6 +60,12 @@ class TitlesViewModel @Inject constructor(private val player: PlayerRepository) 
 }
 
 private val RARITY = mapOf("common" to RzColors.TextMuted, "rare" to RzColors.Cyan, "epic" to RzColors.Violet, "legendary" to RzColors.RankS)
+private val RARITY_LABEL = mapOf(
+    "common" to R.string.titles_rarity_common,
+    "rare" to R.string.titles_rarity_rare,
+    "epic" to R.string.titles_rarity_epic,
+    "legendary" to R.string.titles_rarity_legendary,
+)
 
 @Composable
 fun TitlesScreen(vm: TitlesViewModel = hiltViewModel()) {
@@ -82,18 +90,46 @@ internal fun TitlesContent(titles: List<TitleDto>, equipped: String?, failed: Bo
                 if (unlocked == 0) Text(stringResource(R.string.titles_none_yet), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             }
         }
-        titles.sortedByDescending { it.unlocked }.forEach { t ->
-            SystemWindow(emphasis = t.unlocked && t.id == equipped, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(titleName(t.id), style = MaterialTheme.typography.titleMedium, color = if (t.unlocked) RARITY[t.rarity] ?: RzColors.TextPrimary else RzColors.TextFaint)
-                        Text(titleDesc(t.id), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-                    }
-                    when {
-                        !t.unlocked -> Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
-                        t.id == equipped -> TextButton(onClick = { onEquip(null) }) { Text(stringResource(R.string.titles_equipped)) }
-                        else -> TextButton(onClick = { onEquip(t.id) }) { Text(stringResource(R.string.titles_equip)) }
-                    }
+        sortTitles(titles).forEach { t -> TitleRow(t, equipped == t.id, onEquip) }
+    }
+}
+
+/** Unlocked first, then the locked ones the Challenger is closest to. */
+internal fun sortTitles(titles: List<TitleDto>): List<TitleDto> =
+    titles.sortedWith(compareByDescending<TitleDto> { it.unlocked }.thenByDescending { it.progress?.fraction() ?: -1f })
+
+private fun TitleProgressDto.fraction() = if (target <= 0) 0f else current.toFloat() / target
+
+@Composable
+private fun TitleRow(t: TitleDto, isEquipped: Boolean, onEquip: (String?) -> Unit) {
+    val rarity = RARITY[t.rarity] ?: RzColors.TextMuted
+    SystemWindow(emphasis = t.unlocked && isEquipped, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    RARITY_LABEL[t.rarity]?.let { stringResource(it).uppercase() }.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (t.unlocked) rarity else rarity.copy(alpha = 0.55f),
+                    modifier = Modifier.weight(1f),
+                )
+                if (!t.unlocked) Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(titleName(t.id), style = MaterialTheme.typography.titleMedium, color = if (t.unlocked) rarity.takeUnless { t.rarity == "common" } ?: RzColors.TextPrimary else RzColors.TextFaint)
+                    Text(titleDesc(t.id), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+                }
+                when {
+                    !t.unlocked -> Unit
+                    isEquipped -> TextButton(onClick = { onEquip(null) }) { Text(stringResource(R.string.titles_equipped)) }
+                    else -> TextButton(onClick = { onEquip(t.id) }) { Text(stringResource(R.string.titles_equip)) }
+                }
+            }
+            val progress = t.progress
+            if (!t.unlocked && progress != null) {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EnergyBar(progress.fraction(), Modifier.weight(1f), segments = progress.target)
+                    Text(stringResource(R.string.titles_progress_count, progress.current, progress.target), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
                 }
             }
         }

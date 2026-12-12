@@ -1,13 +1,13 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { isAiEnabled } from "../ai/guard";
 import type { TuneJob } from "../ai/tune";
-import { addDays, gameConfig as cfg } from "../domain/game";
+import { addDays, gameConfig as cfg, titleProgress, type Track } from "../domain/game";
 import { AppError, ErrorResponseSchema } from "../lib/errors";
 import { localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
 import { applyOps, ensureQuest, type StoredQuest } from "../services/game";
-import { getOwnedTitles, getSettings, getTimezone } from "../services/player";
+import { getBests, getOwnedTitles, getSettings, getStats, getTimezone, getTracks } from "../services/player";
 import { recordRiftHits } from "../services/rift";
 import { buildStatus } from "../services/status";
 import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema } from "./schemas";
@@ -125,7 +125,16 @@ questRoutes.openapi(
         ...json(
           z.object({
             titles: z.array(
-              z.object({ id: z.string(), category: z.string(), rarity: z.string(), unlocked: z.boolean() }),
+              z.object({
+                id: z.string(),
+                category: z.string(),
+                rarity: z.string(),
+                unlocked: z.boolean(),
+                progress: z
+                  .object({ current: z.number().int(), target: z.number().int() })
+                  .nullable()
+                  .openapi({ description: "Locked titles that count up: how far along the Challenger is" }),
+              }),
             ),
           }),
         ),
@@ -134,15 +143,34 @@ questRoutes.openapi(
     },
   }),
   async (c) => {
-    const owned = await getOwnedTitles(c.env.DB, c.get("userId"));
+    const db = c.env.DB;
+    const userId = c.get("userId");
+    const [owned, stats, tracks, bests] = await Promise.all([
+      getOwnedTitles(db, userId),
+      getStats(db, userId),
+      getTracks(db, userId),
+      getBests(db, userId),
+    ]);
+    const facts = stats && {
+      questsCompleted: stats.questsCompleted,
+      bestStreak: stats.bestStreak,
+      trackStages: Object.fromEntries(tracks.map((t) => [t.track, t.stage])) as Record<Track, number>,
+      bests,
+      slippingCompleted: stats.slippingCompleted,
+      hardRatings: stats.hardRatings,
+    };
     return c.json(
       {
-        titles: cfg.titles.map((t) => ({
-          id: t.id,
-          category: t.category,
-          rarity: t.rarity,
-          unlocked: owned.includes(t.id),
-        })),
+        titles: cfg.titles.map((t) => {
+          const unlocked = owned.includes(t.id);
+          return {
+            id: t.id,
+            category: t.category,
+            rarity: t.rarity,
+            unlocked,
+            progress: !unlocked && facts ? titleProgress(t, facts) : null,
+          };
+        }),
       },
       200,
     );

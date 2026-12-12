@@ -2620,13 +2620,33 @@
                           },
                           "unlocked": {
                             "type": "boolean"
+                          },
+                          "progress": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "current": {
+                                "type": "integer"
+                              },
+                              "target": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "current",
+                              "target"
+                            ],
+                            "description": "Locked titles that count up: how far along the Challenger is"
                           }
                         },
                         "required": [
                           "id",
                           "category",
                           "rarity",
-                          "unlocked"
+                          "unlocked",
+                          "progress"
                         ]
                       }
                     }
