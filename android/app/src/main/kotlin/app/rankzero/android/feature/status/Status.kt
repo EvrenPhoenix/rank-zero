@@ -96,7 +96,7 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
     val p = me?.profile
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader(stringResource(R.string.tab_status))
-        SystemWindow(label = term("player")) {
+        SystemWindow(label = stringResource(R.string.status_profile)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 val avatar = gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: gameData.avatars.first()
                 AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 72.dp)
