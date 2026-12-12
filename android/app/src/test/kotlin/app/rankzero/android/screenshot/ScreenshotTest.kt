@@ -117,6 +117,9 @@ class ScreenshotTest {
 
     @Test fun exerciseRate() = shot("11-exercise-rate") { exercise(Samples.exercise(doneSets = 3)) }
 
+    /** Resting after set 1: the ring counts down (10 s of the shot's clock pass), Next names set 2. */
+    @Test fun exerciseRest() = shot("37-exercise-rest") { exercise(Samples.exercise(doneSets = 1), restAtStart = 45) }
+
     @Test fun exerciseFinished() = shot("12-exercise-finished") { exercise(Samples.exercise(doneSets = 3, finalized = true), xp = 45) }
 
     @Test fun checkin() = shot("13-checkin") { CheckinContent(saving = false, onBack = {}) { _, _, _, _, _ -> } }
@@ -212,8 +215,8 @@ class ScreenshotTest {
     )
 
     @Composable
-    private fun exercise(e: QuestExerciseDto, xp: Int? = null) =
-        ExerciseContent(e, Samples.nextExercise(), xp, onClose = {}, onNext = {}, onSetDone = { _, _ -> }, onRate = {}, step = 1 to 4)
+    private fun exercise(e: QuestExerciseDto, xp: Int? = null, restAtStart: Int = 0) =
+        ExerciseContent(e, Samples.nextExercise(), xp, onClose = {}, onNext = {}, onSetDone = { _, _ -> }, onRate = {}, step = 1 to 4, restAtStart = restAtStart)
 
     private val gameData by lazy { GameData(RuntimeEnvironment.getApplication()) }
 

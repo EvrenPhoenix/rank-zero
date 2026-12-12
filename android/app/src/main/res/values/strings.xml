@@ -119,6 +119,8 @@
     <string name="ex_tap_done">Tap when done</string>
     <string name="ex_adjust">Did fewer? Adjust</string>
     <string name="ex_rest">Rest</string>
+    <string name="ex_rest_more">+15 s</string>
+    <string name="ex_rest_more_desc">Rest 15 seconds longer</string>
     <string name="ex_start_timer">Start timer</string>
     <string name="ex_rate_title">How did that feel?</string>
     <string name="ex_rate_easy">Easy</string>
