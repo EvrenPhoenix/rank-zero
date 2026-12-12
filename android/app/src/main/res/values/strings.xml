@@ -205,7 +205,10 @@
     <string name="notif_body">A few minutes today keeps your streak alive.</string>
 
     <string name="celebrate_stage_up">%1$s unlocked</string>
-    <string name="celebrate_title">New title: %1$s</string>
+    <string name="celebrate_stage_label">New stage</string>
+    <string name="celebrate_title_label">Title unlocked</string>
+    <string name="celebrate_level_label">Level up</string>
+    <string name="celebrate_equip">Equip title</string>
     <string name="celebrate_level">Level %1$d</string>
     <string name="rankup_before">Before</string>
     <string name="rankup_after">After</string>
