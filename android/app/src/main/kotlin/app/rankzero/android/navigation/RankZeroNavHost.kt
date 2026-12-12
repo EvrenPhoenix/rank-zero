@@ -4,7 +4,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -176,6 +177,7 @@ private fun MainScaffold() {
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .selectableGroup() // screen readers say "tab, selected, 1 of 5"
                     .drawBehind {
                         drawRect(RzColors.Abyss.copy(alpha = 0.96f))
                         // HUD dock edge: a thin energy line along the top.
@@ -195,7 +197,7 @@ private fun MainScaffold() {
                     val tint = if (selected) RzColors.Cyan else RzColors.TextMuted
                     Column(
                         Modifier
-                            .clickable(role = Role.Tab) {
+                            .selectable(selected = selected, role = Role.Tab) {
                                 if (!selected) haptics.tick()
                                 nav.navigate(tab.route) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }

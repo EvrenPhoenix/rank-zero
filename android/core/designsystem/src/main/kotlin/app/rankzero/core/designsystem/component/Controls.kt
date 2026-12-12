@@ -64,7 +64,7 @@ fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mod
 
 /** Selectable chip (multi- or single-select). 48dp min height for touch. */
 @Composable
-fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, role: Role = Role.Checkbox) {
     val haptics = rememberSystemHaptics()
     Box(
         modifier
@@ -72,11 +72,12 @@ fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
             .border(BorderStroke(1.dp, if (selected) RzColors.Cyan else RzColors.Hairline), ChipShape)
             .background(if (selected) RzColors.Cyan.copy(alpha = 0.10f) else Color.Transparent, ChipShape)
             .clip(ChipShape)
-            .clickable(enabled = enabled, role = Role.Checkbox) {
+            // Checkbox for pick-many, RadioButton for pick-one, Button for chips that act at once.
+            .clickable(enabled = enabled, role = role) {
                 haptics.tick()
                 onClick()
             }
-            .semantics { this.selected = selected }
+            .then(if (role == Role.Button) Modifier else Modifier.semantics { this.selected = selected })
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
