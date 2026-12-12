@@ -43,8 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -55,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.ui.BackHeader
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
 import app.rankzero.core.data.network.ChatMessageDto
@@ -70,8 +69,6 @@ import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
 import app.rankzero.core.designsystem.component.GlowButton
-import app.rankzero.core.designsystem.component.RzIcon
-import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.StatusDot
 import app.rankzero.core.designsystem.component.SystemStatus
@@ -387,13 +384,7 @@ private val REASONS = listOf(
 
 @Composable
 private fun Header(ui: ChatUi, onBack: () -> Unit) {
-    val back = stringResource(R.string.action_back)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.clickable(role = Role.Button, onClick = onBack).semantics { contentDescription = back }.padding(8.dp)) {
-            RzIconView(RzIcon.BACK, RzColors.TextPrimary)
-        }
-        Spacer(Modifier.width(4.dp))
-        Text(stringResource(R.string.chat_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = RzColors.TextPrimary)
+    BackHeader(stringResource(R.string.chat_title), onBack, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         if (!ui.gone && !ui.loading && !ui.failed) {
             SystemStatus(
                 stringResource(if (ui.live) R.string.chat_live else R.string.chat_offline),
