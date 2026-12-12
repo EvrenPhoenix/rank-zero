@@ -171,10 +171,15 @@ internal fun TodayContent(
         val next = q.exercises.firstOrNull { !it.finalized }
         if (next != null) {
             NextUp(next) { onOpenExercise(q.date, next.position) }
-            val rest = q.exercises.filter { it !== next }
-            if (rest.isNotEmpty()) {
+            // What's still to do comes first; finished exercises sit in their own group below it.
+            val (done, upcoming) = q.exercises.filter { it !== next }.partition { it.finalized }
+            if (upcoming.isNotEmpty()) {
                 SystemLabel(stringResource(R.string.today_then))
-                rest.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
+                upcoming.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
+            }
+            if (done.isNotEmpty()) {
+                SystemLabel(stringResource(R.string.today_done_list))
+                done.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
             }
             if (q.checkedIn) CheckinDone(Modifier.align(Alignment.CenterHorizontally)) { onCheckin(q.date) }
             else LineButton(term("daily_checkin"), onClick = { onCheckin(q.date) }, modifier = Modifier.align(Alignment.CenterHorizontally))
