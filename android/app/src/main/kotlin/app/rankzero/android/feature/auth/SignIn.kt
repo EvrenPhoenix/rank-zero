@@ -1,15 +1,21 @@
 package app.rankzero.android.feature.auth
 
 import android.content.Context
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -42,8 +53,6 @@ import app.rankzero.android.ui.term
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.GlowButton
-import app.rankzero.core.designsystem.component.Rank
-import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemWindow
@@ -129,9 +138,9 @@ internal fun SignInContent(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Spacer(Modifier.height(40.dp))
-        // Who you're signing in to: the name, the promise, and the rank everyone starts at.
+        // Who you're signing in to: the app's own icon, the name and the promise.
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            RankBadge(Rank.F, size = 72.dp, progress = 0f, contentDescription = "")
+            AppMark()
             Text(
                 term("app_name").uppercase(),
                 Modifier.semantics { heading() },
@@ -158,5 +167,26 @@ internal fun SignInContent(
                 }
             }
         }
+    }
+}
+
+/**
+ * The app icon as the home screen shows it (Evren's monogram on its glow), in the panels'
+ * rounded-square shape with the Halo edge and a soft violet glow. Decorative: the name follows.
+ */
+@Composable
+private fun AppMark() {
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        Modifier
+            .size(84.dp)
+            .dropShadow(shape, Shadow(radius = 28.dp, color = RzColors.Violet, alpha = 0.35f))
+            .clip(shape)
+            .border(1.dp, Brush.linearGradient(listOf(RzColors.Cyan.copy(alpha = 0.6f), RzColors.Violet.copy(alpha = 0.6f))), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Adaptive icon layers are 108dp with a 72dp visible zone: scale by 1.5 so the tile shows what a launcher shows.
+        Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, Modifier.requiredSize(126.dp))
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.requiredSize(126.dp))
     }
 }
