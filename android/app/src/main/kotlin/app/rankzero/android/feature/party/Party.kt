@@ -3,9 +3,11 @@ package app.rankzero.android.feature.party
 import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -383,6 +385,7 @@ private fun RiftWindow(party: PartyDto, onShare: (() -> Unit)?) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Boolean, optionsSlot: Boolean, canRemove: Boolean, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -406,22 +409,25 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                 color = RzColors.TextMuted,
                 style = MaterialTheme.typography.bodySmall,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Today, streak and damage each stay whole: on a narrow phone the next one moves down a line.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 val (text, color) = when (m.today) {
-                    "done" -> stringResource(R.string.party_today_done) to RzColors.Cyan
+                    "done" -> stringResource(R.string.party_today_done) to RzColors.Success // "done" is green everywhere
                     "rest" -> stringResource(R.string.party_today_rest) to RzColors.TextMuted
                     else -> stringResource(R.string.party_today_open) to RzColors.TextFaint
                 }
-                if (m.today == "done") RzIconView(RzIcon.CHECK, RzColors.Cyan, size = 14.dp)
-                Text(text, color = color, style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (m.today == "done") RzIconView(RzIcon.CHECK, RzColors.Success, size = 14.dp)
+                    Text(text, color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
                 if (m.streak > 0) {
-                    Spacer(Modifier.width(10.dp))
-                    RzIconView(RzIcon.FLAME, RzColors.Warning, size = 13.dp)
-                    Text("${m.streak}", color = RzColors.Warning, style = MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        RzIconView(RzIcon.FLAME, RzColors.Warning, size = 13.dp)
+                        Text("${m.streak}", color = RzColors.Warning, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    }
                 }
                 if (hits > 0) {
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.party_hits, hits), color = RzColors.SoftCyan, style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.party_hits, hits), color = RzColors.SoftCyan, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
             }
         }
