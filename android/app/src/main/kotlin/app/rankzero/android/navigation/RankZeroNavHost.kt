@@ -168,7 +168,7 @@ private fun MainScaffold() {
                         onNext = { pos -> nav.navigate(ExerciseRoute(r.date, pos)) { popUpTo<TodayRoute>() } },
                     )
                 }
-                composable<CheckinRoute> { e -> CheckinScreen(date = e.toRoute<CheckinRoute>().date, onDone = { nav.popBackStack() }) }
+                composable<CheckinRoute> { e -> CheckinScreen(date = e.toRoute<CheckinRoute>().date, onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() }) }
             }
         }
         if (onTab) {

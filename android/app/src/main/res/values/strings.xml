@@ -97,7 +97,10 @@
     <string name="today_xp_gain">+%1$d XP</string>
     <string name="today_tomorrow_ready">Tomorrow\'s quest is saved for offline use.</string>
     <string name="exercise_sets">%1$d × %2$s</string>
-    <string name="amount_reps">%1$d</string>
+    <plurals name="amount_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
     <string name="amount_reps_side">%1$d each side</string>
     <string name="amount_seconds">%1$ds</string>
     <string name="amount_minutes">%1$d min</string>
