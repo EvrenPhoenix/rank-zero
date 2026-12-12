@@ -76,6 +76,7 @@
     <string name="awk_minutes">%1$d min</string>
     <string name="awk_submit">Complete Awakening</string>
     <string name="awk_result_starting">Your starting point</string>
+    <string name="awk_result_stats">Your stats</string>
     <string name="awk_result_stage">Stage %1$d of %2$d</string>
     <string name="awk_begin_quests">See today\'s quest</string>
 
