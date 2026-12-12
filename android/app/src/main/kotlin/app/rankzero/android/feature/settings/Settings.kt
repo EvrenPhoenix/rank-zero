@@ -48,6 +48,8 @@ import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,11 +64,28 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
 
-    fun setReminder(hour: Int?) = viewModelScope.launch {
-        val s = player.cachedMe()?.settings ?: return@launch
-        val time = hour?.let { "%02d:00".format(it) }
-        val r = player.saveSettings(SettingsRequest(s.goals, s.limitations, s.limitationsNote, s.trainingDays, time, s.timezone))
-        if (r.isSuccess) reminders.schedule(time) else _message.value = r.exceptionOrNull()?.userMessage()
+    /** The reminder as shown while a change is on its way to the server; null = show the saved one. */
+    private val _reminderDraft = MutableStateFlow<ReminderDraft?>(null)
+    val reminderDraft = _reminderDraft.asStateFlow()
+    private var reminderSave: Job? = null
+
+    /**
+     * The new time shows at once. The save waits until the +/- taps settle, so a run of taps is
+     * one request, and a newer tap cancels an older save. If the save fails, the saved time comes back.
+     */
+    fun setReminder(hour: Int?) {
+        _reminderDraft.value = ReminderDraft(hour)
+        reminderSave?.cancel()
+        reminderSave = viewModelScope.launch {
+            delay(REMINDER_SETTLE_MS)
+            val s = player.cachedMe()?.settings
+            if (s != null) {
+                val time = hour?.let { "%02d:00".format(it) }
+                val r = player.saveSettings(SettingsRequest(s.goals, s.limitations, s.limitationsNote, s.trainingDays, time, s.timezone))
+                if (r.isSuccess) reminders.schedule(time) else _message.value = r.exceptionOrNull()?.userMessage()
+            }
+            _reminderDraft.value = null
+        }
     }
 
     fun export(context: Context) = viewModelScope.launch {
@@ -86,14 +105,21 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     fun signOut() = viewModelScope.launch { reminders.schedule(null); player.signOut() }
 }
 
+/** A reminder change not saved yet: [hour] null means off. */
+data class ReminderDraft(val hour: Int?)
+
+private const val REMINDER_SETTLE_MS = 800L
+
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val reminderDraft by vm.reminderDraft.collectAsStateWithLifecycle()
     val context = LocalContext.current
     SettingsContent(
         me = me,
         message = message,
+        reminderDraft = reminderDraft,
         onSetReminder = { vm.setReminder(it) },
         onSetAiTuning = { vm.setAiTuning(it) },
         onExport = { vm.export(context) },
@@ -112,12 +138,15 @@ internal fun SettingsContent(
     onExport: () -> Unit,
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
+    reminderDraft: ReminderDraft? = null,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
-    val reminder = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
+    val saved = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
+    val reminder = if (reminderDraft != null) reminderDraft.hour else saved
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader(stringResource(R.string.tab_settings))
         SystemWindow(label = stringResource(R.string.settings_reminders), emphasis = false) {
+            Text(stringResource(R.string.settings_reminder_hint), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
             if (reminder != null) {
                 Stepper(reminder, { onSetReminder(it) }, min = 5, max = 22, suffix = ":00")
                 TextButton(onClick = { onSetReminder(null) }) { Text(stringResource(R.string.settings_reminder_off)) }
