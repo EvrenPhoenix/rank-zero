@@ -40,6 +40,8 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.ScreenHeader
+import app.rankzero.android.ui.friendlyDate
 import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.systemLine
@@ -150,7 +152,7 @@ internal fun TodayContent(
             if (ui.offline && !ui.loading) NoSignal(onRetry = onRetry) else Loading()
             return@Column
         }
-        SystemWindow(label = term("system"), code = q.date) {
+        SystemWindow(label = term("system"), code = remember(q.date) { friendlyDate(q.date) }) {
             SystemText(systemLine(q.messageKey), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
             if (q.source == "ai") TunedMark()
             if (ui.me?.status?.questsCompleted == 0 && q.exercises.isNotEmpty() && q.completion < 100) {
@@ -191,7 +193,7 @@ private fun Greeting(me: MeDto?, hour: Int) {
         in 12..17 -> R.string.today_greet_afternoon
         else -> R.string.today_greet_evening
     }
-    Text(stringResource(res, name), style = MaterialTheme.typography.headlineSmall, color = RzColors.TextPrimary)
+    ScreenHeader(stringResource(res, name))
 }
 
 /** Rank, level, XP to the next level and the streak: the progress you came back for, always in view. */

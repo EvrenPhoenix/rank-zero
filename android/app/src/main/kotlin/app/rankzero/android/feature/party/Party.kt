@@ -40,6 +40,7 @@ import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.share.ShareCardDialog
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
 import app.rankzero.core.data.network.MatchResultDto
@@ -183,7 +184,7 @@ internal fun PartyContent(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(term("party"), style = MaterialTheme.typography.headlineSmall, color = RzColors.TextPrimary)
+        ScreenHeader(term("party"))
         val party = ui.party
         when {
             party != null -> InParty(party, ui, avatarOf, onShare, onRenew, onRemove, onLeave, onOpenChat)

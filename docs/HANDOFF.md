@@ -1,4 +1,4 @@
-# HANDOFF: read this first (updated 2026-12-11: Phase 2 built except nudges, which wait on Evren's Firebase steps; staging AI still waits on 2 manual steps by Evren)
+# HANDOFF: read this first (updated 2026-12-12: Phase 2 built except nudges; Evren parked Firebase to focus on UI and experience first; staging AI still waits on 2 manual steps by Evren)
 
 A new Claude session continues from here with no memory of the previous one.
 Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDOFF updates go through PRs like everything else (never pushed straight to main).
@@ -6,7 +6,7 @@ Read this file, then `CLAUDE.md` (working rules), then `docs/progress.md`. HANDO
 ## 1. Project and phase
 **Rank Zero**: original fitness RPG for Android ("Everyone starts at zero."). Real workouts as daily quests, XP/stats, ranks E→S; later parties, guilds, Rifts, dungeons. Owner: **Evren** (GitHub `EvrenPhoenix`), often on a phone: keep summaries short.
 Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, KV), `shared/` (game config, test vectors, OpenAPI), `docs/`.
-**Current phase: Phase 2 (Parties), started on Evren's OK 2026-12-11 ("Start Phase 2"). Design: ADR-0014; build order and PRs in section 3a. Steps 1–6 and 8 are merged and on staging (#54–#56). Only step 7 (nudges via FCM) is left, and it waits on Evren: the Firebase steps in `docs/deploy.md` and an OK on shipping Firebase's app key. After that, Phase 2 is done: phone test, then wait for Evren's OK on Phase 3.** Phase 1.5 (AI-tuned quests): built; Evren decided on 2026-12-11 (section 8). Staging AI is configured but inert until Evren adds the NVIDIA key and the Queues permission.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). The phone test build is now the optimised `rank-zero-test-apk` (#38).
+**Current phase: Phase 2 (Parties), started on Evren's OK 2026-12-11 ("Start Phase 2"). Design: ADR-0014; build order and PRs in section 3a. Steps 1–6 and 8 are merged and on staging (#54–#56). Only step 7 (nudges via FCM) is left. On 2026-12-12 Evren said "Firebase not yet. At first we will improve the UI, and experience.", so it is parked: work on UI/UX (section 4 item 3) and don't ask about Firebase until Evren brings it back. After that, Phase 2 is done: phone test, then wait for Evren's OK on Phase 3.** Phase 1.5 (AI-tuned quests): built; Evren decided on 2026-12-11 (section 8). Staging AI is configured but inert until Evren adds the NVIDIA key and the Queues permission.** Evren gave the OK on 2026-12-10 ("build it carefully, to a high standard"). Design: **ADR-0013** (`docs/decisions/0013-ai-quests.md`). Phase 1 is done (merged, deployed, phone-tested; button responsiveness fixed in #19). The phone test build is now the optimised `rank-zero-test-apk` (#38).
 
 ## 2. Merged to `main` and deployed to staging
 - Phase 0 foundation (PRs #1, #8, #9).
@@ -32,7 +32,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | 5a | Party chat backend: Durable Object `PartyRoom` (SQLite, WebSocket hibernation, 30 days), `/v1/party/chat` (+ `/ws`, `/{id}/report`), `/v1/blocks`, migration 0008; text only when every member is surely 18+ (birth year 19+ years ago), else signals | #55 |
 | 5b | Party chat on Android: "Party chat" window in the Party tab opens `feature/party/PartyChat.kt` (`ChatRepository`: REST + OkHttp WebSocket, ping 25 s, reconnect 2→30 s); signals row, text box only in text mode, hold a message to report/block; 2 screenshots | #55 |
 | 6 | Share cards: `feature/share/ShareCard.kt` drawn on the phone and shared as a PNG (`ui/shareImage`, FileProvider cache): your username, sigil, title, rank ring, level, streak, plus "Rift sealed with my party" from a sealed Rift. From Status ("Share my card") and the Party tab's sealed Rift ("Share the win"); 1 screenshot | #56 |
-| 7 | Nudges via FCM: waits for Evren's "Firebase done" and OK on the Firebase app key | blocked |
+| 7 | Nudges via FCM: parked by Evren (2026-12-12, UI first); later needs "Firebase done" and OK on the Firebase app key | parked |
 | 8 | Matchmaking (migration 0009, `services/match.ts`, `POST/DELETE /v1/party/match`, `matchingSince` on `GET /v1/party`): 18+ opt-in "Find a party"; same rank band (E–D, C–B, A–S) and UTC offset within 3 h; never with a block either way or a party with anyone who may be under 18; fills an open matched party first, else pairs with the longest waiter, else waits up to 7 days. Matched parties chat in signals only and their invite code is 18+ only. Android: "Find a party" window, "Stop looking"; 1 screenshot | #56 |
 | 6 | Share cards (on-device image, share sheet) | |
 | 7 | Nudges via FCM (needs Evren's Firebase steps, section 8 item 4) | |
@@ -63,8 +63,9 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #51: **Halo look** (Evren switched from Hairline after trying it): gradient-edged glowing panels, gradient pill buttons, ring badge with XP arc, gradient bars, dot labels, round figure discs. Wording fix kept.
      - #49: screenshots for Sign-in, Onboarding (5 steps) and Awakening (incl. result): 25 shots, every screen covered. Polish from them: outline buttons as tall as primary ones, stepper value centred, a ring marks the picked sigil, Back is an outline button.
      - #53: screenshot comparison: every shot is checked against a stored half-size PNG (`app/src/test/screenshots/`), so an accidental UI change fails CI. Fonts were already identical locally and on CI; the Today greeting now takes a fixed hour in tests. Re-record command in CLAUDE.md.
+     - #59: one header style on every tab (`ui/ScreenHeader.kt`: Today greeting, Status, Party, Titles with "x of n unlocked", Settings); Today's quest date reads "FRI, DEC 11" (`friendlyDate`, phone's language); the Status window is labelled "Challenger" so "Status" isn't said twice.
      - #58: Titles show how close each locked title is ("4 / 7" with a bar; the server sends `progress`), a rarity tag on every title, and locked titles sorted by closeness.
-   - Ideas queued: Today's raw ISO date as "Fri, Dec 11"; one header style across the tabs (Party has a big title, the others don't); a lighter Settings privacy window.
+   - Ideas queued: a lighter Settings privacy window (short line + "Read more"); more experience polish found in the screenshots.
 4. Decisions done (2026-12-11):
    - #36: AI opt-in (migration 0005, Settings switch).
    - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.
@@ -127,5 +128,5 @@ Still needs Evren, by hand:
    - The token value doesn't change, so nothing changes in GitHub.
 
 Until both 2 and 3 are done, staging AI stays off on its own: `/health` shows `"ai":false`, and the Settings switch is hidden.
-4. **Firebase project for party nudges (Phase 2, no rush: needed at build step 7):** steps in `docs/deploy.md` "Push notifications (Firebase)". Also Evren's OK on ADR-0014's one exception: Firebase's app key ships inside the app (Google designs it to; it isn't a secret).
+4. **Firebase project for party nudges (parked by Evren on 2026-12-12: "Firebase not yet"; don't ask until Evren brings it back):** steps in `docs/deploy.md` "Push notifications (Firebase)". Also Evren's OK on ADR-0014's one exception: Firebase's app key ships inside the app (Google designs it to; it isn't a secret).
 5. **ADR-0014 defaults marked (Evren)** (parties of 2–5; free-text chat only when all members are 18+; matchmaking 18+ with signals only): the build follows them unless Evren says otherwise.
