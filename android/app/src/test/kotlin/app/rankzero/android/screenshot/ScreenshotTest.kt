@@ -128,7 +128,7 @@ class ScreenshotTest {
     }
 
     @Test fun settingsAiOn() = shot("16-settings-ai-on") {
-        SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+        SettingsContent(Samples.meWithSettings(aiTuning = true, aiPersonal = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
     }
 
     @Test fun settingsNotificationsOff() = shot("35-settings-notifications-off") {

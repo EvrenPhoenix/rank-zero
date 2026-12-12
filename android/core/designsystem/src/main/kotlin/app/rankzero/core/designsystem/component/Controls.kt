@@ -46,11 +46,12 @@ private val ChipShape = RoundedCornerShape(percent = 50)
 
 /** On/off switch: cyan when on, a visible outlined track with a muted thumb when off. */
 @Composable
-fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
+        enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = RzColors.Abyss,
             checkedTrackColor = RzColors.Cyan,

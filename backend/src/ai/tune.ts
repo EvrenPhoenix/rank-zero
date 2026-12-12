@@ -189,10 +189,12 @@ export async function buildContext(
     }>();
   const history = await getHistory(db, userId, today);
   const ctx = { trainingDays: settings.trainingDays, limitations: settings.limitations, startDate };
+  // Goals, limitations and the note go to the model only with Personalisation (owner decision 2026-12-12).
+  const personal = settings.aiPersonalAt !== null;
   return {
-    goals: settings.goals,
-    limitations: settings.limitations,
-    limitationsNote: settings.limitationsNote,
+    goals: personal ? settings.goals : [],
+    limitations: personal ? settings.limitations : [],
+    limitationsNote: personal ? settings.limitationsNote : null,
     trainingDays: settings.trainingDays,
     streak: currentStreak(ctx, history, addDays(today, -1)),
     quest: asRuleQuest(quest),

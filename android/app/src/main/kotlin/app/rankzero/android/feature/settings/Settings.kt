@@ -8,7 +8,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,13 +112,27 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     private val _aiDraft = MutableStateFlow<Boolean?>(null)
     val aiDraft = _aiDraft.asStateFlow()
 
+    /** The Personalisation switch as tapped, while the server records it; null = show the saved one. */
+    private val _personalDraft = MutableStateFlow<Boolean?>(null)
+    val personalDraft = _personalDraft.asStateFlow()
+
     /** The switch moves at once with a "Saving…" line; it goes back if the server can't record it. */
     fun setAiTuning(on: Boolean) {
-        if (_aiDraft.value != null) return // one change at a time
+        if (_aiDraft.value != null || _personalDraft.value != null) return // one change at a time
         _aiDraft.value = on
         viewModelScope.launch {
             player.setAiTuning(on).onFailure { _message.value = it.userMessage() }
             _aiDraft.value = null
+        }
+    }
+
+    /** Like [setAiTuning], for Personalisation (only while System tuning is on). */
+    fun setAiPersonal(on: Boolean) {
+        if (_aiDraft.value != null || _personalDraft.value != null) return
+        _personalDraft.value = on
+        viewModelScope.launch {
+            player.setAiPersonal(on).onFailure { _message.value = it.userMessage() }
+            _personalDraft.value = null
         }
     }
 
@@ -134,6 +151,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val message by vm.message.collectAsStateWithLifecycle()
     val reminderDraft by vm.reminderDraft.collectAsStateWithLifecycle()
     val aiDraft by vm.aiDraft.collectAsStateWithLifecycle()
+    val personalDraft by vm.personalDraft.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Checked again each time the screen comes back, e.g. from the phone's notification settings.
     var notificationsOn by remember { mutableStateOf(true) }
@@ -150,6 +168,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         message = message,
         reminderDraft = reminderDraft,
         aiDraft = aiDraft,
+        personalDraft = personalDraft,
         notificationsBlocked = !notificationsOn,
         onOpenNotificationSettings = {
             context.startActivity(
@@ -165,6 +184,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             vm.setReminder(hour)
         },
         onSetAiTuning = { vm.setAiTuning(it) },
+        onSetAiPersonal = { vm.setAiPersonal(it) },
         onExport = { vm.export(context) },
         onSignOut = { vm.signOut() },
         onDelete = { vm.delete() },
@@ -185,6 +205,8 @@ internal fun SettingsContent(
     notificationsBlocked: Boolean = false,
     onOpenNotificationSettings: () -> Unit = {},
     aiDraft: Boolean? = null,
+    onSetAiPersonal: (Boolean) -> Unit = {},
+    personalDraft: Boolean? = null,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     val saved = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
@@ -205,13 +227,28 @@ internal fun SettingsContent(
         // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
             val on = aiDraft ?: (me?.settings?.aiTuning == true)
+            // Personalisation needs System tuning; switching tuning off switches it off too (the server does the same).
+            val personal = personalDraft ?: (on && me?.settings?.aiPersonal == true)
             val aiTitle = stringResource(R.string.settings_ai_title)
+            val personalTitle = stringResource(R.string.settings_ai_personal_title)
             SystemWindow(label = stringResource(R.string.settings_ai_title), emphasis = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, modifier = Modifier.weight(1f))
                     RzSwitch(on, { onSetAiTuning(it) }, modifier = Modifier.semantics { contentDescription = aiTitle })
                 }
-                if (aiDraft != null) Text(stringResource(R.string.settings_saving), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(RzColors.Hairline))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(personalTitle, style = MaterialTheme.typography.titleSmall, color = if (on) RzColors.TextPrimary else RzColors.TextFaint)
+                        Text(
+                            stringResource(if (on) R.string.settings_ai_personal_body else R.string.settings_ai_personal_needs),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RzColors.TextMuted,
+                        )
+                    }
+                    RzSwitch(personal, { onSetAiPersonal(it) }, modifier = Modifier.semantics { contentDescription = personalTitle }, enabled = on && aiDraft == null)
+                }
+                if (aiDraft != null || personalDraft != null) Text(stringResource(R.string.settings_saving), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
             }
         }
         SystemWindow(label = stringResource(R.string.settings_data), emphasis = false) {
