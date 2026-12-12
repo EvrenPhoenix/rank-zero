@@ -95,6 +95,7 @@ meRoutes.openapi(
               healthConsent: s.healthConsentAt !== null,
               startDate: s.startDate,
               aiTuning: s.aiTuningAt !== null,
+              aiPersonal: s.aiPersonalAt !== null,
             }
           : null,
         awakened: !!s?.startDate,
@@ -236,6 +237,7 @@ meRoutes.openapi(
         healthConsent: true,
         startDate,
         aiTuning: (current?.aiTuningAt ?? null) !== null,
+        aiPersonal: (current?.aiPersonalAt ?? null) !== null,
       },
       200,
     );
@@ -396,21 +398,54 @@ meRoutes.openapi(
     summary: "Switch System tuning (AI) on or off for this Challenger (opt-in, off by default)",
     request: { body: json(z.object({ enabled: z.boolean() })) },
     responses: {
-      200: { description: "Saved", ...json(z.object({ aiTuning: z.boolean() })) },
+      200: { description: "Saved", ...json(z.object({ aiTuning: z.boolean(), aiPersonal: z.boolean() })) },
       ...errors,
     },
   }),
   async (c) => {
     const userId = c.get("userId");
     const { enabled } = c.req.valid("json");
-    // Keep the first opt-in time while it stays on; clear it when switched off.
-    const r = await c.env.DB.prepare(
-      "UPDATE player_settings SET ai_tuning_at = CASE WHEN ? THEN COALESCE(ai_tuning_at, ?) ELSE NULL END, updated_at = ? WHERE user_id = ?",
+    // Keep the first opt-in time while it stays on; clear it (and Personalisation) when switched off.
+    const row = await c.env.DB.prepare(
+      `UPDATE player_settings SET ai_tuning_at = CASE WHEN ? THEN COALESCE(ai_tuning_at, ?) ELSE NULL END,
+         ai_personal_at = CASE WHEN ? THEN ai_personal_at ELSE NULL END, updated_at = ?
+       WHERE user_id = ? RETURNING ai_personal_at`,
     )
-      .bind(enabled ? 1 : 0, Date.now(), Date.now(), userId)
+      .bind(enabled ? 1 : 0, Date.now(), enabled ? 1 : 0, Date.now(), userId)
+      .first<{ ai_personal_at: number | null }>();
+    if (!row) throw new AppError("conflict", "Save your settings first.");
+    return c.json({ aiTuning: enabled, aiPersonal: row.ai_personal_at !== null }, 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "put",
+    path: "/v1/me/ai-personal",
+    tags: ["me"],
+    security,
+    summary:
+      "Switch Personalisation on or off: System tuning also uses goals, limitations and the note (opt-in, needs System tuning)",
+    request: { body: json(z.object({ enabled: z.boolean() })) },
+    responses: {
+      200: { description: "Saved", ...json(z.object({ aiPersonal: z.boolean() })) },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const { enabled } = c.req.valid("json");
+    const r = await c.env.DB.prepare(
+      `UPDATE player_settings SET ai_personal_at = CASE WHEN ? THEN COALESCE(ai_personal_at, ?) ELSE NULL END, updated_at = ?
+       WHERE user_id = ? AND (? = 0 OR ai_tuning_at IS NOT NULL)`,
+    )
+      .bind(enabled ? 1 : 0, Date.now(), Date.now(), userId, enabled ? 1 : 0)
       .run();
-    if (r.meta.changes === 0) throw new AppError("conflict", "Save your settings first.");
-    return c.json({ aiTuning: enabled }, 200);
+    if (r.meta.changes === 0) {
+      const settings = await getSettings(c.env.DB, userId);
+      throw new AppError("conflict", settings ? "Turn on System tuning first." : "Save your settings first.");
+    }
+    return c.json({ aiPersonal: enabled }, 200);
   },
 );
 

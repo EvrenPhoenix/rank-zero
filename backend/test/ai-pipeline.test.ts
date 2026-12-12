@@ -242,6 +242,32 @@ describe("jobs", () => {
   });
 });
 
+describe("what the model sees", () => {
+  const sent = async (userId: string) => {
+    let data: Record<string, unknown> = {};
+    const capture: ChatFn = async (messages) => {
+      data = JSON.parse(messages[1]!.content) as Record<string, unknown>;
+      return { text: EASE_80, tokensIn: 300, tokensOut: 20, latencyMs: 5 };
+    };
+    await tuneQuest(aiEnv(), job(userId), capture);
+    return data;
+  };
+
+  it("without Personalisation: workouts and check-ins, no goals, limitations or note", async () => {
+    const p = await player();
+    const data = await sent(p.userId);
+    expect(data).toMatchObject({ goals: [], limitations: [], note: "" });
+    expect(data.today).toBeDefined();
+  });
+
+  it("with Personalisation: goals, limitations and note too", async () => {
+    const p = await player();
+    const r = await call("/v1/me/ai-personal", { method: "PUT", token: p.accessToken, body: { enabled: true } });
+    expect(r.status).toBe(200);
+    expect((await sent(p.userId)).goals).toEqual(["habit"]);
+  });
+});
+
 describe("System tuning opt-in", () => {
   it("is off by default, can be switched on and off, and shows in /v1/me", async () => {
     const u = await awakenedUser();
@@ -250,10 +276,30 @@ describe("System tuning opt-in", () => {
     expect((await me()).aiAvailable).toBe(false); // AI is off in tests (and on deployed servers until switched on)
     const put = (enabled: boolean) =>
       call("/v1/me/ai-tuning", { method: "PUT", token: u.accessToken, body: { enabled } });
-    expect((await put(true)).body).toEqual({ aiTuning: true });
+    expect((await put(true)).body).toEqual({ aiTuning: true, aiPersonal: false });
     expect((await me()).settings.aiTuning).toBe(true);
-    expect((await put(false)).body).toEqual({ aiTuning: false });
+    expect((await put(false)).body).toEqual({ aiTuning: false, aiPersonal: false });
     expect((await me()).settings.aiTuning).toBe(false);
+  });
+
+  it("Personalisation is a second opt-in that needs System tuning and goes off with it", async () => {
+    const u = await awakenedUser();
+    const settings = async () => (await call("/v1/me", { token: u.accessToken })).body!.settings;
+    const tuning = (enabled: boolean) =>
+      call("/v1/me/ai-tuning", { method: "PUT", token: u.accessToken, body: { enabled } });
+    const personal = (enabled: boolean) =>
+      call("/v1/me/ai-personal", { method: "PUT", token: u.accessToken, body: { enabled } });
+    expect((await settings()).aiPersonal).toBe(false);
+    expect((await personal(true)).status).toBe(409); // System tuning is off
+    expect((await personal(false)).status).toBe(200); // switching off is always fine
+    await tuning(true);
+    expect((await personal(true)).body).toEqual({ aiPersonal: true });
+    expect(await settings()).toMatchObject({ aiTuning: true, aiPersonal: true });
+    expect((await tuning(true)).body).toEqual({ aiTuning: true, aiPersonal: true }); // stays on
+    expect((await tuning(false)).body).toEqual({ aiTuning: false, aiPersonal: false });
+    expect(await settings()).toMatchObject({ aiTuning: false, aiPersonal: false });
+    await tuning(true);
+    expect((await settings()).aiPersonal).toBe(false); // not switched back on by itself
   });
 
   it("needs settings first and a signed-in user", async () => {

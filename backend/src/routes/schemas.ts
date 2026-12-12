@@ -41,6 +41,10 @@ export const SettingsSchema = z
     aiTuning: z
       .boolean()
       .openapi({ description: "Opted in to System tuning (AI). Off by default; set with PUT /v1/me/ai-tuning" }),
+    aiPersonal: z.boolean().openapi({
+      description:
+        "Opted in to Personalisation: the AI also sees goals, limitations and the note. Needs aiTuning; set with PUT /v1/me/ai-personal",
+    }),
   })
   .openapi("Settings");
 

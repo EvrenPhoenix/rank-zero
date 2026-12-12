@@ -37,7 +37,7 @@ class ContractTest {
 
     @Test
     fun `me decodes the System tuning opt-in and is off when an older server omits it`() {
-        val now = """{"userId":"u","awakened":true,"aiAvailable":true,"today":"2026-12-11","settings":${settings.format(""","aiTuning":true""")}}"""
+        val now = """{"userId":"u","awakened":true,"aiAvailable":true,"today":"2026-12-11","settings":${settings.format(""","aiTuning":true,"aiPersonal":true""")}}"""
         val old = """{"userId":"u","awakened":true,"today":"2026-12-11","settings":${settings.format("")}}"""
 
         val a = json.decodeFromString(MeDto.serializer(), now)
@@ -45,6 +45,8 @@ class ContractTest {
 
         assertThat(a.aiAvailable).isTrue()
         assertThat(a.settings!!.aiTuning).isTrue()
+        assertThat(a.settings!!.aiPersonal).isTrue()
+        assertThat(b.settings!!.aiPersonal).isFalse()
         assertThat(b.aiAvailable).isFalse()
         assertThat(b.settings!!.aiTuning).isFalse()
     }
