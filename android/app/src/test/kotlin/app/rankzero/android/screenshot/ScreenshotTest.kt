@@ -18,6 +18,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.rankzero.android.navigation.TabDock
+import app.rankzero.android.navigation.TabsFrame
 import app.rankzero.android.feature.auth.SignInContent
 import app.rankzero.android.feature.auth.SignInUi
 import app.rankzero.android.feature.awakening.AwakeningContent
@@ -103,6 +105,13 @@ class ScreenshotTest {
 
     @Test fun status() = shot("07-status") {
         StatusContent(Samples.me(), failed = false, gameData = gameData, onRetry = {})
+    }
+
+    /** The tab dock under Status, as the app shows it: the lens sits on Status. */
+    @Test fun tabDock() = shot("38-tab-dock") {
+        TabsFrame(dock = { TabDock(selected = { 1 }, position = { 1f }, onSelect = {}) }) {
+            StatusContent(Samples.me(), failed = false, gameData = gameData, onRetry = {})
+        }
     }
 
     @Test fun titles() = shot("08-titles") {
