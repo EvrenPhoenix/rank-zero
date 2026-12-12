@@ -34,7 +34,7 @@ D1 lives in one region; the Worker by default runs next to the player. Each D1 q
 When production is created, either create its D1 near most players (location hint) or set its `placement.region` to match its D1. Check the D1 region with the Cloudflare API (`running_in_region`).
 
 ## Switching AI on (owner decision, ADR-0013)
-Staging status (owner decisions 2026-12-11): steps 1 and 6 are done in `wrangler.jsonc` (laguna + nemotron fallback, reasoning `none`, `AI_ENABLED="true"`, `AI_DAILY_CAP="50"`). Steps 2–4 remain: until the key secret exists, `isAiEnabled` stays false and nothing runs. Only players who switch on "System tuning (AI)" in Settings are ever tuned. Production stays off.
+Staging status (owner decisions 2026-12-11, 12-12): steps 1, 3 and 6 are done in `wrangler.jsonc` (laguna + nemotron fallback, reasoning `none`, `AI_ENABLED="true"`, `AI_DAILY_CAP="50"`, the `AI_QUEUE` producer and consumer). Step 2 is done (queue created 2026-12-12, CI token has Queues Edit). Step 4 is done too (Evren added the `NVIDIA_API_KEY` secret in the Cloudflare dashboard on 2026-12-12: Workers & Pages → rank-zero-api-staging → Settings → Variables and Secrets). Without the key secret, `isAiEnabled` stays false and nothing runs. Only players who switch on "System tuning (AI)" in Settings are ever tuned. Production stays off.
 
 To switch it on for **staging** only:
 1. Pick the model (`docs/ai-eval.md`; re-run `npm run ai:eval` first) and set `AI_MODEL` in `backend/wrangler.jsonc` (staging), plus `AI_FALLBACK_MODEL` if wanted. For reasoning models (e.g. Nemotron 3.5) also set `AI_REASONING_EFFORT` to `"none"`.

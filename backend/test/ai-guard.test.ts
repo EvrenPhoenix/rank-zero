@@ -55,7 +55,14 @@ describe("deployed config keeps AI off", () => {
     .replace(/,(\s*[}\]])/g, "$1");
   const config = JSON.parse(json) as {
     vars: Record<string, string>;
-    env: Record<string, { vars: Record<string, string>; ratelimits?: unknown[] }>;
+    env: Record<
+      string,
+      {
+        vars: Record<string, string>;
+        ratelimits?: unknown[];
+        queues?: { producers?: { binding: string; queue: string }[] };
+      }
+    >;
   };
 
   it.each(["staging", "production"])("%s has rate limits", (name) => {
@@ -64,6 +71,11 @@ describe("deployed config keeps AI off", () => {
 
   it("production keeps AI off", () => {
     expect(config.env.production!.vars.AI_ENABLED).toBe("false");
+    expect(config.env.production!.queues).toBeUndefined();
+  });
+
+  it("staging binds its own AI queue, so tuning jobs can run once the key secret exists", () => {
+    expect(config.env.staging!.queues?.producers).toEqual([{ binding: "AI_QUEUE", queue: "rank-zero-ai-staging" }]);
   });
 
   it("staging AI (owner decision 2026-12-11) is the chosen model, low-capped, with a fallback", () => {
