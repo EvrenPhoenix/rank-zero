@@ -48,7 +48,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 3. **Ongoing UI polish with Evren's "Claude Duet" chat** (Evren's ask, 2026-12-10). Evren said: "Don't ask for ok. Just automate."
    - Keep making small, mergeable improvements (UI and everything else), each through its own PR. Merge once CI is green.
    - After each one, send a short report to the Duet session: what changed, what to improve next, and what's needed from Evren. Use `send_message` to the session that last messaged you from the Duet chat. It reviews and replies.
-   - The Duet session ended around 19:10Z on 2026-12-10, so the #33/#34 report was not delivered. Reports resume when a new Duet message arrives (reply to that session id).
+   - Latest ask (2026-12-12, session `session_01MCZvRHUsFMZbbYMQL6b8Xn`): "Please keep improving the app's UI on an ongoing basis." Send reports there until a newer session writes.
    - Still Evren's call: anything costing money or outside the repo. (Phase 2 started on Evren's OK, 2026-12-11.)
    - Done so far:
      - #29: new app icon (`docs/brand/`) and the "System" look (`SystemFx.kt`).
@@ -63,7 +63,8 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #51: **Halo look** (Evren switched from Hairline after trying it): gradient-edged glowing panels, gradient pill buttons, ring badge with XP arc, gradient bars, dot labels, round figure discs. Wording fix kept.
      - #49: screenshots for Sign-in, Onboarding (5 steps) and Awakening (incl. result): 25 shots, every screen covered. Polish from them: outline buttons as tall as primary ones, stepper value centred, a ring marks the picked sigil, Back is an outline button.
      - #53: screenshot comparison: every shot is checked against a stored half-size PNG (`app/src/test/screenshots/`), so an accidental UI change fails CI. Fonts were already identical locally and on CI; the Today greeting now takes a fixed hour in tests. Re-record command in CLAUDE.md.
-   - Ideas queued: none right now; Phase 2 (Parties) waits on Evren's OK.
+     - #58: Titles show how close each locked title is ("4 / 7" with a bar; the server sends `progress`), a rarity tag on every title, and locked titles sorted by closeness.
+   - Ideas queued: Today's raw ISO date as "Fri, Dec 11"; one header style across the tabs (Party has a big title, the others don't); a lighter Settings privacy window.
 4. Decisions done (2026-12-11):
    - #36: AI opt-in (migration 0005, Settings switch).
    - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.

@@ -1,4 +1,4 @@
-import { gameConfig, RANKS, type GameConfig, type Rank, type Track } from "./config";
+import { gameConfig, RANKS, type GameConfig, type Rank, type TitleDef, type Track } from "./config";
 
 export interface PersonalBest {
   track: Track;
@@ -66,4 +66,40 @@ export function newTitles(facts: TitleFacts, owned: readonly string[], cfg: Game
       }
     })
     .map((t) => t.id);
+}
+
+export interface TitleProgress {
+  current: number;
+  target: number;
+}
+
+/**
+ * How far a Challenger is toward a title, for conditions that count up (quests, best streak,
+ * stages, hard ratings...). Null for one-off moments (time of day) and party titles. Display only:
+ * it never awards anything; newTitles does.
+ */
+export function titleProgress(title: TitleDef, facts: Omit<TitleFacts, "lastCompletionHour">): TitleProgress | null {
+  const c = title.condition;
+  const of = (current: number, target: number) => ({ current: Math.max(0, Math.min(current, target)), target });
+  switch (c.type) {
+    case "questsCompleted":
+      return of(facts.questsCompleted, c.min);
+    case "streak":
+      return of(facts.bestStreak, c.min);
+    case "trackStage":
+      return of(facts.trackStages[c.track] ?? 0, c.min);
+    case "best":
+      return of(
+        Math.max(0, ...facts.bests.filter((b) => b.track === c.track && b.amount >= c.minAmount).map((b) => b.stage)),
+        c.minStage,
+      );
+    case "slippingCompleted":
+      return of(facts.slippingCompleted, c.min);
+    case "hardRatings":
+      return of(facts.hardRatings, c.min);
+    case "completedBeforeHour":
+    case "completedFromHour":
+    case "riftCleared":
+      return null;
+  }
 }

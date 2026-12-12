@@ -173,7 +173,14 @@ describe("daily quests", () => {
       (await call("/v1/me/title", { method: "PUT", token: u.accessToken, body: { titleId: "first_step" } })).body,
     ).toEqual({ equippedTitleId: "first_step" });
     const titles = await call("/v1/titles", { token: u.accessToken });
-    expect(titles.body!.titles).toContainEqual(expect.objectContaining({ id: "first_step", unlocked: true }));
+    expect(titles.body!.titles).toContainEqual(
+      expect.objectContaining({ id: "first_step", unlocked: true, progress: null }),
+    );
+    // Locked titles that count up say how far along the Challenger is; one-off moments don't.
+    expect(titles.body!.titles).toContainEqual(
+      expect.objectContaining({ id: "ten_quests", unlocked: false, progress: { current: 1, target: 10 } }),
+    );
+    expect(titles.body!.titles).toContainEqual(expect.objectContaining({ id: "midnight_grinder", progress: null }));
   });
 });
 

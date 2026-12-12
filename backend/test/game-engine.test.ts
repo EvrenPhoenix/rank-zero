@@ -10,6 +10,7 @@ import {
   generateQuest,
   isoWeekday,
   newTitles,
+  titleProgress,
   placeAwakening,
   questBonusXp,
   restDays,
@@ -320,6 +321,31 @@ describe("ranks and titles", () => {
     };
     expect(newTitles(facts, [])).toEqual(["first_step", "spark_3", "wall_breaker", "dawn_patrol"]);
     expect(newTitles(facts, ["first_step", "spark_3", "wall_breaker", "dawn_patrol"])).toEqual([]);
+  });
+  it("reports progress toward titles that count up, capped at the target", () => {
+    const facts = {
+      questsCompleted: 4,
+      bestStreak: 9,
+      trackStages: { push: 2, legs: 0, core: 0, cardio: 0 },
+      bests: [
+        { track: "push" as const, stage: 3, amount: 4 },
+        { track: "push" as const, stage: 4, amount: 0 },
+      ],
+      slippingCompleted: 0,
+      hardRatings: 2,
+    };
+    const byId = (id: string) =>
+      titleProgress(
+        cfg.titles.find((t) => t.id === id)!,
+        facts,
+      );
+    expect(byId("ten_quests")).toEqual({ current: 4, target: 10 });
+    expect(byId("week_warden")).toEqual({ current: 7, target: 7 });
+    expect(byId("iron_habit")).toEqual({ current: 9, target: 30 });
+    expect(byId("floor_is_mine")).toEqual({ current: 3, target: 5 }); // stage 4 had no full rep
+    expect(byId("honest_effort")).toEqual({ current: 2, target: 10 });
+    expect(byId("dawn_patrol")).toBeNull();
+    expect(byId("rift_sealer")).toBeNull();
   });
 });
 

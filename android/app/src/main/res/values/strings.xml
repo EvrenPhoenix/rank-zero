@@ -167,6 +167,11 @@
     <string name="titles_equipped">Equipped</string>
     <string name="titles_locked">Locked</string>
     <string name="titles_progress">%1$d of %2$d unlocked</string>
+    <string name="titles_progress_count">%1$d / %2$d</string>
+    <string name="titles_rarity_common">Common</string>
+    <string name="titles_rarity_rare">Rare</string>
+    <string name="titles_rarity_epic">Epic</string>
+    <string name="titles_rarity_legendary">Legendary</string>
     <string name="titles_none_yet">No titles yet. Finish your first quest to earn one.</string>
 
     <string name="settings_reminders">Daily reminder</string>

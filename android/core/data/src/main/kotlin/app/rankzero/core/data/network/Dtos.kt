@@ -135,7 +135,17 @@ data class AwakeningResultDto(val tracks: List<TrackProgressDto>, val stats: Sta
 @Serializable data class EquipTitleResponse(val equippedTitleId: String?)
 @Serializable data class AiTuningRequest(val enabled: Boolean)
 @Serializable data class AiTuningResponse(val aiTuning: Boolean)
-@Serializable data class TitleDto(val id: String, val category: String, val rarity: String, val unlocked: Boolean)
+/** How far along a locked title that counts up is (quests, best streak, stages...); null otherwise. */
+@Serializable data class TitleProgressDto(val current: Int, val target: Int)
+
+@Serializable
+data class TitleDto(
+    val id: String,
+    val category: String,
+    val rarity: String,
+    val unlocked: Boolean,
+    val progress: TitleProgressDto? = null,
+)
 @Serializable data class TitlesDto(val titles: List<TitleDto>)
 
 // ------------------------------------------------------------------ quests

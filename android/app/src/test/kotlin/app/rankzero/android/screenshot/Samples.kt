@@ -19,6 +19,7 @@ import app.rankzero.core.data.network.SettingsDto
 import app.rankzero.core.data.network.StatsDto
 import app.rankzero.core.data.network.StatusDto
 import app.rankzero.core.data.network.TitleDto
+import app.rankzero.core.data.network.TitleProgressDto
 import app.rankzero.core.data.network.TrackProgressDto
 
 /** Sample state for the screenshot tests, built from real ladder and title ids in shared/game-config. */
@@ -142,16 +143,18 @@ internal object Samples {
     )
 
     private val allTitles = listOf(
-        TitleDto("first_step", "first", "common", false),
-        TitleDto("spark_3", "streak", "common", false),
-        TitleDto("ten_quests", "volume", "rare", false),
-        TitleDto("week_warden", "streak", "rare", false),
-        TitleDto("wall_breaker", "first", "common", false),
-        TitleDto("iron_habit", "streak", "epic", false),
-        TitleDto("unbroken", "streak", "legendary", false),
+        TitleDto("first_step", "first", "common", false, TitleProgressDto(0, 1)),
+        TitleDto("spark_3", "streak", "common", false, TitleProgressDto(2, 3)),
+        TitleDto("ten_quests", "first", "common", false, TitleProgressDto(4, 10)),
+        TitleDto("week_warden", "streak", "rare", false, TitleProgressDto(4, 7)),
+        TitleDto("wall_breaker", "first", "common", false, TitleProgressDto(0, 1)),
+        TitleDto("iron_habit", "streak", "epic", false, TitleProgressDto(4, 30)),
+        TitleDto("unbroken", "streak", "legendary", false, TitleProgressDto(4, 100)),
+        TitleDto("dawn_patrol", "fun", "common", false),
     )
 
-    fun titles(unlocked: Int) = allTitles.mapIndexed { i, t -> t.copy(unlocked = i < unlocked) }
+    /** The first [unlocked] titles are owned (no progress then, as the server sends). */
+    fun titles(unlocked: Int) = allTitles.mapIndexed { i, t -> if (i < unlocked) t.copy(unlocked = true, progress = null) else t }
 
     const val MY_ID = "u-kestrel"
 
