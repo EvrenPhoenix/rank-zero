@@ -63,9 +63,10 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
      - #51: **Halo look** (Evren switched from Hairline after trying it): gradient-edged glowing panels, gradient pill buttons, ring badge with XP arc, gradient bars, dot labels, round figure discs. Wording fix kept.
      - #49: screenshots for Sign-in, Onboarding (5 steps) and Awakening (incl. result): 25 shots, every screen covered. Polish from them: outline buttons as tall as primary ones, stepper value centred, a ring marks the picked sigil, Back is an outline button.
      - #53: screenshot comparison: every shot is checked against a stored half-size PNG (`app/src/test/screenshots/`), so an accidental UI change fails CI. Fonts were already identical locally and on CI; the Today greeting now takes a fixed hour in tests. Re-record command in CLAUDE.md.
+     - #60: Settings privacy split into "Your data" (one short line, "Read more" for the rest, Download my data) and "Account" (Sign out, Delete). The AI switch keeps its full text: it is the consent.
      - #59: one header style on every tab (`ui/ScreenHeader.kt`: Today greeting, Status, Party, Titles with "x of n unlocked", Settings); Today's quest date reads "FRI, DEC 11" (`friendlyDate`, phone's language); the Status window is labelled "Challenger" so "Status" isn't said twice.
      - #58: Titles show how close each locked title is ("4 / 7" with a bar; the server sends `progress`), a rarity tag on every title, and locked titles sorted by closeness.
-   - Ideas queued: a lighter Settings privacy window (short line + "Read more"); more experience polish found in the screenshots.
+   - Ideas queued: more experience polish found in the screenshots (e.g. Exercise and Check-in flow, empty Party states).
 4. Decisions done (2026-12-11):
    - #36: AI opt-in (migration 0005, Settings switch).
    - #37: staging laguna + nemotron fallback, cap 50, `AI_ENABLED="true"`, inert without the key.
