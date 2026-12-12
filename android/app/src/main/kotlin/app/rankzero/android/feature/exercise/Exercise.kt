@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -78,6 +80,9 @@ class ExerciseViewModel @Inject constructor(private val quests: QuestRepository,
     /** The next unfinished exercise of the same quest (null once this was the last one). */
     lateinit var next: StateFlow<QuestExerciseDto?>
 
+    /** Where this exercise sits in the quest: (number from 1, count), or null before the quest loads. */
+    lateinit var step: StateFlow<Pair<Int, Int>?>
+
     fun bind(date: String, position: Int) {
         if (this::exercise.isInitialized) return
         this.date = date
@@ -87,6 +92,10 @@ class ExerciseViewModel @Inject constructor(private val quests: QuestRepository,
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
         next = quest.map { q -> q?.exercises?.firstOrNull { !it.finalized && it.position != position } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        step = quest.map { q ->
+            val list = q?.exercises.orEmpty()
+            list.indexOfFirst { it.position == position }.takeIf { it >= 0 }?.let { it + 1 to list.size }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
 
     fun setDone(setIndex: Int, amount: Int) = viewModelScope.launch { quests.completeSet(date, position, setIndex, amount) }
@@ -103,8 +112,9 @@ fun ExerciseScreen(date: String, position: Int, onClose: () -> Unit, onNext: (In
     val ex by vm.exercise.collectAsStateWithLifecycle()
     val next by vm.next.collectAsStateWithLifecycle()
     val xp by vm.xp.collectAsStateWithLifecycle()
+    val step by vm.step.collectAsStateWithLifecycle()
     val e = ex ?: return
-    ExerciseContent(e, next, xp, onClose, onNext, onSetDone = { i, amount -> vm.setDone(i, amount) }, onRate = { vm.rate(it) })
+    ExerciseContent(e, next, xp, onClose, onNext, onSetDone = { i, amount -> vm.setDone(i, amount) }, onRate = { vm.rate(it) }, step = step)
 }
 
 /** One exercise drawn from plain state, so screenshot tests can show it without a ViewModel. */
@@ -117,6 +127,7 @@ internal fun ExerciseContent(
     onNext: (Int) -> Unit,
     onSetDone: (setIndex: Int, amount: Int) -> Unit,
     onRate: (String) -> Unit,
+    step: Pair<Int, Int>? = null,
 ) {
     val scroll = rememberScrollState()
     // Bring the finish card into view the moment the exercise is rated.
@@ -138,7 +149,18 @@ internal fun ExerciseContent(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BackHeader(exerciseName(e.exerciseId), onBack = onClose, titleStyle = MaterialTheme.typography.headlineMedium)
+        BackHeader(exerciseName(e.exerciseId), onBack = onClose, titleStyle = MaterialTheme.typography.headlineMedium) {
+            // "2 / 4": where this exercise sits in today's quest (read out in full by TalkBack).
+            step?.takeIf { it.second > 1 }?.let { (n, of) ->
+                val desc = stringResource(R.string.ex_step_desc, n, of)
+                Text(
+                    stringResource(R.string.ex_step, n, of),
+                    Modifier.padding(end = 4.dp).semantics { contentDescription = desc },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = RzColors.Cyan,
+                )
+            }
+        }
         ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.fillMaxWidth().height(200.dp), framed = true)
         if (e.adapted) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -247,8 +269,18 @@ private fun SetRow(index: Int, label: String, done: Int?, doneLabel: String, isN
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ex_set, index + 1), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-                Text(if (done != null) "$doneLabel ✓" else label, style = MaterialTheme.typography.titleLarge, color = if (done != null) RzColors.Success else RzColors.TextPrimary)
+                Text(
+                    if (done != null) doneLabel else label,
+                    style = MaterialTheme.typography.titleLarge,
+                    // Done sets read green, the set to do now bright, the ones after it quieter.
+                    color = when {
+                        done != null -> RzColors.Success
+                        isNext || finalized -> RzColors.TextPrimary
+                        else -> RzColors.TextMuted
+                    },
+                )
             }
+            if (done != null) RzIconView(RzIcon.CHECK, RzColors.Success, size = 24.dp)
             if (!finalized) {
                 if (done == null && isNext) GlowButton(stringResource(R.string.ex_tap_done), onClick = onDone)
                 else if (done != null) TextButton(onClick = onAdjust) { Text(stringResource(R.string.ex_adjust)) }
