@@ -61,6 +61,8 @@ data class SettingsDto(
     val startDate: String? = null,
     /** Opted in to System tuning (AI); off by default (ADR-0013). */
     val aiTuning: Boolean = false,
+    /** Opted in to Personalisation: System tuning also sees goals, limitations and the note. Needs [aiTuning]. */
+    val aiPersonal: Boolean = false,
 )
 
 @Serializable
@@ -134,7 +136,8 @@ data class AwakeningResultDto(val tracks: List<TrackProgressDto>, val stats: Sta
 @Serializable data class EquipTitleRequest(val titleId: String?)
 @Serializable data class EquipTitleResponse(val equippedTitleId: String?)
 @Serializable data class AiTuningRequest(val enabled: Boolean)
-@Serializable data class AiTuningResponse(val aiTuning: Boolean)
+@Serializable data class AiTuningResponse(val aiTuning: Boolean, val aiPersonal: Boolean = false)
+@Serializable data class AiPersonalResponse(val aiPersonal: Boolean)
 /** How far along a locked title that counts up is (quests, best streak, stages...); null otherwise. */
 @Serializable data class TitleProgressDto(val current: Int, val target: Int)
 

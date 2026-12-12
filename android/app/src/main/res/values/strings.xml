@@ -204,8 +204,11 @@
     <string name="settings_more">Read more</string>
     <string name="settings_less">Show less</string>
     <string name="settings_ai_title">System tuning (AI)</string>
-    <string name="settings_ai_body">Let the System adjust your daily quest to how you feel. To do this, your goals, limitations, note, recent quests and check-ins are sent to our AI provider, NVIDIA. Never your name, email or account ID. You can turn this off any time.</string>
-    <string name="settings_privacy_ai">If you turn on System tuning, that info (without your name or email) is sent to our AI provider to adjust your quest.</string>
+    <string name="settings_ai_body">Let the System adjust your daily quest to how you feel. To do this, your recent quests and check-ins are sent to our AI provider, NVIDIA. Never your name, email or account ID. You can turn this off any time.</string>
+    <string name="settings_ai_personal_title">Personalisation</string>
+    <string name="settings_ai_personal_body">Also send your goals, limitations and note, so the adjustments fit you better.</string>
+    <string name="settings_ai_personal_needs">Turn on System tuning first. Then you can also send your goals, limitations and note.</string>
+    <string name="settings_privacy_ai">If you turn on System tuning, your recent quests and check-ins are sent to our AI provider to adjust your quest (with Personalisation, also your goals, limitations and note). Never your name or email.</string>
     <string name="settings_version">Version %1$s</string>
 
     <string name="notif_channel">Daily quest reminders</string>

@@ -27,6 +27,7 @@
 
 **Owner decisions (2026-12-11).**
 - **Opt-in, off by default.** A Challenger switches on "System tuning (AI)" in Settings (`PUT /v1/me/ai-tuning`, stored as `player_settings.ai_tuning_at`, migration 0005). The cron, the check-in trigger and `tuneQuest` itself skip everyone else (`not_opted_in`), so nothing about them is sent to the provider. The switch is only shown where AI is live (`/v1/me` → `aiAvailable`), or while it is still on, so it can always be switched off.
+- **Personalisation, a second opt-in (owner decision 2026-12-12).** Under System tuning, "Personalisation" (`PUT /v1/me/ai-personal`, `player_settings.ai_personal_at`, migration 0010) lets the model also see goals, limitations and the Challenger's note. Without it the model sees only recent workouts, ratings, streak, training days and check-ins (goals and limitations go as empty lists, the note as ""). It can only be switched on while System tuning is on, and switching System tuning off clears it.
 - **Model:** `poolside/laguna-xs-2.1` with `AI_REASONING_EFFORT="none"`; fallback `nvidia/nemotron-3.5-super-vl-120b-a12b` (`AI_FALLBACK_MODEL`) when the primary fails (`docs/ai-eval.md`).
 - **Staging only, `AI_DAILY_CAP="50"`, about a week** of own testing. It goes live there once the fresh NVIDIA key is a staging secret and the queue exists (`docs/deploy.md` "Switching AI on").
 - Before real users: check NVIDIA's API terms on data retention and training use.
