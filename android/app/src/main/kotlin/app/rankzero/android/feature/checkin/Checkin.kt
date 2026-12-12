@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -118,9 +119,9 @@ internal fun CheckinContent(
             Scale(stringResource(R.string.checkin_soreness), stringArrayResource(R.array.checkin_soreness_words), soreness) { soreness = it }
             Scale(stringResource(R.string.checkin_sleep), stringArrayResource(R.array.checkin_sleep_words), sleep) { sleep = it }
             Text(stringResource(R.string.checkin_pain), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RzChip(stringResource(R.string.checkin_no), !pain, { pain = false })
-                RzChip(stringResource(R.string.checkin_yes), pain, { pain = true })
+            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RzChip(stringResource(R.string.checkin_no), !pain, { pain = false }, role = Role.RadioButton)
+                RzChip(stringResource(R.string.checkin_yes), pain, { pain = true }, role = Role.RadioButton)
             }
             if (pain) {
                 RzTextField(area, { area = it.take(80) }, stringResource(R.string.checkin_pain_where), Modifier.fillMaxWidth())
@@ -147,7 +148,7 @@ private fun Scale(label: String, words: Array<String>, value: Int, onChange: (In
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (1..5).forEach { v ->
-                RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { stateDescription = words[v - 1] })
+                RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { stateDescription = words[v - 1] }, role = Role.RadioButton)
             }
         }
         Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
