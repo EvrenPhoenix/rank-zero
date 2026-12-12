@@ -2,6 +2,7 @@ package app.rankzero.android.feature.settings
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,9 +134,20 @@ internal fun SettingsContent(
                 }
             }
         }
-        SystemWindow(emphasis = false) {
-            Text(stringResource(R.string.settings_privacy) + if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else "", style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+        SystemWindow(label = stringResource(R.string.settings_data), emphasis = false) {
+            var more by rememberSaveable { mutableStateOf(false) }
+            Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+            AnimatedVisibility(more) {
+                Text(
+                    stringResource(R.string.settings_privacy_more) + if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RzColors.TextMuted,
+                )
+            }
+            TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.settings_less else R.string.settings_more)) }
             LineButton(stringResource(R.string.settings_export), onClick = onExport, modifier = Modifier.fillMaxWidth())
+        }
+        SystemWindow(label = stringResource(R.string.settings_account), emphasis = false) {
             LineButton(stringResource(R.string.settings_signout), onClick = onSignOut, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) }
         }

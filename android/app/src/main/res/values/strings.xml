@@ -181,7 +181,12 @@
     <string name="settings_delete">Delete my account</string>
     <string name="settings_delete_confirm">This signs you out everywhere and erases your progress after 30 days. Continue?</string>
     <string name="settings_signout">Sign out</string>
-    <string name="settings_privacy">Privacy: we store your progress and the health info you give us to keep quests safe. Nothing is sold or shared. Full policy coming before public launch.</string>
+    <string name="settings_data">Your data</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_privacy">We keep your progress and the health info you give us only to keep your quests safe. Nothing is sold or shared.</string>
+    <string name="settings_privacy_more">You can download all of it below, or delete your account any time: everything is erased 30 days later. The full privacy policy comes before public launch.</string>
+    <string name="settings_more">Read more</string>
+    <string name="settings_less">Show less</string>
     <string name="settings_ai_title">System tuning (AI)</string>
     <string name="settings_ai_body">Let the System adjust your daily quest to how you feel. To do this, your goals, limitations, note, recent quests and check-ins are sent to our AI provider, NVIDIA. Never your name, email or account ID. You can turn this off any time.</string>
     <string name="settings_privacy_ai">If you turn on System tuning, that info (without your name or email) is sent to our AI provider to adjust your quest.</string>
