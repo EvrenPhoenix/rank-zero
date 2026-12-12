@@ -187,6 +187,7 @@
 
     <string name="settings_reminders">Daily reminder</string>
     <string name="settings_reminder_off">Turn off</string>
+    <string name="settings_reminder_hint">One nudge at this time, only on days your quest isn\'t done yet.</string>
     <string name="settings_reminder_on">Turn on (18:00)</string>
     <string name="settings_export">Download my data</string>
     <string name="settings_delete">Delete my account</string>
