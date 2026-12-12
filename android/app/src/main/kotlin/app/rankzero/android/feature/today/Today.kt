@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -175,13 +176,24 @@ internal fun TodayContent(
                 SystemLabel(stringResource(R.string.today_then))
                 rest.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
             }
-            LineButton(term("daily_checkin"), onClick = { onCheckin(q.date) }, modifier = Modifier.align(Alignment.CenterHorizontally))
+            if (q.checkedIn) CheckinDone(Modifier.align(Alignment.CenterHorizontally)) { onCheckin(q.date) }
+            else LineButton(term("daily_checkin"), onClick = { onCheckin(q.date) }, modifier = Modifier.align(Alignment.CenterHorizontally))
         } else {
             // Rest day or quest complete: the check-in is the one thing left to do.
-            DoneCard(restDay = q.exercises.isEmpty())
+            DoneCard(restDay = q.exercises.isEmpty(), checkedIn = q.checkedIn)
             q.exercises.forEach { e -> ExerciseRow(e) { onOpenExercise(q.date, e.position) } }
-            GlowButton(term("daily_checkin"), onClick = { onCheckin(q.date) }, modifier = Modifier.fillMaxWidth())
+            if (q.checkedIn) CheckinDone(Modifier.align(Alignment.CenterHorizontally)) { onCheckin(q.date) }
+            else GlowButton(term("daily_checkin"), onClick = { onCheckin(q.date) }, modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+/** Shown once today's check-in is saved: a calm confirmation, and a way to change the answers. */
+@Composable
+private fun CheckinDone(modifier: Modifier = Modifier, onUpdate: () -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.today_checkin_done), style = MaterialTheme.typography.labelLarge, color = RzColors.Success)
+        TextButton(onClick = onUpdate) { Text(stringResource(R.string.today_checkin_update)) }
     }
 }
 
@@ -268,12 +280,18 @@ private fun NextUp(e: QuestExerciseDto, onStart: () -> Unit) {
 }
 
 @Composable
-private fun DoneCard(restDay: Boolean) {
+private fun DoneCard(restDay: Boolean, checkedIn: Boolean) {
     SystemWindow(label = term(if (restDay) "rest_day" else "daily_quest"), modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!restDay) RzIconView(RzIcon.CHECK, RzColors.Success, size = 32.dp)
             Text(
-                stringResource(if (restDay) R.string.today_rest_body else R.string.today_done_body),
+                stringResource(
+                    when {
+                        restDay -> R.string.today_rest_body
+                        checkedIn -> R.string.today_done_body_checked
+                        else -> R.string.today_done_body
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RzColors.TextMuted,
             )

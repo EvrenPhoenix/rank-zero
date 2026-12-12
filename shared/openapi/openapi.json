@@ -692,6 +692,10 @@
               "null"
             ]
           },
+          "checkedIn": {
+            "type": "boolean",
+            "description": "The daily check-in for this date is saved"
+          },
           "exercises": {
             "type": "array",
             "items": {
@@ -708,6 +712,7 @@
           "messageKey",
           "completion",
           "completedAt",
+          "checkedIn",
           "exercises"
         ]
       },

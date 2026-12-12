@@ -130,6 +130,7 @@ export const QuestSchema = z
     messageKey: z.string(),
     completion: z.number().int(),
     completedAt: z.number().int().nullable(),
+    checkedIn: z.boolean().openapi({ description: "The daily check-in for this date is saved" }),
     exercises: z.array(QuestExerciseSchema),
   })
   .openapi("Quest");

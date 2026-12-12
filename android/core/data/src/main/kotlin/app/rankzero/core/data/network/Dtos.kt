@@ -175,6 +175,8 @@ data class QuestDto(
     val messageKey: String,
     val completion: Int,
     val completedAt: Long? = null,
+    /** The daily check-in for this date is saved (set at once offline, confirmed by the server). */
+    val checkedIn: Boolean = false,
     val exercises: List<QuestExerciseDto>,
     /** rules | rules_local | ai. "ai" = the System tuned today's quest (ADR-0013). */
     val source: String = "rules",
