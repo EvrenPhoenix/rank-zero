@@ -62,6 +62,8 @@ export interface StoredQuest extends Omit<Quest, "exercises"> {
   source: QuestSource;
   completion: number;
   completedAt: number | null;
+  /** The daily check-in for this date is saved (it is optional, but shown on Today). */
+  checkedIn: boolean;
   exercises: StoredExercise[];
 }
 
@@ -99,7 +101,9 @@ async function requireReady(
 
 export async function loadQuest(db: D1Database, userId: string, date: string): Promise<StoredQuest | null> {
   const q = await db
-    .prepare("SELECT * FROM daily_quests WHERE user_id = ? AND local_date = ?")
+    .prepare(
+      "SELECT q.*, EXISTS (SELECT 1 FROM checkins c WHERE c.user_id = q.user_id AND c.local_date = q.local_date) AS checked_in FROM daily_quests q WHERE q.user_id = ? AND q.local_date = ?",
+    )
     .bind(userId, date)
     .first<Record<string, string | number | null>>();
   if (!q) return null;
@@ -116,6 +120,7 @@ export async function loadQuest(db: D1Database, userId: string, date: string): P
     messageKey: String(q.message_key),
     completion: Number(q.completion),
     completedAt: (q.completed_at as number | null) ?? null,
+    checkedIn: Number(q.checked_in) === 1,
     exercises: results.map((e) => ({
       position: Number(e.position),
       track: e.track as QuestExercise["track"],
