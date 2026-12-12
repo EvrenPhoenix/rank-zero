@@ -200,8 +200,9 @@ private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (Strin
                 }
             }
         }
+        // The stats sit in their own window, like the starting point above and Status later on.
         AnimatedVisibility(shown >= 6, enter = fadeIn(tween(600))) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SystemWindow(label = stringResource(R.string.awk_result_stats), emphasis = false, modifier = Modifier.fillMaxWidth()) {
                 StatRow(term("stat_strength"), r.stats.strength, r.stats.strength / 20f)
                 StatRow(term("stat_endurance"), r.stats.endurance, r.stats.endurance / 20f)
                 StatRow(term("stat_agility"), r.stats.agility, r.stats.agility / 20f)
