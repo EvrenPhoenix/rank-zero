@@ -81,7 +81,7 @@ fun CelebrationOverlay(c: Celebration, onDismiss: () -> Unit, onEquipTitle: (Str
         "level_up" -> Notice(
             label = stringResource(R.string.celebrate_level_label),
             title = stringResource(R.string.celebrate_level, c.data.int("to") ?: 0),
-            body = null,
+            body = systemLine("level_up"),
             onDismiss = onDismiss,
         )
         else -> LaunchedEffect(c.id) { onDismiss() }
