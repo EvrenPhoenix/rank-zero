@@ -6,6 +6,7 @@ import app.rankzero.core.data.database.PendingOpEntity
 import app.rankzero.core.data.database.QuestEntity
 import app.rankzero.core.data.database.SnapshotEntity
 import app.rankzero.core.data.network.MeDto
+import app.rankzero.core.data.network.QuestCheckinDto
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.network.QuestsDto
@@ -108,8 +109,10 @@ class QuestRepositoryTest {
         seed(quest())
         fake.online = false
         assertThat(repo.quest("2026-12-07")!!.checkedIn).isFalse()
-        repo.checkin("2026-12-07", energy = 3, soreness = 2, sleep = 3, pain = false, painArea = null)
+        repo.checkin("2026-12-07", energy = 4, soreness = 1, sleep = 2, pain = true, painArea = "knee")
         assertThat(repo.quest("2026-12-07")!!.checkedIn).isTrue()
+        // The answers are kept, so "Update" opens with them.
+        assertThat(repo.quest("2026-12-07")!!.checkin).isEqualTo(QuestCheckinDto(4, 1, 2, true, "knee"))
         assertThat(dao.ops.value).hasSize(1)
     }
 
