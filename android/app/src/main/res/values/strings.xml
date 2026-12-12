@@ -208,6 +208,7 @@
     <!-- Party (ADR-0014). Game words (Rift, Party) come from game-strings via term(). -->
     <string name="party_intro">Train with up to 4 friends. Every quest you finish hits your party\'s weekly %1$s, and clearing it gives everyone XP.</string>
     <string name="party_create">Create a party</string>
+    <string name="party_friends_label">With friends</string>
     <string name="party_join_label">Join with a code</string>
     <string name="party_code_field">Invite code</string>
     <string name="party_join">Join</string>

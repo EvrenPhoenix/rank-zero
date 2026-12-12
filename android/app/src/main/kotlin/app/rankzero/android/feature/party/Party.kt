@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -205,28 +210,43 @@ private fun NoParty(
     onFindMatch: () -> Unit,
     onStopMatch: () -> Unit,
 ) {
-    SystemWindow(label = term("party"), emphasis = true) {
+    // While a search runs it is the one thing going on, so it comes first.
+    if (matching) FindWindow(busy, matching = true, onFindMatch, onStopMatch)
+    SystemWindow(label = stringResource(R.string.party_friends_label), emphasis = !matching) {
         Text(stringResource(R.string.party_intro, term("rift")), color = RzColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.padding(top = 16.dp))
-        GlowButton(stringResource(R.string.party_create), onCreate, Modifier.fillMaxWidth(), enabled = !busy, loading = busy)
+        GlowButton(stringResource(R.string.party_create), onCreate, Modifier.fillMaxWidth().padding(top = 4.dp), enabled = !busy, loading = busy)
     }
     var code by rememberSaveable { mutableStateOf("") }
+    val canJoin = !busy && code.isNotBlank()
     SystemWindow(label = stringResource(R.string.party_join_label)) {
-        RzTextField(code, { code = it.take(20) }, stringResource(R.string.party_code_field), Modifier.fillMaxWidth())
-        Spacer(Modifier.padding(top = 12.dp))
-        LineButton(stringResource(R.string.party_join), { onJoin(code) }, Modifier.fillMaxWidth(), enabled = !busy && code.isNotBlank())
+        RzTextField(
+            code,
+            { code = it.take(20) },
+            stringResource(R.string.party_code_field),
+            Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Go,
+            ),
+            keyboardActions = KeyboardActions(onGo = { if (canJoin) onJoin(code) }),
+        )
+        LineButton(stringResource(R.string.party_join), { onJoin(code) }, Modifier.fillMaxWidth(), enabled = canJoin)
     }
-    // Strangers (ADR-0014): 18+ only, signals only. The server checks the age.
-    SystemWindow(label = stringResource(R.string.party_find_label)) {
+    if (!matching) FindWindow(busy, matching = false, onFindMatch, onStopMatch)
+}
+
+/** Strangers (ADR-0014): 18+ only, signals only. The server checks the age. */
+@Composable
+private fun FindWindow(busy: Boolean, matching: Boolean, onFindMatch: () -> Unit, onStopMatch: () -> Unit) {
+    SystemWindow(label = stringResource(R.string.party_find_label), emphasis = matching) {
         if (matching) {
             SystemStatus(stringResource(R.string.party_finding_status), RzColors.Cyan, pulsing = true)
-            Spacer(Modifier.padding(top = 8.dp))
             Text(stringResource(R.string.party_finding), color = RzColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.padding(top = 12.dp))
             LineButton(stringResource(R.string.party_find_stop), onStopMatch, Modifier.fillMaxWidth(), enabled = !busy)
         } else {
             Text(stringResource(R.string.party_find_intro), color = RzColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.padding(top = 12.dp))
             LineButton(stringResource(R.string.party_find), onFindMatch, Modifier.fillMaxWidth(), enabled = !busy)
         }
     }
@@ -267,7 +287,6 @@ private fun InParty(
 
     SystemWindow(label = stringResource(R.string.party_chat_label)) {
         Text(stringResource(R.string.party_chat_hint), color = RzColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.padding(top = 12.dp))
         GlowButton(stringResource(R.string.party_chat_open), onOpenChat, Modifier.fillMaxWidth())
     }
 
@@ -280,13 +299,11 @@ private fun InParty(
                 color = RzColors.Cyan,
             )
             party.inviteExpiresAt?.let { Text(stringResource(R.string.party_invite_until, shortDate(it)), color = RzColors.TextMuted, style = MaterialTheme.typography.bodySmall) }
-            Spacer(Modifier.padding(top = 12.dp))
             GlowButton(stringResource(R.string.party_share), onShare, Modifier.fillMaxWidth())
         } else {
             Text(stringResource(R.string.party_invite_expired), color = RzColors.TextMuted)
         }
         if (iLead) {
-            Spacer(Modifier.padding(top = 10.dp))
             LineButton(stringResource(R.string.party_new_code), onRenew, Modifier.fillMaxWidth(), enabled = !ui.busy)
         }
     }
@@ -324,18 +341,15 @@ private fun RiftWindow(party: PartyDto, onShare: (() -> Unit)?) {
             style = MaterialTheme.typography.titleLarge,
             color = if (cleared) RzColors.Cyan else RzColors.TextPrimary,
         )
-        Spacer(Modifier.padding(top = 10.dp))
         // HP drains in violet; once sealed the bar fills with the cyan-to-violet seal.
         if (cleared) EnergyBar(1f, Modifier.fillMaxWidth())
         else EnergyBar(if (r.hp == 0) 0f else left / r.hp.toFloat(), Modifier.fillMaxWidth(), color = RzColors.Violet)
-        Spacer(Modifier.padding(top = 10.dp))
         Text(
             stringResource(if (cleared) R.string.party_rift_cleared else R.string.party_rift_hint),
             style = MaterialTheme.typography.bodySmall,
             color = if (cleared) RzColors.Cyan else RzColors.TextMuted,
         )
         if (cleared && onShare != null) {
-            Spacer(Modifier.padding(top = 12.dp))
             LineButton(stringResource(R.string.share_rift), onShare, Modifier.fillMaxWidth())
         }
     }
