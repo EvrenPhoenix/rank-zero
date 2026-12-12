@@ -57,4 +57,5 @@ class RootViewModel @Inject constructor(
     }
 
     fun dismissCelebration(id: Long) = viewModelScope.launch { quests.dismissCelebration(id) }
+    fun equipTitle(id: String) = viewModelScope.launch { player.equipTitle(id) }
 }

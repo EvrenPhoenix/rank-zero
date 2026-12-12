@@ -23,6 +23,7 @@ import app.rankzero.android.feature.auth.SignInUi
 import app.rankzero.android.feature.awakening.AwakeningContent
 import app.rankzero.android.feature.awakening.AwkStep
 import app.rankzero.android.feature.awakening.AwkUi
+import app.rankzero.android.feature.celebration.CelebrationOverlay
 import app.rankzero.android.feature.checkin.CheckinContent
 import app.rankzero.android.feature.exercise.ExerciseContent
 import app.rankzero.android.feature.intro.IntroScreen
@@ -30,12 +31,12 @@ import app.rankzero.android.feature.onboarding.OnbStep
 import app.rankzero.android.feature.onboarding.OnbUi
 import app.rankzero.android.feature.onboarding.OnboardingContent
 import app.rankzero.android.feature.party.ChatUi
-import app.rankzero.android.feature.share.ShareCard
-import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.party.PartyChatContent
 import app.rankzero.android.feature.party.PartyContent
 import app.rankzero.android.feature.party.PartyUi
 import app.rankzero.android.feature.settings.SettingsContent
+import app.rankzero.android.feature.share.ShareCard
+import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.status.StatusContent
 import app.rankzero.android.feature.titles.TitlesContent
 import app.rankzero.android.feature.today.TodayContent
@@ -43,6 +44,7 @@ import app.rankzero.android.feature.today.TodayUi
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.network.QuestExerciseDto
+import app.rankzero.core.data.repository.Celebration
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.designsystem.component.AvatarSpec
 import app.rankzero.core.designsystem.component.systemBackdrop
@@ -50,6 +52,10 @@ import app.rankzero.core.designsystem.theme.RankZeroTheme
 import app.rankzero.core.domain.game.Track
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import java.io.File
+import java.time.ZoneOffset
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -58,8 +64,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.time.ZoneOffset
 
 /**
  * Draws every main screen with sample data and saves a PNG of each to
@@ -147,6 +151,16 @@ class ScreenshotTest {
     @Test fun partyNone() = shot("26-party-none") { party(PartyUi(loading = false)) }
 
     @Test fun partyFinding() = shot("32-party-finding") { party(PartyUi(loading = false, matchingSince = "2026-12-11T09:00:00Z")) }
+
+    @Test fun celebrateTitle() = shot("33-celebrate-title") {
+        today(Samples.me(), Samples.quest(doneSets = 99))
+        CelebrationOverlay(Celebration(1, "title_unlocked", buildJsonObject { put("titleId", "spark_3") }), onDismiss = {})
+    }
+
+    @Test fun celebrateLevel() = shot("34-celebrate-level") {
+        today(Samples.me(), Samples.quest(doneSets = 99))
+        CelebrationOverlay(Celebration(2, "level_up", buildJsonObject { put("to", 5) }), onDismiss = {})
+    }
 
     @Test fun party() = shot("27-party") { party(PartyUi(loading = false, party = Samples.party(), myUserId = Samples.MY_ID)) }
 
