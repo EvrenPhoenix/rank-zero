@@ -34,6 +34,7 @@ import app.rankzero.android.feature.share.ShareCardDialog
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.ScreenHeader
+import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
@@ -163,16 +164,18 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
 /** The next rank as a goal: how much is done, and a tick per requirement. */
 @Composable
 private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: GameData) {
-    val items = buildList<Pair<Boolean, String>> {
-        add((level >= n.minLevel) to stringResource(R.string.status_need_level, n.minLevel))
-        if (n.minBestStreak > 0) add((bestStreak >= n.minBestStreak) to stringResource(R.string.status_need_streak, n.minBestStreak))
+    // Each goal with how far along it is ("4 / 6"), where the app knows the current value.
+    val items = buildList {
+        add(Goal(level >= n.minLevel, stringResource(R.string.status_need_level, n.minLevel), stringResource(R.string.status_need_now, level.coerceAtMost(n.minLevel), n.minLevel)))
+        if (n.minBestStreak > 0) {
+            add(Goal(bestStreak >= n.minBestStreak, stringResource(R.string.status_need_streak, n.minBestStreak), stringResource(R.string.status_need_now, bestStreak.coerceAtMost(n.minBestStreak), n.minBestStreak)))
+        }
         n.bests.forEach { b ->
             val ex = gameData.config.stage(Track.valueOf(b.track.uppercase()), b.minStage)
-            val amount = if (ex.unit.name == "SECONDS") "${b.minAmount / 60} min" else "${b.minAmount}"
-            add(b.met to "${exerciseName(ex.id)}: $amount")
+            add(Goal(b.met, stringResource(R.string.status_need_best, exerciseName(ex.id), amountText(b.minAmount, ex.unit.name.lowercase(), ex.perSide)), null))
         }
     }
-    val met = items.count { it.first }
+    val met = items.count { it.ok }
     SystemWindow(label = stringResource(R.string.status_next_rank, n.rank), emphasis = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RankBadge(runCatching { Rank.valueOf(n.rank) }.getOrDefault(Rank.D), size = 40.dp, progress = if (items.isEmpty()) 1f else met / items.size.toFloat())
@@ -181,14 +184,17 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
                 Text(stringResource(R.string.status_goal_progress, met, items.size), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
             }
         }
-        items.forEach { (ok, text) ->
+        items.forEach { g ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (ok) RzIconView(RzIcon.CHECK, RzColors.Success, size = 18.dp) else Spacer(Modifier.size(18.dp))
-                Text(text, color = if (ok) RzColors.Success else RzColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                if (g.ok) RzIconView(RzIcon.CHECK, RzColors.Success, size = 18.dp) else Spacer(Modifier.size(18.dp))
+                Text(g.text, color = if (g.ok) RzColors.Success else RzColors.TextPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                if (!g.ok && g.now != null) Text(g.now, color = RzColors.TextMuted, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
 }
+
+private data class Goal(val ok: Boolean, val text: String, val now: String?)
 
 /** A big number with a small label. */
 @Composable
