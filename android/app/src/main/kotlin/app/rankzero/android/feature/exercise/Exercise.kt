@@ -120,20 +120,25 @@ internal fun ExerciseContent(
     val scroll = rememberScrollState()
     // Bring the finish card into view the moment the exercise is rated.
     LaunchedEffect(e.finalized) { if (e.finalized) scroll.animateScrollTo(scroll.maxValue) }
+    val haptics = rememberSystemHaptics()
     var restLeft by remember { mutableIntStateOf(0) }
     var timerFor by remember { mutableStateOf<Int?>(null) } // set index whose hold/walk timer is running
     var adjusting by remember { mutableStateOf<Int?>(null) }
     val nextSet = e.done.indexOfFirst { it == null }
     val allSetsDone = nextSet == -1
 
-    LaunchedEffect(restLeft) { if (restLeft > 0) { delay(1000); restLeft-- } }
+    // A buzz when rest runs out, so a phone lying on the floor still says "next set".
+    LaunchedEffect(restLeft) { if (restLeft > 0) { delay(1000); restLeft--; if (restLeft == 0) haptics.confirm() } }
+    // After the last set, bring the "how did that feel?" question into view.
+    val rating = allSetsDone && !e.finalized && restLeft == 0
+    LaunchedEffect(rating) { if (rating) scroll.animateScrollTo(scroll.maxValue) }
 
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         BackHeader(exerciseName(e.exerciseId), onBack = onClose, titleStyle = MaterialTheme.typography.headlineMedium)
-        ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.fillMaxWidth().height(200.dp))
+        ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.fillMaxWidth().height(200.dp), framed = true)
         if (e.adapted) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(term("system_tuned"), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
@@ -149,6 +154,13 @@ internal fun ExerciseContent(
             restLeft > 0 -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SystemLabel(stringResource(R.string.ex_rest))
                 TimerRing(restLeft / e.restS.coerceAtLeast(1).toFloat(), "${restLeft}s")
+                if (nextSet >= 0) {
+                    Text(
+                        stringResource(R.string.ex_next, stringResource(R.string.ex_set, nextSet + 1) + " · " + amountText(e.amounts[nextSet], e.unit, e.perSide)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RzColors.TextMuted,
+                    )
+                }
                 TextButton(onClick = { restLeft = 0 }) { Text(stringResource(R.string.action_skip)) }
             }
             timerFor != null -> HoldTimer(seconds = e.amounts[timerFor!!], onFinished = { secs ->
@@ -168,7 +180,7 @@ internal fun ExerciseContent(
             }
         }
 
-        if (allSetsDone && !e.finalized && restLeft == 0) {
+        if (rating) {
             SystemWindow(label = stringResource(R.string.ex_rate_title)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("easy" to R.string.ex_rate_easy, "okay" to R.string.ex_rate_okay, "hard" to R.string.ex_rate_hard).forEach { (k, label) ->
