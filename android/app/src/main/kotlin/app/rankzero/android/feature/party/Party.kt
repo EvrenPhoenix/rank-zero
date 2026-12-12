@@ -228,13 +228,14 @@ private fun NoParty(
         GlowButton(stringResource(R.string.party_create), onCreate, Modifier.fillMaxWidth().padding(top = 4.dp), enabled = !busy, loading = busy)
     }
     var code by rememberSaveable { mutableStateOf("") }
-    val canJoin = !busy && code.isNotBlank()
+    val canJoin = !busy && code.length == INVITE_CODE_LENGTH
     SystemWindow(label = stringResource(R.string.party_join_label)) {
         RzTextField(
             code,
-            { code = it.take(20) },
+            { code = cleanInviteCode(it) },
             stringResource(R.string.party_code_field),
             Modifier.fillMaxWidth(),
+            supportingText = stringResource(R.string.party_code_hint, code.length, INVITE_CODE_LENGTH),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Characters,
                 autoCorrectEnabled = false,
@@ -246,6 +247,22 @@ private fun NoParty(
         LineButton(stringResource(R.string.party_join), { onJoin(code) }, Modifier.fillMaxWidth(), enabled = canJoin)
     }
     if (!matching) FindWindow(busy, matching = false, onFindMatch, onStopMatch)
+}
+
+/** Invite codes are 8 letters and digits (ADR-0014). */
+internal const val INVITE_CODE_LENGTH = 8
+
+private val CODE_IN_TEXT = Regex("""(?<![A-Za-z0-9])([A-Za-z0-9]{4})[ -]?([A-Za-z0-9]{4})(?![A-Za-z0-9])""")
+
+/**
+ * What people type or paste ("abcd-efgh", "ABCD EFGH") becomes the bare code, at most 8 symbols.
+ * A pasted invite message ("… Code: ABCDEFGH") gives its last code-shaped word.
+ */
+internal fun cleanInviteCode(input: String): String {
+    val bare = input.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
+    if (bare.length <= INVITE_CODE_LENGTH) return bare
+    val found = CODE_IN_TEXT.findAll(input).lastOrNull() ?: return bare.take(INVITE_CODE_LENGTH)
+    return (found.groupValues[1] + found.groupValues[2]).uppercase()
 }
 
 /** Strangers (ADR-0014): 18+ only, signals only. The server checks the age. */
