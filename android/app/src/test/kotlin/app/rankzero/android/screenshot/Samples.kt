@@ -113,7 +113,8 @@ internal object Samples {
         exercises = emptyList(),
     )
 
-    fun me(questsCompleted: Int = 9) = MeDto(
+    /** The Challenger after 9 quests (Lv. 4, Rank E); with no quests done, a true first day (Lv. 1, Rank F). */
+    fun me(questsCompleted: Int = 9) = if (questsCompleted == 0) firstDay() else MeDto(
         userId = "u1",
         profile = ProfileDto(username = "Kestrel", avatarId = "a01", visibility = "friends", equippedTitleId = "first_step"),
         awakened = true,
@@ -140,6 +141,28 @@ internal object Samples {
                     RankBestDto("legs", minStage = 2, minAmount = 10, met = false),
                 ),
             ),
+        ),
+    )
+
+    private fun firstDay() = MeDto(
+        userId = "u1",
+        profile = ProfileDto(username = "Kestrel", avatarId = "a01", visibility = "friends", equippedTitleId = null),
+        awakened = true,
+        today = DATE,
+        status = StatusDto(
+            level = 1,
+            xp = 0,
+            xpIntoLevel = 0,
+            xpForNextLevel = 100,
+            rank = "F",
+            stats = StatsDto(strength = 6, endurance = 5, agility = 4, vitality = 6),
+            streak = 0,
+            bestStreak = 0,
+            restDaysLeftThisWeek = 2,
+            dungeonsCleared = 0,
+            questsCompleted = 0,
+            tracks = plan.map { TrackProgressDto(it.track, it.stage, it.exerciseId, it.amounts, stageCounts.getValue(it.track)) },
+            nextRank = NextRankDto(rank = "E", minLevel = 2, minBestStreak = 0, bests = emptyList()),
         ),
     )
 
