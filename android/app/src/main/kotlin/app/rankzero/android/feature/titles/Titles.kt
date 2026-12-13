@@ -43,6 +43,7 @@ import app.rankzero.android.ui.titleName
 import app.rankzero.core.data.network.TitleDto
 import app.rankzero.core.data.network.TitleProgressDto
 import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.designsystem.component.ContentWithTrailing
 import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
@@ -129,29 +130,35 @@ private fun TitleRow(t: TitleDto, isEquipped: Boolean, onEquip: (String?) -> Uni
     val rarity = RARITY[t.rarity] ?: RzColors.TextMuted
     val progress = t.progress
     SystemWindow(emphasis = t.unlocked && isEquipped, contentPadding = 16.dp, modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Medallion(rarity, t.unlocked)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    RARITY_LABEL[t.rarity]?.let { stringResource(it).uppercase() }.orEmpty(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                    color = if (t.unlocked) rarity else rarity.copy(alpha = 0.6f),
-                )
-                Text(
-                    titleName(t.id),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = when {
-                        !t.unlocked -> RzColors.TextMuted
-                        t.rarity == "common" -> RzColors.TextPrimary
-                        else -> rarity
-                    },
-                )
-                Text(titleDesc(t.id), style = MaterialTheme.typography.bodyMedium, color = if (t.unlocked) RzColors.TextMuted else RzColors.TextFaint)
-            }
-            when {
-                isEquipped && t.unlocked -> Pill(stringResource(R.string.titles_equipped), RzColors.Cyan, filled = true) { onEquip(null) }
-                t.unlocked -> Pill(stringResource(R.string.titles_equip), RzColors.TextPrimary, filled = false) { onEquip(t.id) }
-                progress == null -> Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelMedium, color = RzColors.TextFaint)
+        // The name and description keep most of the width at large text sizes; the tag wraps instead.
+        ContentWithTrailing(
+            trailing = {
+                when {
+                    isEquipped && t.unlocked -> Pill(stringResource(R.string.titles_equipped), RzColors.Cyan, filled = true) { onEquip(null) }
+                    t.unlocked -> Pill(stringResource(R.string.titles_equip), RzColors.TextPrimary, filled = false) { onEquip(t.id) }
+                    progress == null -> Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelMedium, color = RzColors.TextFaint)
+                }
+            },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Medallion(rarity, t.unlocked)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        RARITY_LABEL[t.rarity]?.let { stringResource(it).uppercase() }.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        color = if (t.unlocked) rarity else rarity.copy(alpha = 0.6f),
+                    )
+                    Text(
+                        titleName(t.id),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = when {
+                            !t.unlocked -> RzColors.TextMuted
+                            t.rarity == "common" -> RzColors.TextPrimary
+                            else -> rarity
+                        },
+                    )
+                    Text(titleDesc(t.id), style = MaterialTheme.typography.bodyMedium, color = if (t.unlocked) RzColors.TextMuted else RzColors.TextFaint)
+                }
             }
         }
         if (!t.unlocked && progress != null) {

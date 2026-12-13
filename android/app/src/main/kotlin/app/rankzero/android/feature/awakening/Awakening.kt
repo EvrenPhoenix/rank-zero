@@ -55,6 +55,7 @@ import app.rankzero.core.designsystem.component.StatRow
 import app.rankzero.core.designsystem.component.StepProgress
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.rememberStatColumns
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -214,10 +215,14 @@ private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (Strin
         // The stats sit in their own window, like the starting point above and Status later on.
         AnimatedVisibility(shown >= 6, enter = fadeIn(tween(600))) {
             SystemWindow(label = stringResource(R.string.awk_result_stats), emphasis = false, modifier = Modifier.fillMaxWidth()) {
-                StatRow(term("stat_strength"), r.stats.strength, r.stats.strength / 20f)
-                StatRow(term("stat_endurance"), r.stats.endurance, r.stats.endurance / 20f)
-                StatRow(term("stat_agility"), r.stats.agility, r.stats.agility / 20f)
-                StatRow(term("stat_vitality"), r.stats.vitality, r.stats.vitality / 20f)
+                val stats = listOf(
+                    term("stat_strength") to r.stats.strength,
+                    term("stat_endurance") to r.stats.endurance,
+                    term("stat_agility") to r.stats.agility,
+                    term("stat_vitality") to r.stats.vitality,
+                )
+                val columns = rememberStatColumns(stats.map { it.first }, stats.map { it.second })
+                stats.forEach { (name, value) -> StatRow(name, value, value / 20f, columns = columns) }
             }
         }
         GlowButton(stringResource(R.string.awk_begin_quests), onClick = onBegin, enabled = shown >= 6, loading = busy, modifier = Modifier.fillMaxWidth())

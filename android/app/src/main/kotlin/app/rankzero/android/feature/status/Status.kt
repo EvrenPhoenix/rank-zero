@@ -64,6 +64,7 @@ import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.StatRow
 import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.rememberStatColumns
 import app.rankzero.core.designsystem.theme.RzColors
 import app.rankzero.core.domain.game.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -139,10 +140,14 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
                 EnergyBar(xp)
             }
             Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(RzColors.Line))
-            StatRow(term("stat_strength"), s.stats.strength, s.stats.strength / 100f)
-            StatRow(term("stat_endurance"), s.stats.endurance, s.stats.endurance / 100f)
-            StatRow(term("stat_agility"), s.stats.agility, s.stats.agility / 100f)
-            StatRow(term("stat_vitality"), s.stats.vitality, s.stats.vitality / 100f)
+            val stats = listOf(
+                term("stat_strength") to s.stats.strength,
+                term("stat_endurance") to s.stats.endurance,
+                term("stat_agility") to s.stats.agility,
+                term("stat_vitality") to s.stats.vitality,
+            )
+            val columns = rememberStatColumns(stats.map { it.first }, stats.map { it.second })
+            stats.forEach { (name, value) -> StatRow(name, value, value / 100f, columns = columns) }
         }
         s.nextRank?.let { n -> NextRankGoal(n, s.level, s.bestStreak, gameData) }
         // Equal heights, so a two-line label doesn't leave its neighbour shorter.

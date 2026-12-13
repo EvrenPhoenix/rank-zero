@@ -5,10 +5,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -57,6 +60,7 @@ import app.rankzero.android.ui.term
 import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
+import app.rankzero.core.designsystem.component.ContentWithTrailing
 import app.rankzero.core.designsystem.component.ExerciseFigure
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.LineButton
@@ -306,25 +310,46 @@ private fun FinishCard(xp: Int?, next: QuestExerciseDto?, onNext: () -> Unit, on
 @Composable
 private fun SetRow(index: Int, label: String, done: Int?, doneLabel: String, isNext: Boolean, finalized: Boolean, onDone: () -> Unit, onAdjust: () -> Unit) {
     val setName = stringResource(R.string.ex_set, index + 1)
-    Row(
+    // The amount keeps its words whole at large text sizes; the action beside it wraps instead.
+    ContentWithTrailing(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        gap = 14.dp,
+        trailing = {
+            if (!finalized) {
+                if (done == null && isNext) GlowButton(stringResource(R.string.ex_tap_done), onClick = onDone)
+                else if (done != null) AdjustAction(onAdjust)
+            }
+        },
     ) {
-        SetMark(index + 1, done != null, isNext, setName)
-        Text(
-            if (done != null) doneLabel else label,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            // The set to do now reads bright; done and later sets quieter.
-            color = if (isNext || (finalized && done == null)) RzColors.TextPrimary else RzColors.TextMuted,
-        )
-        if (!finalized) {
-            if (done == null && isNext) GlowButton(stringResource(R.string.ex_tap_done), onClick = onDone)
-            // No end padding: the text ends on the window's edge, like the button above it.
-            else if (done != null) TextButton(onClick = onAdjust, contentPadding = PaddingValues(start = 12.dp)) { Text(stringResource(R.string.ex_adjust)) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            SetMark(index + 1, done != null, isNext, setName)
+            Text(
+                if (done != null) doneLabel else label,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                // The set to do now reads bright; done and later sets quieter.
+                color = if (isNext || (finalized && done == null)) RzColors.TextPrimary else RzColors.TextMuted,
+            )
         }
     }
+}
+
+/**
+ * "Did fewer? Adjust": a quiet text action whose text ends on the window's edge, like the button
+ * above it (no end padding). At large text sizes it wraps, right-aligned, within its share.
+ */
+@Composable
+private fun AdjustAction(onAdjust: () -> Unit) {
+    Text(
+        stringResource(R.string.ex_adjust),
+        Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onAdjust)
+            .padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = RzColors.Cyan,
+        textAlign = TextAlign.End,
+    )
 }
 
 /** The set's number in a circle: cyan for the set to do now, a green tick once it's done. */

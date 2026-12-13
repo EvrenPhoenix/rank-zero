@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 import app.rankzero.core.designsystem.theme.RzMotion
@@ -96,7 +97,8 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (loading) CircularProgressIndicator(Modifier.size(16.dp), color = fg, strokeWidth = 2.dp)
-            Text(text, style = MaterialTheme.typography.labelLarge, color = fg)
+            // Centred, so a label that wraps at large text sizes stays balanced in the button.
+            Text(text, style = MaterialTheme.typography.labelLarge, color = fg, textAlign = TextAlign.Center)
         }
     }
 }
