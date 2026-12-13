@@ -1,6 +1,7 @@
 package app.rankzero.core.data.repository
 
 import app.rankzero.core.data.auth.SessionManager
+import app.rankzero.core.data.auth.accountOf
 import app.rankzero.core.data.database.GameDao
 import app.rankzero.core.data.database.SnapshotEntity
 import app.rankzero.core.data.network.AiTuningRequest
@@ -22,9 +23,11 @@ import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 
@@ -61,7 +64,13 @@ class PlayerRepository @Inject constructor(
     suspend fun verifyMagicLink(token: String) = signedIn { api.verifyMagicLink(MagicVerifyRequest(token.trim())) }
 
     private suspend fun signedIn(call: suspend () -> TokenPairDto): Result<MeDto> = runCatchingIo {
-        session.onSignedIn(call())
+        val tokens = call()
+        // The phone may still hold another Challenger's data: their session ended, then someone else
+        // signed in here. It goes before the new session starts, so their training waiting to sync is
+        // never sent to this account. The same Challenger keeps theirs, and it syncs as usual.
+        val owner = cachedMe()?.userId
+        if (owner != null && owner != accountOf(tokens.accessToken)) clearData()
+        session.onSignedIn(tokens)
         refreshMe().getOrThrow()
     }
 
@@ -119,6 +128,16 @@ class PlayerRepository @Inject constructor(
         clearLocal()
     }
 
+    /**
+     * Sends training still waiting on this phone, since signing out clears the phone. True when
+     * nothing is left; false when some couldn't be sent (offline), so the Challenger can choose
+     * to wait rather than lose it.
+     */
+    suspend fun saveBeforeSignOut(): Boolean {
+        withTimeoutOrNull(SAVE_BEFORE_SIGN_OUT_MS) { quests.sync() }
+        return quests.pendingCount.first() == 0
+    }
+
     suspend fun signOut() {
         session.refreshToken()?.let { runCatchingIo { api.logout(RefreshRequest(it)) } }
         clearLocal()
@@ -126,7 +145,17 @@ class PlayerRepository @Inject constructor(
 
     private suspend fun clearLocal() {
         session.signOut()
+        clearData()
+    }
+
+    /** All this phone keeps of one Challenger: quests, training waiting to sync, notices, profile. */
+    private suspend fun clearData() {
         quests.clearAll()
         dao.clearSnapshot()
+    }
+
+    private companion object {
+        /** How long sign-out waits for the server before asking (a connection attempt alone may take 10 s). */
+        const val SAVE_BEFORE_SIGN_OUT_MS = 12_000L
     }
 }
