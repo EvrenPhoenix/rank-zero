@@ -63,10 +63,14 @@ object DataModule {
     @Named("plain")
     fun plainClient(config: ApiConfig): OkHttpClient = baseClient(config).build()
 
+    /**
+     * Built from the plain client, so both share one connection pool and dispatcher: a token
+     * refresh reuses the open connection instead of a second TLS handshake, with fewer threads.
+     */
     @Provides
     @Singleton
-    fun authedClient(config: ApiConfig, auth: AuthInterceptor, authenticator: TokenAuthenticator): OkHttpClient =
-        baseClient(config).addInterceptor(auth).authenticator(authenticator).build()
+    fun authedClient(@Named("plain") plain: OkHttpClient, auth: AuthInterceptor, authenticator: TokenAuthenticator): OkHttpClient =
+        plain.newBuilder().addInterceptor(auth).authenticator(authenticator).build()
 
     @Provides
     @Singleton

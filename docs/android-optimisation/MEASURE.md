@@ -1,0 +1,33 @@
+# How to measure
+
+Measure the **optimised** build (`staging`: R8 and resource shrinking like release, not
+debuggable). Debug builds are several times slower and say nothing about real performance.
+
+Some things can be measured in a cloud session (no phone, no KVM, so no emulator); the rest
+need a real device. Write down which build, which device and the date with every number.
+
+## In a cloud session (no device)
+
+| What | How |
+|------|-----|
+| APK size and where it goes | `cd android && ./gradlew :app:assembleStaging`, then `python3 scripts/apk-breakdown.py android/app/build/outputs/apk/staging/app-staging*.apk` (dex, resources, assets, native libs, method and class counts, baseline profile present or not). |
+| What R8 kept | `android/app/build/outputs/mapping/staging/` (`usage.txt` = removed, `seeds.txt` = kept by rules). |
+| Library weight | `./gradlew :app:dependencies --configuration stagingRuntimeClasspath`. |
+| Compose stability (what can't skip) | `./gradlew :app:assembleStaging -PcomposeReports=true`, then read `android/app/build/compose-reports/*-composables.txt` (search for `restartable` without `skippable`, and `unstable` params). |
+| Work on the main thread at startup | Read `RankZeroApplication.onCreate`, `MainActivity.onCreate` and what `RootViewModel` creates; anything with disk, network, JSON or WorkManager there is a candidate to move off the main thread. |
+| Visual safety | `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'` must stay green (it compares every screen with the stored shots). |
+
+## On a device (needs the owner or a connected phone)
+
+| What | How |
+|------|-----|
+| Cold start | `adb shell am force-stop app.rankzero.android.debug && adb shell am start -W -n app.rankzero.android.debug/app.rankzero.android.MainActivity` (read `TotalTime`; take the median of 10). |
+| Baseline profile effect | `adb shell cmd package compile -r bg-dexopt app.rankzero.android.debug` (uses the shipped profile) versus `adb shell cmd package compile -m verify -f app.rankzero.android.debug` (none), then cold start each. |
+| Jank | `adb shell dumpsys gfxinfo app.rankzero.android.debug reset`, use the screen (swipe the tabs, slide along the dock, scroll Today), then `adb shell dumpsys gfxinfo app.rankzero.android.debug` (janky frames %, 90th/99th percentile). |
+| Deeper traces | Perfetto (`adb shell perfetto ...` or the Android Studio profiler) for main-thread work, GC and frame timelines. |
+| Memory | `adb shell dumpsys meminfo app.rankzero.android.debug` (PSS, Java heap, graphics) after using every tab. |
+| Battery and background | `adb shell dumpsys jobscheduler | grep rankzero` (WorkManager jobs and constraints); `adb shell dumpsys batterystats --charged app.rankzero.android.debug`. |
+| Generated baseline profile | Needs a Macrobenchmark module run on a device or a Gradle-managed device with KVM; the hand-written `app/src/main/baseline-prof.txt` is the stand-in until then (see PLAN). |
+
+Low-end check: an old or small phone (2–3 GB RAM, Android 8–10) with Developer options →
+"Profile HWUI rendering" on, swiping between tabs and opening Exercise.
