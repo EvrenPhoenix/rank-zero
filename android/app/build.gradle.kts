@@ -92,6 +92,8 @@ tasks.withType<Test>().configureEach {
     inputs.files(fileTree("src/test/screenshots")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("screenshotsRecord", record)
     systemProperty("rankzero.screenshots.record", record.get())
+    // FullPageShots draws every screen 2400dp tall for review; only with -Pscreenshots.full=true.
+    if (providers.gradleProperty("screenshots.full").orNull != "true") filter.excludeTestsMatching("*FullPageShots")
 }
 
 dependencies {

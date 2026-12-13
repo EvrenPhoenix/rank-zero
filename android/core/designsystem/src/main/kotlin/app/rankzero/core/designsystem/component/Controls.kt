@@ -164,7 +164,7 @@ fun RzTextField(
 }
 
 /** Simple line icons for navigation (drawn, no icon font needed). */
-enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME, MORE, INFO, CHEVRON }
+enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME, MORE, INFO, CHEVRON, SEND }
 
 @Composable
 fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
@@ -236,6 +236,14 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
                 Path().apply { moveTo(s * 0.38f, s * 0.22f); lineTo(s * 0.64f, s * 0.5f); lineTo(s * 0.38f, s * 0.78f) },
                 tint,
                 style = Stroke(st.width, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            RzIcon.SEND -> drawPath( // send: an arrow going up, like a message rising into the chat
+                Path().apply {
+                    moveTo(s * 0.5f, s * 0.8f); lineTo(s * 0.5f, s * 0.22f)
+                    moveTo(s * 0.26f, s * 0.44f); lineTo(s * 0.5f, s * 0.2f); lineTo(s * 0.74f, s * 0.44f)
+                },
+                tint,
+                style = Stroke(s * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
             RzIcon.CHECK -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.52f); lineTo(s * 0.42f, s * 0.74f); lineTo(s * 0.82f, s * 0.28f) }, tint, style = st)
             RzIcon.FLAME -> { // streak: a soft, rounded flame

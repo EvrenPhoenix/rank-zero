@@ -1,24 +1,34 @@
 package app.rankzero.android.feature.titles
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +44,8 @@ import app.rankzero.core.data.network.TitleDto
 import app.rankzero.core.data.network.TitleProgressDto
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.designsystem.component.EnergyBar
+import app.rankzero.core.designsystem.component.RzIcon
+import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -100,35 +112,73 @@ private fun TitleProgressDto.fraction() = if (target <= 0) 0f else current.toFlo
 @Composable
 private fun TitleRow(t: TitleDto, isEquipped: Boolean, onEquip: (String?) -> Unit) {
     val rarity = RARITY[t.rarity] ?: RzColors.TextMuted
-    SystemWindow(emphasis = t.unlocked && isEquipped, contentPadding = 14.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    val progress = t.progress
+    SystemWindow(emphasis = t.unlocked && isEquipped, contentPadding = 16.dp, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Medallion(rarity, t.unlocked)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     RARITY_LABEL[t.rarity]?.let { stringResource(it).uppercase() }.orEmpty(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (t.unlocked) rarity else rarity.copy(alpha = 0.55f),
-                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                    color = if (t.unlocked) rarity else rarity.copy(alpha = 0.6f),
                 )
-                if (!t.unlocked) Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+                Text(
+                    titleName(t.id),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = when {
+                        !t.unlocked -> RzColors.TextMuted
+                        t.rarity == "common" -> RzColors.TextPrimary
+                        else -> rarity
+                    },
+                )
+                Text(titleDesc(t.id), style = MaterialTheme.typography.bodyMedium, color = if (t.unlocked) RzColors.TextMuted else RzColors.TextFaint)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(titleName(t.id), style = MaterialTheme.typography.titleMedium, color = if (t.unlocked) rarity.takeUnless { t.rarity == "common" } ?: RzColors.TextPrimary else RzColors.TextFaint)
-                    Text(titleDesc(t.id), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-                }
-                when {
-                    !t.unlocked -> Unit
-                    isEquipped -> TextButton(onClick = { onEquip(null) }) { Text(stringResource(R.string.titles_equipped)) }
-                    else -> TextButton(onClick = { onEquip(t.id) }) { Text(stringResource(R.string.titles_equip)) }
-                }
-            }
-            val progress = t.progress
-            if (!t.unlocked && progress != null) {
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    EnergyBar(progress.fraction(), Modifier.weight(1f), segments = progress.target)
-                    Text(stringResource(R.string.titles_progress_count, progress.current, progress.target), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
-                }
+            when {
+                isEquipped && t.unlocked -> Pill(stringResource(R.string.titles_equipped), RzColors.Cyan, filled = true) { onEquip(null) }
+                t.unlocked -> Pill(stringResource(R.string.titles_equip), RzColors.TextPrimary, filled = false) { onEquip(t.id) }
+                progress == null -> Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelMedium, color = RzColors.TextFaint)
             }
         }
+        if (!t.unlocked && progress != null) {
+            // Starts under the text, not under the medallion.
+            Row(Modifier.padding(start = 58.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                EnergyBar(progress.fraction(), Modifier.weight(1f), segments = progress.target)
+                Text(stringResource(R.string.titles_progress_count, progress.current, progress.target), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
+            }
+        }
+    }
+}
+
+/** A small crest in the title's rarity colour; dim while the title is locked. */
+@Composable
+private fun Medallion(color: Color, unlocked: Boolean) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(shape)
+            .background(if (unlocked) color.copy(alpha = 0.12f) else RzColors.Track.copy(alpha = 0.5f))
+            .border(1.dp, if (unlocked) color.copy(alpha = 0.5f) else RzColors.Line, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        RzIconView(RzIcon.TITLES, if (unlocked) color else RzColors.TextFaint, size = 22.dp)
+    }
+}
+
+/** Equip / Equipped: a small pill. Equipped is filled cyan with a tick; tapping it takes the title off. */
+@Composable
+private fun Pill(text: String, color: Color, filled: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .background(if (filled) color.copy(alpha = 0.12f) else Color.Transparent)
+            .border(1.dp, color.copy(alpha = if (filled) 0.6f else 0.3f), CircleShape)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (filled) RzIconView(RzIcon.CHECK, color, size = 12.dp)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color)
     }
 }

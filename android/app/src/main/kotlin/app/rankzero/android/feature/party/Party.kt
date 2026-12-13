@@ -226,7 +226,7 @@ private fun NoParty(
     // While a search runs it is the one thing going on, so it comes first.
     if (matching) FindWindow(busy, matching = true, onFindMatch, onStopMatch)
     SystemWindow(label = stringResource(R.string.party_friends_label), emphasis = !matching) {
-        Text(stringResource(R.string.party_intro, term("rift")), color = RzColors.TextPrimary, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.party_intro, term("rift")), color = RzColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
         GlowButton(stringResource(R.string.party_create), onCreate, Modifier.fillMaxWidth().padding(top = 4.dp), enabled = !busy, loading = busy)
     }
     var code by rememberSaveable { mutableStateOf("") }
