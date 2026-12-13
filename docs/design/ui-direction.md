@@ -47,7 +47,7 @@ and a lit top edge), the primary action is a solid accent, and emphasis can glow
 | `ButtonStart` → `ButtonEnd` | #6FD6F4 → #52C4EA | Primary button fill, with dark text `OnAccent` #041019. |
 | `SoftCyan` | #8FBCD2 | Panel labels. |
 | `Azure` | #3E7BE0 | Second accent in gradients and titles (bars run Azure → Cyan). |
-| `TextPrimary` / `TextMuted` / `TextFaint` | #E9EEF6 / #8A95A8 / #576274 | Text. |
+| `TextPrimary` / `TextMuted` / `TextFaint` | #E9EEF6 / #8A95A8 / #758398 | Text. `TextFaint` is the dimmest text allowed: 5.2:1 on the backdrop, 5.0:1 on panels, 4.6:1 on `PanelHigh` (WCAG AA for small text is 4.5:1; it was #576274, 3.1:1, until #106). |
 | `Success` / `Warning` / `Danger` | #3FD9A0 / #F2C14E / #F2556F | Done; safety notes and streaks; destructive. |
 
 Rank colours (F to S) are unchanged; they tint rank badges.
