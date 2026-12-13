@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 import app.rankzero.core.designsystem.theme.RzMotion
@@ -61,8 +62,30 @@ fun LineButton(
     PillButton(text, onClick, modifier, enabled, loading = false, primary = false)
 }
 
+/** The look of an action in a [SystemDialog]. */
+internal enum class ActionTone { PRIMARY, SECONDARY, DANGER }
+
+/**
+ * A dialog's action: [GlowButton] ([ActionTone.PRIMARY]), [LineButton] ([ActionTone.SECONDARY]) or a
+ * red outline that deletes, leaves or blocks ([ActionTone.DANGER]), without the primary button's
+ * 160dp minimum width, so two can share a row.
+ */
 @Composable
-private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, loading: Boolean, primary: Boolean) {
+internal fun DialogButton(text: String, onClick: () -> Unit, tone: ActionTone, modifier: Modifier = Modifier) {
+    PillButton(text, onClick, modifier, enabled = true, loading = false, primary = tone == ActionTone.PRIMARY, minWidth = 0.dp, danger = tone == ActionTone.DANGER)
+}
+
+@Composable
+private fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    loading: Boolean,
+    primary: Boolean,
+    minWidth: Dp = if (primary) 160.dp else 0.dp,
+    danger: Boolean = false,
+) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -72,15 +95,19 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
     )
     val clickable = enabled && !loading
     val haptics = rememberSystemHaptics()
-    val fg = if (primary) RzColors.OnAccent else RzColors.TextPrimary
-    val look = if (primary) {
-        Modifier.primaryFill(ButtonShape, glow = enabled)
-    } else {
-        Modifier.outline(ButtonShape)
+    val fg = when {
+        primary -> RzColors.OnAccent
+        danger -> RzColors.Danger
+        else -> RzColors.TextPrimary
+    }
+    val look = when {
+        primary -> Modifier.primaryFill(ButtonShape, glow = enabled)
+        danger -> Modifier.outline(ButtonShape, RzColors.Danger.copy(alpha = 0.5f))
+        else -> Modifier.outline(ButtonShape)
     }
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 52.dp, minWidth = if (primary) 160.dp else 0.dp)
+            .defaultMinSize(minHeight = 52.dp, minWidth = minWidth)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
