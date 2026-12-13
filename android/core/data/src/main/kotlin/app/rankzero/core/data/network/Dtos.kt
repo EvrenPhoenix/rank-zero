@@ -138,6 +138,8 @@ data class AwakeningResultDto(val tracks: List<TrackProgressDto>, val stats: Sta
 @Serializable data class AiTuningRequest(val enabled: Boolean)
 @Serializable data class AiTuningResponse(val aiTuning: Boolean, val aiPersonal: Boolean = false)
 @Serializable data class AiPersonalResponse(val aiPersonal: Boolean)
+@Serializable data class TimezoneRequest(val timezone: String)
+@Serializable data class TimezoneResponse(val timezone: String, val today: String)
 /** How far along a locked title that counts up is (quests, best streak, stages...); null otherwise. */
 @Serializable data class TitleProgressDto(val current: Int, val target: Int)
 

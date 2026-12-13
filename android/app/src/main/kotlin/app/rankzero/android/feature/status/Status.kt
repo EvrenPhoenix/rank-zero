@@ -41,8 +41,10 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.share.ShareCardDialog
+import app.rankzero.android.ui.Freshness
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.OnReturn
 import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseName
@@ -78,9 +80,18 @@ class StatusViewModel @Inject constructor(private val player: PlayerRepository, 
     private val _failed = MutableStateFlow(false)
     /** True when the last refresh failed; only matters while nothing is saved on the phone yet. */
     val failed = _failed.asStateFlow()
+    private val freshness = Freshness()
+
+    /** Opening Status or coming back to it: load again on a new day or when the data is a few minutes old. */
+    fun refreshIfStale() {
+        if (freshness.stale()) refresh()
+    }
+
     fun refresh() = viewModelScope.launch {
         _failed.value = false
-        _failed.value = player.refreshMe().isFailure
+        val ok = player.refreshMe().isSuccess
+        _failed.value = !ok
+        if (ok) freshness.loaded()
     }
 }
 
@@ -89,7 +100,8 @@ class StatusViewModel @Inject constructor(private val player: PlayerRepository, 
 fun StatusScreen(vm: StatusViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.refresh() }
+    LaunchedEffect(Unit) { vm.refreshIfStale() }
+    OnReturn(vm::refreshIfStale)
     StatusContent(me, failed, vm.gameData, onRetry = { vm.refresh() })
 }
 

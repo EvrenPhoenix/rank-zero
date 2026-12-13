@@ -15,14 +15,18 @@ import app.rankzero.core.data.network.ProfileRequest
 import app.rankzero.core.data.network.RankZeroApi
 import app.rankzero.core.data.network.RefreshRequest
 import app.rankzero.core.data.network.SettingsRequest
+import app.rankzero.core.data.network.TimezoneRequest
 import app.rankzero.core.data.network.TitleDto
 import app.rankzero.core.data.network.TokenPairDto
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.serialization.json.Json
-import retrofit2.HttpException
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+import retrofit2.HttpException
 
 /** A readable message from an API error body ({ error: { message } }). */
 fun Throwable.userMessage(): String {
@@ -66,6 +70,24 @@ class PlayerRepository @Inject constructor(
         runCatchingIo { api.saveProfile(ProfileRequest(username.trim(), avatarId, "friends", birthYear)); refreshMe().getOrThrow() }
 
     suspend fun saveSettings(req: SettingsRequest) = runCatchingIo { api.saveSettings(req); refreshMe().getOrThrow() }
+
+    private val zoneLock = Mutex()
+    @Volatile private var refusedZone: String? = null
+
+    /**
+     * Keeps the server's time zone, and so its "today", in step with the phone's after travel or a
+     * move. Sends only when they differ, once onboarding has set one; a zone the server refused is
+     * not sent again in this run. True when the server follows [zone].
+     */
+    suspend fun syncTimezone(zone: String = ZoneId.systemDefault().id): Boolean = zoneLock.withLock {
+        val stored = cachedMe()?.settings?.timezone ?: return@withLock false
+        if (stored == zone) return@withLock true
+        if (zone == refusedZone) return@withLock false
+        runCatchingIo { api.saveTimezone(TimezoneRequest(zone)) }
+            .onSuccess { refreshMe() }
+            .onFailure { if ((it as? HttpException)?.code() == 400) refusedZone = zone }
+            .isSuccess
+    }
 
     /** Submits the test; the result screen shows before [finishAwakening] moves the app on. */
     suspend fun awakening(req: AwakeningRequest): Result<AwakeningResultDto> = runCatchingIo {

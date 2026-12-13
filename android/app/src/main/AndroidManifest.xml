@@ -34,6 +34,17 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Re-arms the daily reminder for the new local time after travel or a clock change.
+             Only the system sends these; not exported, like WorkManager's own reschedule receiver. -->
+        <receiver
+            android:name=".notifications.TimeChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
         <!-- WorkManager is initialised by RankZeroApplication (Hilt workers). -->
         <provider
             android:name="androidx.startup.InitializationProvider"

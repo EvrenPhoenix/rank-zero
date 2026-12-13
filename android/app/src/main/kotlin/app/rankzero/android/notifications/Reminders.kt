@@ -2,6 +2,7 @@ package app.rankzero.android.notifications
 
 import android.Manifest
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,17 +21,21 @@ import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import dagger.hilt.components.SingletonComponent
 import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Local reminders (no push server in Phase 1): one-shot work at the next
@@ -48,27 +53,37 @@ class ReminderScheduler @Inject constructor(
             wm.cancelUniqueWork(REMINDER)
         } else {
             val (h, m) = reminderTime.split(":").map { it.toInt() }
-            val delay = delayUntil(LocalTime.of(h, m))
+            val delay = delayUntil(LocalTime.of(h, m), ZonedDateTime.now()).toMillis()
             wm.enqueueUniqueWork(REMINDER, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ReminderWorker>().setInitialDelay(delay, TimeUnit.MILLISECONDS).build())
         }
-        wm.enqueueUniqueWork(MIDNIGHT, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<MidnightWorker>().setInitialDelay(delayUntil(LocalTime.of(0, 1)), TimeUnit.MILLISECONDS).build())
+        val midnight = delayUntil(LocalTime.of(0, 1), ZonedDateTime.now()).toMillis()
+        wm.enqueueUniqueWork(MIDNIGHT, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<MidnightWorker>().setInitialDelay(midnight, TimeUnit.MILLISECONDS).build())
+    }
+
+    /** Re-arms both jobs from the saved settings, for the phone's current time zone. */
+    suspend fun reschedule() {
+        player.cachedMe()?.settings?.let { schedule(it.reminderTime) }
     }
 
     fun rescheduleFromCache() {
-        CoroutineScope(Dispatchers.IO).launch { player.cachedMe()?.settings?.let { schedule(it.reminderTime) } }
-    }
-
-    private fun delayUntil(t: LocalTime): Long {
-        val now = LocalDateTime.now()
-        var next = now.toLocalDate().atTime(t)
-        if (!next.isAfter(now)) next = next.plusDays(1)
-        return Duration.between(now, next).toMillis()
+        CoroutineScope(Dispatchers.IO).launch { reschedule() }
     }
 
     companion object {
         const val CHANNEL = "reminders"
         const val REMINDER = "daily-reminder"
         const val MIDNIGHT = "midnight-rollover"
+
+        /**
+         * How long until the clock next shows [time] in [now]'s zone. Real time, so a day with a
+         * daylight-saving change is 23 or 25 hours long and the reminder still comes at [time];
+         * a time the change skips comes just after it.
+         */
+        internal fun delayUntil(time: LocalTime, now: ZonedDateTime): Duration {
+            val today = now.toLocalDate().atTime(time).atZone(now.zone)
+            val next = if (today.isAfter(now)) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
+            return Duration.between(now, next)
+        }
     }
 }
 
@@ -100,7 +115,7 @@ class ReminderWorker @AssistedInject constructor(
                 .build()
             NotificationManagerCompat.from(applicationContext).notify(1, n)
         }
-        scheduler.schedule(player.cachedMe()?.settings?.reminderTime)
+        scheduler.reschedule()
         return Result.success()
     }
 }
@@ -114,8 +129,37 @@ class MidnightWorker @AssistedInject constructor(
     private val scheduler: ReminderScheduler,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        if (quests.refresh().isFailure) quests.ensureLocalQuest(LocalDate.now().toString(), player.cachedMe())
-        scheduler.schedule(player.cachedMe()?.settings?.reminderTime)
+        // A new day: make sure the server counts the same day as the phone, then have its quest ready
+        // (built on the phone when offline, or when the server's day hasn't turned yet).
+        player.syncTimezone()
+        quests.refresh()
+        quests.ensureLocalQuest(LocalDate.now().toString(), player.cachedMe())
+        scheduler.reschedule()
         return Result.success()
+    }
+}
+
+/**
+ * The time zone or the clock changed (travel, a manual change): the jobs were timed for the old
+ * clock, so re-arm them for the new one. The system only sends these to the app's own receiver.
+ */
+class TimeChangeReceiver : BroadcastReceiver() {
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface Deps {
+        fun reminders(): ReminderScheduler
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) return
+        val reminders = EntryPointAccessors.fromApplication(context.applicationContext, Deps::class.java).reminders()
+        val result = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                reminders.reschedule()
+            } finally {
+                result.finish()
+            }
+        }
     }
 }

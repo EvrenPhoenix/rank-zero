@@ -34,8 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +72,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.DayOfWeek
 import java.time.ZoneId
 import java.time.format.TextStyle
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -132,7 +131,7 @@ class OnboardingViewModel @Inject constructor(
             OnbStep.SCHEDULE -> if (s.days.size !in 2..6) _ui.update { it.copy(error = "Pick 2 to 6 days") } else _ui.update { it.copy(step = OnbStep.SAFETY) }
             OnbStep.SAFETY -> viewModelScope.launch {
                 _ui.update { it.copy(busy = true) }
-                val reminder = if (s.reminderOn) "%02d:00".format(s.reminderHour) else null
+                val reminder = if (s.reminderOn) "%02d:00".format(Locale.ROOT, s.reminderHour) else null // Latin digits in every locale
                 val r = player.saveSettings(
                     SettingsRequest(
                         goals = s.goals.toList(),

@@ -79,9 +79,13 @@ class RootViewModel @Inject constructor(
         }
     }
 
-    /** The app came to the front: a new day may have begun (or the time zone changed). */
+    /**
+     * The app came to the front: a new day may have begun, or the time zone changed (travel). The
+     * server is told the phone's zone so both count the same day; it is a no-op when they agree.
+     */
     fun onForeground() {
         today.value = localToday()
+        if (destination.value == Destination.MAIN) viewModelScope.launch { player.syncTimezone() }
     }
 
     /** Yes to the System, on the first-launch notice or the daily question: today is started. */

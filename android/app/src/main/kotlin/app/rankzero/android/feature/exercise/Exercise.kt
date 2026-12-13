@@ -71,6 +71,7 @@ import app.rankzero.core.designsystem.component.TimerRing
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -359,7 +360,7 @@ private fun HoldTimer(seconds: Int, onFinished: (Int) -> Unit) {
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val left = seconds - elapsed
-        TimerRing(elapsed / seconds.toFloat(), if (left >= 120) "${left / 60}:%02d".format(left % 60) else "${left}s")
+        TimerRing(elapsed / seconds.toFloat(), if (left >= 120) "${left / 60}:%02d".format(Locale.ROOT, left % 60) else "${left}s")
         if (!running) GlowButton(stringResource(R.string.ex_start_timer), onClick = { running = true })
         else TextButton(onClick = { running = false; onFinished(elapsed) }) { Text(stringResource(R.string.action_done)) }
     }
