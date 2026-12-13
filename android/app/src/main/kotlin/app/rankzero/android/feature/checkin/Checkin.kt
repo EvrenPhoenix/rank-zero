@@ -118,15 +118,17 @@ internal fun CheckinContent(
             Scale(stringResource(R.string.checkin_energy), stringArrayResource(R.array.checkin_energy_words), energy) { energy = it }
             Scale(stringResource(R.string.checkin_soreness), stringArrayResource(R.array.checkin_soreness_words), soreness) { soreness = it }
             Scale(stringResource(R.string.checkin_sleep), stringArrayResource(R.array.checkin_sleep_words), sleep) { sleep = it }
-            Text(stringResource(R.string.checkin_pain), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary)
-            // Two equal halves across the window, like the 1-5 scales above.
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RzChip(stringResource(R.string.checkin_no), !pain, { pain = false }, Modifier.weight(1f), role = Role.RadioButton)
-                RzChip(stringResource(R.string.checkin_yes), pain, { pain = true }, Modifier.weight(1f), role = Role.RadioButton)
-            }
-            if (pain) {
-                RzTextField(area, { area = it.take(80) }, stringResource(R.string.checkin_pain_where), Modifier.fillMaxWidth())
-                Text(systemLine("quest_pain"), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuestionLabel(stringResource(R.string.checkin_pain), stringResource(if (pain) R.string.checkin_yes else R.string.checkin_no))
+                // Two equal halves across the window, like the 1-5 scales above.
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RzChip(stringResource(R.string.checkin_no), !pain, { pain = false }, Modifier.weight(1f), role = Role.RadioButton)
+                    RzChip(stringResource(R.string.checkin_yes), pain, { pain = true }, Modifier.weight(1f), role = Role.RadioButton)
+                }
+                if (pain) {
+                    RzTextField(area, { area = it.take(80) }, stringResource(R.string.checkin_pain_where), Modifier.fillMaxWidth())
+                    Text(systemLine("quest_pain"), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
+                }
             }
         }
         GlowButton(
@@ -140,21 +142,30 @@ internal fun CheckinContent(
 
 @Composable
 private fun Scale(label: String, words: Array<String>, value: Int, onChange: (Int) -> Unit) {
-    // "Energy · Good": the word for the chosen value, so 1-5 never has to be decoded.
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-        Text(" · " + words[value - 1], style = MaterialTheme.typography.labelMedium, color = RzColors.Cyan)
-    }
-    // Five equal targets across the window, with the two ends named so the direction is clear.
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (1..5).forEach { v ->
-                RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { stateDescription = words[v - 1] }, role = Role.RadioButton)
+    // One group per question, a little apart from the next, so the window reads as three questions.
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // "Energy · Good": the word for the chosen value, so 1-5 never has to be decoded.
+        QuestionLabel(label, words[value - 1])
+        // Five equal targets across the window, with the two ends named so the direction is clear.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..5).forEach { v ->
+                    RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { stateDescription = words[v - 1] }, role = Role.RadioButton)
+                }
+            }
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+                Text(words.first(), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint, modifier = Modifier.weight(1f))
+                Text(words.last(), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
             }
         }
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
-            Text(words.first(), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint, modifier = Modifier.weight(1f))
-            Text(words.last(), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
-        }
+    }
+}
+
+/** "Energy · Okay": the question in grey, the current answer in cyan. */
+@Composable
+private fun QuestionLabel(question: String, answer: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(question, style = MaterialTheme.typography.labelLarge, color = RzColors.TextMuted)
+        Text(" · $answer", style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
     }
 }
