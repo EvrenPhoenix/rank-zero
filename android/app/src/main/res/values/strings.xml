@@ -55,7 +55,6 @@
     <string name="onb_schedule_help">Pick 2–6 days. Rest days keep your streak alive.</string>
     <string name="onb_rest_days">Rest days: %1$s · Other days: 2-minute light quests</string>
     <string name="onb_reminder">Daily reminder</string>
-    <string name="onb_reminder_time">Reminder at %1$s</string>
     <string name="onb_safety_title">Before you start</string>
     <string name="onb_safety_body">Rank Zero gives general fitness guidance, not medical advice. Start small, move with control, and rest when you need to. If you have a heart, lung or joint condition, are pregnant, or recently injured, check with a doctor first.</string>
     <string name="onb_safety_ack">I understand</string>
