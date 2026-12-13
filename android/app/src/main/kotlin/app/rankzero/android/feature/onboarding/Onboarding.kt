@@ -4,25 +4,35 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -49,24 +61,24 @@ import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
-import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.RzChip
 import app.rankzero.core.designsystem.component.RzSwitch
 import app.rankzero.core.designsystem.component.RzTextField
+import app.rankzero.core.designsystem.component.StepProgress
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.ZoneId
 import java.time.format.TextStyle
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 enum class OnbStep { PROFILE, GOALS, LIMITS, SCHEDULE, SAFETY }
 
@@ -163,30 +175,38 @@ internal fun OnboardingContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Where you are in setup: a short segmented bar, one step per segment.
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.onb_step, ui.step.ordinal + 1, OnbStep.entries.size), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-            EnergyBar((ui.step.ordinal + 1) / OnbStep.entries.size.toFloat(), segments = OnbStep.entries.size)
-        }
+        StepProgress(stringResource(R.string.onb_step, ui.step.ordinal + 1, OnbStep.entries.size), ui.step.ordinal + 1, OnbStep.entries.size)
         when (ui.step) {
             OnbStep.PROFILE -> SystemWindow(label = stringResource(R.string.onb_profile_title)) {
                 RzTextField(ui.username, { v -> onEdit { it.copy(username = v.take(20)) } }, stringResource(R.string.onb_username), Modifier.fillMaxWidth(), supportingText = stringResource(R.string.onb_username_help))
                 RzTextField(ui.birthYear, { v -> onEdit { it.copy(birthYear = v.filter(Char::isDigit).take(4)) } }, stringResource(R.string.onb_birth_year), Modifier.fillMaxWidth(), numeric = true, supportingText = stringResource(R.string.onb_age_note))
                 Text(stringResource(R.string.onb_avatar), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    avatars.forEach { a ->
-                        val picked = a.id == ui.avatarId
-                        // A thin ring marks the pick; same 56dp footprint either way, so the grid never reflows.
-                        AvatarSigil(
-                            AvatarSpec(a.id, a.shape, a.palette, a.glyph),
-                            Modifier
-                                .clip(CircleShape)
-                                .border(1.5.dp, if (picked) RzColors.Cyan else Color.Transparent, CircleShape)
-                                .clickable { onEdit { it.copy(avatarId = a.id) } }
-                                .semantics { selected = picked }
-                                .padding(4.dp),
-                            size = 48.dp,
-                            selected = picked,
-                        )
+                // Even rows of six (of four on narrow phones), so the grid never ends ragged.
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val cols = if (maxWidth >= 312.dp) 6 else 4
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        avatars.chunked(cols).forEach { row ->
+                            Row(Modifier.fillMaxWidth()) {
+                                row.forEach { a ->
+                                    val picked = a.id == ui.avatarId
+                                    // A thin ring marks the pick; same 52dp footprint either way, so the grid never reflows.
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                        AvatarSigil(
+                                            AvatarSpec(a.id, a.shape, a.palette, a.glyph),
+                                            Modifier
+                                                .clip(CircleShape)
+                                                .border(1.5.dp, if (picked) RzColors.Cyan else Color.Transparent, CircleShape)
+                                                .clickable { onEdit { it.copy(avatarId = a.id) } }
+                                                .semantics { selected = picked }
+                                                .padding(4.dp),
+                                            size = 44.dp,
+                                            selected = picked,
+                                        )
+                                    }
+                                }
+                                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
                     }
                 }
             }
@@ -205,33 +225,46 @@ internal fun OnboardingContent(
                     }
                 }
                 RzTextField(ui.note, { v -> onEdit { it.copy(note = v.take(200)) } }, stringResource(R.string.onb_limits_note), Modifier.fillMaxWidth(), singleLine = false)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(ui.consent, { c -> onEdit { it.copy(consent = c) } }, colors = CheckboxDefaults.colors(checkedColor = RzColors.Cyan))
-                    Text(stringResource(R.string.onb_consent), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextPrimary)
+                // The whole line toggles, and the box sits on the window's edge (not inset by its own touch padding).
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(ui.consent, role = Role.Checkbox) { c -> onEdit { it.copy(consent = c) } },
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                        Checkbox(ui.consent, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = RzColors.Cyan, uncheckedColor = RzColors.TextMuted))
+                    }
+                    Text(stringResource(R.string.onb_consent), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextPrimary)
                 }
             }
             OnbStep.SCHEDULE -> SystemWindow(label = stringResource(R.string.onb_schedule_title)) {
                 Text(stringResource(R.string.onb_schedule_help), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
                 val locale = LocalConfiguration.current.locales[0]
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // The whole week on one line, equal widths.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (1..7).forEach { d ->
-                        RzChip(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, locale), d in ui.days, { onEdit { it.copy(days = it.days.toggle(d)) } })
+                        RzChip(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, locale), d in ui.days, { onEdit { it.copy(days = it.days.toggle(d)) } }, Modifier.weight(1f), compact = true)
                     }
                 }
                 if (ui.days.size in 2..6) {
                     val rest = restDaysFor(ui.days).joinToString { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
                     Text(stringResource(R.string.onb_rest_days, rest), style = MaterialTheme.typography.bodyMedium, color = RzColors.Cyan)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RzSwitch(ui.reminderOn, { on ->
-                        onEdit { it.copy(reminderOn = on) }
-                        if (on && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    })
-                    Text(stringResource(R.string.onb_reminder), color = RzColors.TextPrimary)
-                }
-                if (ui.reminderOn) {
-                    Text(stringResource(R.string.onb_reminder_time, "%02d:00".format(ui.reminderHour)), color = RzColors.TextMuted)
-                    Stepper(ui.reminderHour, { h -> onEdit { it.copy(reminderHour = h) } }, min = 5, max = 22, suffix = ":00")
+                // The reminder as setting rows, the same as in Settings later on.
+                Column {
+                    Hairline()
+                    val reminderTitle = stringResource(R.string.onb_reminder)
+                    OnbRow(reminderTitle) {
+                        RzSwitch(ui.reminderOn, { on ->
+                            onEdit { it.copy(reminderOn = on) }
+                            if (on && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }, Modifier.semantics { contentDescription = reminderTitle })
+                    }
+                    if (ui.reminderOn) {
+                        Hairline()
+                        OnbRow(stringResource(R.string.settings_reminder_time)) {
+                            Stepper(ui.reminderHour, { h -> onEdit { it.copy(reminderHour = h) } }, min = 5, max = 22, suffix = ":00", compact = true)
+                        }
+                    }
                 }
             }
             OnbStep.SAFETY -> SystemWindow(label = stringResource(R.string.onb_safety_title)) {
@@ -252,5 +285,17 @@ internal fun OnboardingContent(
         }
     }
 }
+
+/** One setting line: its name, then its control at the end. */
+@Composable
+private fun OnbRow(title: String, control: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
+        control()
+    }
+}
+
+@Composable
+private fun Hairline() = Box(Modifier.fillMaxWidth().height(1.dp).background(RzColors.Line))
 
 private fun <T> Set<T>.toggle(v: T) = if (v in this) this - v else this + v

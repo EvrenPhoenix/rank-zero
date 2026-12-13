@@ -25,9 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,24 +44,25 @@ import app.rankzero.core.data.network.AwakeningRequest
 import app.rankzero.core.data.network.AwakeningResultDto
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
-import app.rankzero.core.designsystem.component.ExerciseFigure
 import app.rankzero.core.designsystem.component.EnergyBar
+import app.rankzero.core.designsystem.component.ExerciseFigure
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzChip
 import app.rankzero.core.designsystem.component.StatRow
+import app.rankzero.core.designsystem.component.StepProgress
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 enum class AwkStep { PUSH, LEGS, CORE, CARDIO, RESULT }
 
@@ -125,36 +129,29 @@ internal fun AwakeningContent(
     ) {
         if (ui.step != AwkStep.RESULT) {
             val tests = AwkStep.entries.size - 1 // the result isn't a test
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "${term("awakening")} · ${stringResource(R.string.onb_step, ui.step.ordinal + 1, tests)}".uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = RzColors.Violet,
-                )
-                EnergyBar((ui.step.ordinal + 1) / tests.toFloat(), segments = tests, color = RzColors.Violet)
-            }
+            StepProgress("${term("awakening")} · ${stringResource(R.string.onb_step, ui.step.ordinal + 1, tests)}", ui.step.ordinal + 1, tests)
             if (ui.step == AwkStep.PUSH) Text(systemLine("awakening_intro"), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextPrimary)
         }
         when (ui.step) {
             AwkStep.PUSH -> TestStep(R.string.awk_pushups_title, R.string.awk_pushups_help, "full_pushup") {
-                Stepper(ui.pushups, { v -> onEdit { it.copy(pushups = v, partial = false) } }, max = 200)
-                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Stepper(ui.pushups, { v -> onEdit { it.copy(pushups = v, partial = false) } }, max = 200, wide = true)
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RzChip(stringResource(R.string.awk_pushups_zero), ui.pushups == 0 && !ui.partial, { onEdit { it.copy(pushups = 0, partial = false) } }, Modifier.weight(1f), role = Role.RadioButton)
                     RzChip(stringResource(R.string.awk_pushups_partial), ui.partial, { onEdit { it.copy(pushups = 0, partial = true) } }, Modifier.weight(1f), role = Role.RadioButton)
                 }
             }
             AwkStep.LEGS -> TestStep(R.string.awk_squats_title, R.string.awk_squats_help, "bodyweight_squat") {
-                Stepper(ui.squats, { v -> onEdit { it.copy(squats = v) } }, max = 300)
+                Stepper(ui.squats, { v -> onEdit { it.copy(squats = v) } }, max = 300, wide = true)
             }
             AwkStep.CORE -> TestStep(R.string.awk_core_title, R.string.awk_core_help, "crunch") {
-                Stepper(ui.core, { v -> onEdit { it.copy(core = v) } }, max = 300)
+                Stepper(ui.core, { v -> onEdit { it.copy(core = v) } }, max = 300, wide = true)
             }
             AwkStep.CARDIO -> TestStep(R.string.awk_cardio_title, R.string.awk_cardio_help, if (ui.jog) "easy_jog" else "easy_walk") {
-                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RzChip(stringResource(R.string.awk_walk), !ui.jog, { onEdit { it.copy(jog = false) } }, Modifier.weight(1f), role = Role.RadioButton)
                     RzChip(stringResource(R.string.awk_jog), ui.jog, { onEdit { it.copy(jog = true) } }, Modifier.weight(1f), role = Role.RadioButton)
                 }
-                Stepper(ui.cardioMinutes, { v -> onEdit { it.copy(cardioMinutes = v) } }, max = 180, step = 1, suffix = " min")
+                Stepper(ui.cardioMinutes, { v -> onEdit { it.copy(cardioMinutes = v) } }, max = 180, step = 1, suffix = " min", wide = true)
             }
             AwkStep.RESULT -> ui.result?.let { AwakeningResult(it, busy = ui.busy, unitOf = unitOf, onBegin = onFinish) }
         }
@@ -185,19 +182,31 @@ private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (Strin
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) { RankBadge(runCatching { Rank.valueOf(r.rank) }.getOrDefault(Rank.F), size = 96.dp) }
         AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) {
-            Text(systemLine("awakening_result"), style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
+            Text(systemLine("awakening_result"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary, textAlign = TextAlign.Center)
         }
         SystemWindow(label = stringResource(R.string.awk_result_starting), modifier = Modifier.fillMaxWidth()) {
             r.tracks.forEachIndexed { i, t ->
                 AnimatedVisibility(shown >= i + 2, enter = fadeIn(tween(500)) + slideInVertically { it / 2 }) {
-                    Column {
-                        Text("${term("track_${t.track}").uppercase()} · ${exerciseName(t.exerciseId)}", style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
-                        Text(
-                            stringResource(R.string.awk_result_stage, t.stage + 1, t.stageCount) + " · " +
+                    // As on Status: track and stage in small caps over the exercise, the dose on the same
+                    // baseline, then the ladder.
+                    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row {
+                            Column(Modifier.weight(1f).alignBy(LastBaseline), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    "${term("track_${t.track}")} · ${stringResource(R.string.awk_result_stage, t.stage + 1, t.stageCount)}".uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                                    color = RzColors.TextMuted,
+                                )
+                                Text(exerciseName(t.exerciseId), style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
+                            }
+                            Text(
                                 stringResource(R.string.exercise_sets, t.amounts.size, amountText(t.amounts.first(), unitOf(t.track, t.stage), false)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RzColors.TextMuted,
-                        )
+                                Modifier.alignBy(LastBaseline),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = RzColors.Cyan,
+                            )
+                        }
+                        EnergyBar((t.stage + 1) / t.stageCount.toFloat(), segments = t.stageCount)
                     }
                 }
             }
