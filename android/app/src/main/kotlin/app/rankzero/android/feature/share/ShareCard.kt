@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -39,8 +38,8 @@ import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.StatusDot
-import app.rankzero.core.designsystem.component.glass
-import app.rankzero.core.designsystem.component.waterBubble
+import app.rankzero.core.designsystem.component.panel
+import app.rankzero.core.designsystem.component.selectedFill
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.launch
 
@@ -61,10 +60,11 @@ data class ShareCardData(
     val riftSealed: Boolean = false,
 )
 
-private val CardShape = RoundedCornerShape(24.dp)
+private val CardShape = RoundedCornerShape(18.dp)
 
-/** The card is a window into the water (Water look): shallow light at the top, deep at the bottom, under clear glass. */
-private val CardWater = Brush.verticalGradient(0f to Color(0xFF0B2B40), 0.45f to Color(0xFF061A2C), 1f to RzColors.Void)
+/** The card: a solid surface (it is shared as an image), a faint cool depth at the top. */
+private val CardFill = Brush.verticalGradient(listOf(RzColors.PanelTop, RzColors.Void))
+private val TagShape = RoundedCornerShape(10.dp)
 
 /** The card itself: a fixed width, so every share looks the same whatever the phone. */
 @Composable
@@ -72,8 +72,8 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
     Column(
         modifier
             .width(320.dp)
-            .background(CardWater, CardShape)
-            .glass(CardShape, emphasis = true)
+            .background(CardFill, CardShape)
+            .panel(CardShape, emphasis = true)
             .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -99,7 +99,7 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
         if (data.riftSealed) {
             Row(
                 Modifier
-                    .waterBubble(tint = RzColors.Azure)
+                    .selectedFill(TagShape, RzColors.Azure)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

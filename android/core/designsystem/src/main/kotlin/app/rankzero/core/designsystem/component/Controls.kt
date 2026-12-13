@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,11 +39,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val ChipShape = RoundedCornerShape(percent = 50)
+/** Chips and stepper buttons: firm corners, like the buttons. */
+private val ChipShape = RoundedCornerShape(12.dp)
+private val StepShape = RoundedCornerShape(14.dp)
 
 /** On/off switch: cyan when on, a visible outlined track with a muted thumb when off. */
 @Composable
@@ -55,25 +55,25 @@ fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mod
         modifier = modifier,
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            // On: a white bubble floating on aqua water. Off: a muted bubble in clear glass.
-            checkedThumbColor = Color.White,
+            // On: a dark thumb on the accent. Off: a muted thumb inside a quiet outline.
+            checkedThumbColor = RzColors.OnAccent,
             checkedTrackColor = RzColors.Cyan,
             checkedBorderColor = RzColors.Cyan,
             uncheckedThumbColor = RzColors.TextMuted,
-            uncheckedTrackColor = Color.White.copy(alpha = 0.05f),
-            uncheckedBorderColor = Color.White.copy(alpha = 0.2f),
+            uncheckedTrackColor = RzColors.Panel,
+            uncheckedBorderColor = RzColors.Hairline,
         ),
     )
 }
 
-/** Selectable chip (multi- or single-select): clear glass, a water bubble when selected. 44dp min height for touch. */
+/** Selectable chip (multi- or single-select): a quiet outline, a crisp accent edge when selected. 44dp min height for touch. */
 @Composable
 fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, role: Role = Role.Checkbox, compact: Boolean = false) {
     val haptics = rememberSystemHaptics()
     Box(
         modifier
             .defaultMinSize(minHeight = 44.dp)
-            .then(if (selected) Modifier.waterBubble() else Modifier.glass(ChipShape))
+            .then(if (selected) Modifier.selectedFill(ChipShape) else Modifier.outline(ChipShape))
             .clip(ChipShape)
             // Checkbox for pick-many, RadioButton for pick-one, Button for chips that act at once.
             .clickable(enabled = enabled, role = role) {
@@ -114,8 +114,8 @@ private fun StepButton(label: String, description: String, enabled: Boolean, com
     Box(
         Modifier
             .size(if (compact) 44.dp else 56.dp)
-            .glass(CircleShape)
-            .clip(CircleShape)
+            .outline(StepShape)
+            .clip(StepShape)
             .clickable(enabled = enabled, role = Role.Button) {
                 haptics.tick()
                 onClick()
@@ -273,13 +273,6 @@ fun TimerRing(fraction: Float, label: String, modifier: Modifier = Modifier, siz
                 -90f, 360f * fraction.coerceIn(0f, 1f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w),
                 style = Stroke(w, cap = StrokeCap.Round),
             )
-            // A bead of light where the time has reached, as on ProgressRing.
-            val sweep = 360f * fraction.coerceIn(0f, 1f)
-            if (sweep > 0f) {
-                val r = (this.size.width - w) / 2f
-                val a = (sweep - 90f) * (PI.toFloat() / 180f)
-                drawCircle(Color.White.copy(alpha = 0.85f), radius = w * 0.24f, center = center + Offset(r * cos(a), r * sin(a)))
-            }
         }
         Text(label, style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
     }
