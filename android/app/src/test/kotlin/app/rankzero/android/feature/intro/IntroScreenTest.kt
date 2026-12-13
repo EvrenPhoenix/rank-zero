@@ -18,23 +18,61 @@ class IntroScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    @Test
-    fun `sequence plays to the Begin button`() {
-        compose.setContent { RankZeroTheme { IntroScreen(onBegin = {}) } }
+    private var accepted = false
+    private var begun = false
+    private var closed = false
+
+    private fun show() {
         compose.mainClock.autoAdvance = false
-        compose.mainClock.advanceTimeBy(10_000)
-        compose.onNodeWithContentDescription("You have been chosen.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Prove what you are.").assertIsDisplayed()
-        compose.onNodeWithText("Begin Awakening").assertIsDisplayed()
+        compose.setContent {
+            RankZeroTheme { IntroScreen(onAccept = { accepted = true }, onBegin = { begun = true }, onClose = { closed = true }) }
+        }
     }
 
     @Test
-    fun `tap skips to the end and Begin calls back`() {
-        var begun = false
-        compose.setContent { RankZeroTheme { IntroScreen(onBegin = { begun = true }) } }
+    fun `the notice types out, then asks Yes or No`() {
+        show()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Yes").assertDoesNotExist() // not before the question is asked
+        compose.mainClock.advanceTimeBy(9_000)
+        compose.onNodeWithContentDescription("You have been chosen to become a Challenger.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Do you accept?").assertIsDisplayed()
+        compose.onNodeWithText("Yes").assertIsDisplayed()
+        compose.onNodeWithText("No").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tap skips the typing`() {
+        show()
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithTag("intro").performClick()
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Yes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Yes accepts and offers Begin Awakening`() {
+        show()
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.onNodeWithText("Yes").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(accepted).isTrue()
+        compose.onNodeWithText("Accepted.").assertIsDisplayed()
         compose.onNodeWithText("Begin Awakening").assertIsDisplayed().performClick()
         assertThat(begun).isTrue()
+        assertThat(closed).isFalse()
+    }
+
+    @Test
+    fun `No says goodbye and closes the app`() {
+        show()
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.onNodeWithText("No").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        assertThat(closed).isFalse() // the System answers first
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.onNodeWithContentDescription("Understood. The offer stands.").assertIsDisplayed()
+        assertThat(closed).isTrue()
+        assertThat(accepted).isFalse()
     }
 }
