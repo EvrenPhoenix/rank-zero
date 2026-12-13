@@ -1,0 +1,7 @@
+# Rank Zero's own code, for ART's ahead-of-time compiler (the libraries ship their own rules).
+# Hand-written until a profile generated on a device replaces it (Macrobenchmark; see
+# docs/android-optimisation/PLAN.md). The app's code is small, so all of it is marked hot and
+# used at startup: ART compiles it at install time, so the first launch and the first swipes
+# don't run it interpreted. AGP expands the wildcards and R8 rewrites them to the final names.
+HSPLapp/rankzero/**->**(**)**
+Lapp/rankzero/**;
