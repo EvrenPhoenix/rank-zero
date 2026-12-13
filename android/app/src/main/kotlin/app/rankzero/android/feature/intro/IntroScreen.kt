@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -37,11 +36,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.rankzero.android.R
+import app.rankzero.core.designsystem.R as DsR
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.systemBackdrop
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.delay
-import app.rankzero.core.designsystem.R as DsR
 
 /** Timings for the intro sequence (ms). Exposed for tests. */
 internal object IntroTimings {
@@ -86,7 +86,7 @@ fun IntroScreen(onBegin: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxSize()
-            .background(RzColors.Void)
+            .systemBackdrop()
             .testTag("intro")
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { skipped = true }
             .safeDrawingPadding()

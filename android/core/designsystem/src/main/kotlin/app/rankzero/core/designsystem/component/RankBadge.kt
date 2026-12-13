@@ -43,9 +43,9 @@ enum class Rank(val color: Color) {
 private const val CORNER = 0.3f
 
 /**
- * Rank badge in the "Halo" look, as a tile (Evren's pick 2026-12-12, replacing the round badge):
- * a rounded square with the panels' gradient fill tinted by the rank, a faint edge in the rank's colour that fills
- * clockwise from the top with [progress] (e.g. XP into the level), a soft glow and a glowing letter.
+ * Rank badge as a tile (Evren's pick 2026-12-12, replacing the round badge), in the "Water" look:
+ * a rounded square of glass tinted by the rank with a gloss across its top, a faint edge in the rank's colour that
+ * fills clockwise from the top with [progress] (e.g. XP into the level), a soft glow and a glowing letter.
  * The edge sweeps in when the badge appears; it is drawn in the draw phase only.
  */
 @Composable
@@ -62,7 +62,7 @@ fun RankBadge(
     Box(
         modifier
             .size(size)
-            .dropShadow(RoundedCornerShape(size * CORNER), Shadow(radius = size * 0.3f, color = rank.color, alpha = 0.22f))
+            .dropShadow(RoundedCornerShape(size * CORNER), Shadow(radius = size * 0.3f, color = rank.color, alpha = 0.16f))
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
@@ -72,7 +72,7 @@ fun RankBadge(
             val rect = Rect(Offset(inset, inset), Size(this.size.width - edge, this.size.height - edge))
             val radius = this.size.minDimension * CORNER - inset
             drawRoundRect(
-                Brush.linearGradient(listOf(RzColors.PanelHigh, RzColors.Abyss), Offset(0f, 0f), Offset(this.size.width * 0.35f, this.size.height)),
+                Brush.verticalGradient(listOf(RzColors.PanelHigh, RzColors.Abyss)),
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(radius),
@@ -82,6 +82,14 @@ fun RankBadge(
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(radius),
+            )
+            // Gloss: light across the top of the glass.
+            val glossH = rect.height * 0.42f
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), startY = rect.top, endY = rect.top + glossH),
+                topLeft = Offset(rect.left + edge, rect.top + edge),
+                size = Size(rect.width - edge * 2, glossH),
+                cornerRadius = CornerRadius(radius - edge),
             )
             val outline = tileOutline(rect, radius)
             drawPath(outline, rank.color.copy(alpha = 0.3f), style = Stroke(width = edge))

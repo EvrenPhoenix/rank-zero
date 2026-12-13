@@ -70,7 +70,7 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
         modifier
             .width(320.dp)
             .background(Brush.verticalGradient(listOf(RzColors.PanelTop, RzColors.Void)), CardShape)
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(RzColors.Cyan, RzColors.Violet))), CardShape)
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(RzColors.Cyan, RzColors.Azure))), CardShape)
             .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -83,7 +83,7 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
         Spacer(Modifier.padding(top = 4.dp))
         AvatarSigil(data.avatar, size = 96.dp)
         Text(data.username, style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
-        data.titleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelLarge, color = RzColors.Violet) }
+        data.titleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelLarge, color = RzColors.Azure) }
         RankBadge(runCatching { Rank.valueOf(data.rank) }.getOrDefault(Rank.F), size = 88.dp, progress = data.xpProgress)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.status_level, data.level), style = MaterialTheme.typography.titleMedium, color = RzColors.Cyan)
@@ -96,12 +96,12 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
         if (data.riftSealed) {
             Row(
                 Modifier
-                    .border(BorderStroke(1.dp, RzColors.Violet.copy(alpha = 0.6f)), CircleShape)
-                    .background(RzColors.Violet.copy(alpha = 0.12f), CircleShape)
+                    .border(BorderStroke(1.dp, RzColors.Azure.copy(alpha = 0.6f)), CircleShape)
+                    .background(RzColors.Azure.copy(alpha = 0.12f), CircleShape)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatusDot(RzColors.Violet, pulsing = false)
+                StatusDot(RzColors.Azure, pulsing = false)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.share_rift_sealed, term("rift")), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary)
             }

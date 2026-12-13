@@ -1,7 +1,6 @@
 package app.rankzero.core.designsystem.component
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -33,20 +33,37 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
+import app.rankzero.core.designsystem.theme.WaterMotion
 
 /** Fully rounded ends, like the ring of the S monogram. */
 private val PillShape = RoundedCornerShape(percent = 50)
 
-private val PrimaryFill = Brush.horizontalGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd))
-private val PrimaryEdge = Brush.horizontalGradient(listOf(RzColors.Cyan, RzColors.Violet))
+/** Bright water, lighter at the top left and deeper at the bottom right. */
+private val DropletFill = Brush.linearGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd))
+
+/** Light gathering inside the bottom of the drop. */
+private val DropletGlint = Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.White.copy(alpha = 0.16f))
+
+/** A rim that is bright where light enters at the top. */
+private val DropletRim = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.7f),
+    0.5f to Color.White.copy(alpha = 0.12f),
+    1f to Color.White.copy(alpha = 0.3f),
+)
+
+private val DropletShadow = Shadow(radius = 20.dp, color = RzColors.Cyan, offset = DpOffset(0.dp, 8.dp), alpha = 0.26f)
+
+/** Light on the drop: a sheen over its upper half and a glint inside the left curve. */
+private val DropletSheen = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.26f), 0.5f to Color.Transparent)
+private val Glint = Modifier.drawBehind { drawGlint(size.height / 2f, 0.6f) }
 
 /**
- * Primary call-to-action in the "Halo" look: a cyan-to-violet gradient pill with a soft glow
- * and white text. Minimum 52dp tall.
+ * Primary call-to-action in the "Water" look (docs/design/water-ui.md): a droplet of bright
+ * water (aqua into azure) with a glossy highlight, a lit rim and dark text. Minimum 52dp tall.
  *
- * Feedback is instant: the button presses in and ripples the moment a finger
- * lands. Pass [loading] while waiting for the server: the button keeps its
- * look, shows a spinner and ignores further taps (no double submits).
+ * Feedback is instant: the button squishes and ripples the moment a finger lands and wobbles
+ * back on release. Pass [loading] while waiting for the server: the button keeps its look,
+ * shows a spinner and ignores further taps (no double submits).
  */
 @Composable
 fun GlowButton(
@@ -59,7 +76,7 @@ fun GlowButton(
     PillButton(text, onClick, modifier, enabled, loading, primary = true)
 }
 
-/** Secondary action: an outline pill with a faint cyan edge (e.g. "Daily check-in", "Back"). */
+/** Secondary action: a pill of clear glass with foam text (e.g. "Daily check-in", "Back"). */
 @Composable
 fun LineButton(
     text: String,
@@ -74,17 +91,24 @@ fun LineButton(
 private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, loading: Boolean, primary: Boolean) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(durationMillis = 90), label = "press")
+    val scale by animateFloatAsState(
+        if (pressed) WaterMotion.PRESS_SCALE else 1f,
+        if (pressed) WaterMotion.press else WaterMotion.wobble,
+        label = "press",
+    )
     val clickable = enabled && !loading
     val haptics = rememberSystemHaptics()
-    val fg = if (primary) Color.White else RzColors.SoftCyan
+    val fg = if (primary) RzColors.OnWater else RzColors.SoftCyan
     val look = if (primary) {
         Modifier
-            .dropShadow(PillShape, Shadow(radius = 22.dp, color = RzColors.Cyan, offset = DpOffset(0.dp, 6.dp), alpha = if (enabled) 0.2f else 0f))
-            .background(PrimaryFill, PillShape)
-            .border(1.dp, PrimaryEdge, PillShape)
+            .then(if (enabled) Modifier.dropShadow(PillShape, DropletShadow) else Modifier)
+            .background(DropletFill, PillShape)
+            .background(DropletSheen, PillShape)
+            .background(DropletGlint, PillShape)
+            .then(Glint)
+            .border(1.dp, DropletRim, PillShape)
     } else {
-        Modifier.border(1.dp, RzColors.Cyan.copy(alpha = 0.25f), PillShape)
+        Modifier.glass(PillShape)
     }
     Box(
         modifier = modifier
