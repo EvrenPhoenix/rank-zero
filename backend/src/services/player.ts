@@ -1,9 +1,11 @@
 /** D1 access for a player's game state. */
 import {
   addDays,
+  currentStreak,
   type DayRecord,
   type Limitation,
   type PersonalBest,
+  type PlayerContext,
   type Rank,
   type Track,
   type TrackState,
@@ -118,13 +120,27 @@ export async function getStats(db: D1Database, userId: string): Promise<PlayerSt
   };
 }
 
-/** Finished/started days strictly before `beforeDate` (last 30 days), as engine records. */
-export async function getHistory(db: D1Database, userId: string, beforeDate: string): Promise<DayRecord[]> {
+/** Days of history read for a quest or the status (the engine looks back a week or two). */
+export const HISTORY_DAYS = 30;
+
+/**
+ * How far back a long streak is followed: as far as `currentStreak` counts. Days before the Awakening
+ * have no rows, so this reads at most the player's own history, and only while a streak is 30+ days.
+ */
+export const STREAK_DAYS = 2000;
+
+/** Finished/started days strictly before `beforeDate` (the last [days]), as engine records. */
+export async function getHistory(
+  db: D1Database,
+  userId: string,
+  beforeDate: string,
+  days = HISTORY_DAYS,
+): Promise<DayRecord[]> {
   const { results } = await db
     .prepare(
       "SELECT local_date, kind, completion, volume_json FROM daily_quests WHERE user_id = ? AND local_date < ? AND local_date >= ? ORDER BY local_date",
     )
-    .bind(userId, beforeDate, addDays(beforeDate, -30))
+    .bind(userId, beforeDate, addDays(beforeDate, -days))
     .all<{ local_date: string; kind: DayRecord["kind"]; completion: number; volume_json: string }>();
   return results.map((r) => ({
     date: r.local_date,
@@ -132,6 +148,25 @@ export async function getHistory(db: D1Database, userId: string, beforeDate: str
     completion: r.completion,
     volume: JSON.parse(r.volume_json) as DayRecord["volume"],
   }));
+}
+
+/**
+ * The streak through `today`, counted on `history` (the usual 30 days). A streak that reaches back to
+ * the start of those days is counted again on older days too, so streaks grow past a month (rank S
+ * asks for a best streak of 60 days, the Unbroken title for 100). Only such streaks read more.
+ */
+export async function streakThrough(
+  db: D1Database,
+  userId: string,
+  ctx: PlayerContext,
+  history: DayRecord[],
+  today: string,
+): Promise<number> {
+  const n = currentStreak(ctx, history, today);
+  if (n < HISTORY_DAYS) return n;
+  const oldest = history.reduce((min, h) => (h.date < min ? h.date : min), today);
+  const older = await getHistory(db, userId, oldest, STREAK_DAYS);
+  return currentStreak(ctx, [...older, ...history], today);
 }
 
 export async function getCheckin(db: D1Database, userId: string, date: string) {

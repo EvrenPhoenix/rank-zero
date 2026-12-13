@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dailyCleanup, PURGE_AFTER_MS } from "../src/jobs/cleanup";
 import { awakenedUser, call, env, signIn, todayUtc } from "./helpers";
 import { localDate } from "../src/lib/time";
+import { addDays, dayType, gameConfig } from "../src/domain/game";
 
 type Quest = {
   date: string;
@@ -196,6 +197,47 @@ describe("daily quests", () => {
       expect.objectContaining({ id: "ten_quests", unlocked: false, progress: { current: 1, target: 10 } }),
     );
     expect(titles.body!.titles).toContainEqual(expect.objectContaining({ id: "midnight_grinder", progress: null }));
+  });
+});
+
+describe("streak", () => {
+  it("rest days with a rest quest keep it, and it runs past a month (the Unbroken title)", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const trainingDays = me.settings.trainingDays as number[];
+    const today = todayUtc();
+    const days = 120;
+    // 120 kept days before today: every quest finished, and every rest day has its rest quest
+    // (no exercises, so completion 0), as the app and the midnight refresh store them.
+    const stmts = [
+      env.DB.prepare("UPDATE player_settings SET start_date = ? WHERE user_id = ?").bind(
+        addDays(today, -days),
+        me.userId,
+      ),
+    ];
+    for (let i = 1; i <= days; i++) {
+      const date = addDays(today, -i);
+      const type = dayType(gameConfig, date, trainingDays);
+      const kind = type === "training" ? "normal" : type;
+      stmts.push(
+        env.DB.prepare(
+          `INSERT INTO daily_quests (id, user_id, local_date, kind, day_type, source, message_key, state_version, completion, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 'rules', 'quest_normal', 0, ?, 0, 0)`,
+        ).bind(crypto.randomUUID(), me.userId, date, kind, type, kind === "rest" ? 0 : 100),
+      );
+    }
+    await env.DB.batch(stmts);
+    expect(stmts.length).toBeGreaterThan(days); // at least one rest quest is in there (3 training days a week)
+
+    const status = (await call("/v1/status", { token: u.accessToken })).body!;
+    expect(status.streak).toBe(days); // today (a training day) isn't done yet, so it ends yesterday
+
+    const quest = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const r = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(quest) } });
+    expect(r.body!.status).toMatchObject({ streak: days + 1, bestStreak: days + 1 });
+    for (const titleId of ["week_warden", "iron_habit", "unbroken"]) {
+      expect(r.body!.events).toContainEqual(expect.objectContaining({ type: "title_unlocked", titleId }));
+    }
   });
 });
 
