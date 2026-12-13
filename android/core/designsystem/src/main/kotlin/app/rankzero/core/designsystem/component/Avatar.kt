@@ -28,9 +28,16 @@ data class AvatarSpec(val id: String, val shape: String, val palette: List<Strin
 private fun hex(c: String): Color = Color(android.graphics.Color.parseColor(c))
 
 @Composable
-fun AvatarSigil(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 64.dp, selected: Boolean = false) {
+fun AvatarSigil(
+    spec: AvatarSpec,
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+    selected: Boolean = false,
+    // Decorative by default: a name always sits beside it. The picker passes what the sigil shows.
+    contentDescription: String? = null,
+) {
     val colors = spec.palette.map(::hex).ifEmpty { listOf(RzColors.Cyan, RzColors.Azure) }
-    Canvas(modifier.size(size).semantics { contentDescription = "Avatar ${spec.id}" }) {
+    Canvas(modifier.size(size).then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)) {
         val s = this.size.minDimension
         val outline = shapePath(spec.shape, s)
         drawPath(outline, Brush.linearGradient(colors.map { it.copy(alpha = 0.22f) }, Offset.Zero, Offset(s, s)))

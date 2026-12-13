@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -18,8 +20,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import app.rankzero.android.navigation.TabDock
-import app.rankzero.android.navigation.TabsFrame
 import app.rankzero.android.feature.auth.SignInContent
 import app.rankzero.android.feature.auth.SignInUi
 import app.rankzero.android.feature.awakening.AwakeningContent
@@ -45,6 +45,8 @@ import app.rankzero.android.feature.status.StatusContent
 import app.rankzero.android.feature.titles.TitlesContent
 import app.rankzero.android.feature.today.TodayContent
 import app.rankzero.android.feature.today.TodayUi
+import app.rankzero.android.navigation.TabDock
+import app.rankzero.android.navigation.TabsFrame
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.QuestCheckinDto
 import app.rankzero.core.data.network.QuestDto
@@ -328,6 +330,53 @@ open class ScreenshotTest {
             .isEmpty()
 
         if (reviewDir == null) image?.let { compareWithStored(name, it) }
+        checkScreenReader(name)
+    }
+
+    /**
+     * What a screen reader hears, one stop per line, saved beside the shots in `talkback/` for review;
+     * and two rules: everything that can be tapped or typed into says what it is, and progress bars and
+     * rings stay silent (the text beside each one says its value, so a bare "55 percent" would repeat it).
+     */
+    private fun checkScreenReader(name: String) {
+        val stops = mutableListOf<String>()
+        val unlabelled = mutableListOf<String>()
+        val bars = mutableListOf<String>()
+        fun walk(node: SemanticsNode) {
+            val c = node.config
+            // TalkBack reads a description in place of the text, then the state, the role and what a tap does.
+            val label = (c.getOrNull(SemanticsProperties.ContentDescription)?.takeIf { it.isNotEmpty() }
+                ?: (c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(c.getOrNull(SemanticsProperties.EditableText)?.text)))
+                .filter { it.isNotBlank() }
+                .joinToString(", ")
+            val state = c.getOrNull(SemanticsProperties.StateDescription)
+                ?: c.getOrNull(SemanticsProperties.ToggleableState)?.toString()
+                ?: c.getOrNull(SemanticsProperties.Selected)?.let { if (it) "selected" else "not selected" }
+            val tap = c.getOrNull(SemanticsActions.OnClick)
+            val hold = c.getOrNull(SemanticsActions.OnLongClick)
+            val parts = listOfNotNull(
+                label.ifBlank { null },
+                state,
+                c.getOrNull(SemanticsProperties.Role)?.toString(),
+                "heading".takeIf { SemanticsProperties.Heading in c },
+                c.getOrNull(SemanticsProperties.PaneTitle)?.let { "window: $it" },
+                "disabled".takeIf { SemanticsProperties.Disabled in c },
+                tap?.let { "tap" + (it.label?.let { l -> ": $l" } ?: "") },
+                hold?.let { "hold" + (it.label?.let { l -> ": $l" } ?: "") },
+                "type".takeIf { SemanticsActions.SetText in c },
+            )
+            if (parts.isNotEmpty()) stops += parts.joinToString(" | ").replace("\n", " ")
+            if ((tap != null || SemanticsActions.SetText in c) && label.isBlank()) unlabelled += parts.joinToString(" | ")
+            c.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.let {
+                if (it != ProgressBarRangeInfo.Indeterminate && SemanticsActions.SetProgress !in c) bars += "${it.current} of ${it.range.endInclusive}"
+            }
+            node.children.forEach(::walk)
+        }
+        walk(compose.onRoot().fetchSemanticsNode())
+        if (reviewDir == null) File(OUT, "talkback/$name.txt").apply { parentFile?.mkdirs() }.writeText(stops.joinToString("\n", postfix = "\n"))
+
+        assertWithMessage("$name has controls a screen reader can't name (give each a label)").that(unlabelled).isEmpty()
+        assertWithMessage("$name has progress bars a screen reader reads on their own (keep them silent)").that(bars).isEmpty()
     }
 
     /** Compares the shot at half size (one pixel per dp) with the stored one, or stores it when recording. */

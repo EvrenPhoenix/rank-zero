@@ -318,4 +318,18 @@
     <string name="share_rift_sealed">%1$s sealed with my party</string>
     <string name="share_rift">Share the win</string>
     <string name="chat_party_gone">You\'re no longer in this party.</string>
+
+    <!-- Read by screen readers only -->
+    <string name="a11y_from_to">%1$s to %2$s</string>
+    <string name="a11y_done">done</string>
+    <string name="a11y_avatar">%1$s in a %2$s</string>
+    <plurals name="a11y_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="a11y_report_or_block">Report or block</string>
+    <string name="a11y_retry">Send again</string>
+    <string name="a11y_take_off">take it off</string>
+    <string name="a11y_expanded">expanded</string>
+    <string name="a11y_collapsed">collapsed</string>
 </resources>

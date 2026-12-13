@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,6 +21,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,8 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -183,11 +184,14 @@ internal fun OnboardingContent(
                 // Even rows of six (of four on narrow phones), so the grid never ends ragged.
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val cols = if (maxWidth >= 312.dp) 6 else 4
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // One choice among twelve: a screen reader hears radio buttons ("Spark in a diamond, selected").
+                    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         avatars.chunked(cols).forEach { row ->
                             Row(Modifier.fillMaxWidth()) {
                                 row.forEach { a ->
                                     val picked = a.id == ui.avatarId
+                                    // The ids are plain English words ("spark", "diamond"): enough to tell them apart by ear.
+                                    val name = stringResource(R.string.a11y_avatar, a.glyph.replaceFirstChar { it.uppercase() }, a.shape)
                                     // A thin ring marks the pick; same 52dp footprint either way, so the grid never reflows.
                                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                         AvatarSigil(
@@ -195,11 +199,11 @@ internal fun OnboardingContent(
                                             Modifier
                                                 .clip(CircleShape)
                                                 .border(1.5.dp, if (picked) RzColors.Cyan else Color.Transparent, CircleShape)
-                                                .clickable { onEdit { it.copy(avatarId = a.id) } }
-                                                .semantics { selected = picked }
+                                                .selectable(picked, role = Role.RadioButton) { onEdit { it.copy(avatarId = a.id) } }
                                                 .padding(4.dp),
                                             size = 44.dp,
                                             selected = picked,
+                                            contentDescription = name,
                                         )
                                     }
                                 }
@@ -252,7 +256,7 @@ internal fun OnboardingContent(
                 Column {
                     Hairline()
                     val reminderTitle = stringResource(R.string.onb_reminder)
-                    OnbRow(reminderTitle) {
+                    OnbRow(reminderTitle, namedControl = true) {
                         RzSwitch(ui.reminderOn, { on ->
                             onEdit { it.copy(reminderOn = on) }
                             if (on && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -287,9 +291,15 @@ internal fun OnboardingContent(
 
 /** One setting line: its name, then its control at the end. */
 @Composable
-private fun OnbRow(title: String, control: @Composable () -> Unit) {
+private fun OnbRow(title: String, namedControl: Boolean = false, control: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
+        // With a switch named after the row, a screen reader hears the name once, on the switch.
+        Text(
+            title,
+            Modifier.weight(1f).then(if (namedControl) Modifier.clearAndSetSemantics {} else Modifier),
+            style = MaterialTheme.typography.titleSmall,
+            color = RzColors.TextPrimary,
+        )
         control()
     }
 }

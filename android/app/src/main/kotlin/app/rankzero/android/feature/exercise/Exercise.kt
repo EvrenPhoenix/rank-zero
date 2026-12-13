@@ -39,10 +39,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -177,13 +182,13 @@ internal fun ExerciseContent(
                 val desc = stringResource(R.string.ex_step_desc, n, of)
                 Text(
                     stringResource(R.string.ex_step, n, of),
-                    Modifier.padding(end = 4.dp).semantics { contentDescription = desc },
+                    Modifier.padding(end = 4.dp).clearAndSetSemantics { text = AnnotatedString(desc) },
                     style = MaterialTheme.typography.labelLarge,
                     color = RzColors.Cyan,
                 )
             }
         }
-        ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.fillMaxWidth().height(200.dp), framed = true)
+        ExerciseFigure(e.exerciseId, Modifier.fillMaxWidth().height(200.dp), framed = true)
         if (e.adapted) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(term("system_tuned"), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
@@ -193,7 +198,8 @@ internal fun ExerciseContent(
         SystemWindow(label = stringResource(R.string.ex_how_to), emphasis = false) {
             // Numbered steps with a hanging indent, so a wrapped line starts under the text, not the number.
             exerciseCues(e.exerciseId).forEachIndexed { i, cue ->
-                Row {
+                // Number and step heard together: "1, Knees on the floor…".
+                Row(Modifier.semantics(mergeDescendants = true) {}) {
                     Text("${i + 1}", Modifier.width(22.dp), style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
                     Text(cue, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextPrimary)
                 }
@@ -204,7 +210,7 @@ internal fun ExerciseContent(
         when {
             restLeft > 0 -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SystemLabel(stringResource(R.string.ex_rest))
-                TimerRing(restLeft / restTotal.toFloat(), "${restLeft}s")
+                TimerRing(restLeft / restTotal.toFloat(), "${restLeft}s", spoken = pluralStringResource(R.plurals.a11y_seconds, restLeft, restLeft))
                 if (nextSet >= 0) {
                     Text(
                         stringResource(R.string.ex_next, stringResource(R.string.ex_set, nextSet + 1) + " · " + amountText(e.amounts[nextSet], e.unit, e.perSide)),
@@ -310,6 +316,9 @@ private fun FinishCard(xp: Int?, next: QuestExerciseDto?, onNext: () -> Unit, on
 @Composable
 private fun SetRow(index: Int, label: String, done: Int?, doneLabel: String, isNext: Boolean, finalized: Boolean, onDone: () -> Unit, onAdjust: () -> Unit) {
     val setName = stringResource(R.string.ex_set, index + 1)
+    // Heard as one line, the tick in words: "Set 1, 8 reps, done".
+    val spoken = setName + ", " + (if (done != null) doneLabel else label)
+    val doneWord = stringResource(R.string.a11y_done)
     // The amount keeps its words whole at large text sizes; the action beside it wraps instead.
     ContentWithTrailing(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
@@ -321,8 +330,15 @@ private fun SetRow(index: Int, label: String, done: Int?, doneLabel: String, isN
             }
         },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            SetMark(index + 1, done != null, isNext, setName)
+        Row(
+            Modifier.clearAndSetSemantics {
+                text = AnnotatedString(spoken)
+                if (done != null) stateDescription = doneWord
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SetMark(index + 1, done != null, isNext)
             Text(
                 if (done != null) doneLabel else label,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -354,7 +370,7 @@ private fun AdjustAction(onAdjust: () -> Unit) {
 
 /** The set's number in a circle: cyan for the set to do now, a green tick once it's done. */
 @Composable
-private fun SetMark(number: Int, done: Boolean, now: Boolean, name: String) {
+private fun SetMark(number: Int, done: Boolean, now: Boolean) {
     val color = when {
         done -> RzColors.Success
         now -> RzColors.Cyan
@@ -365,8 +381,7 @@ private fun SetMark(number: Int, done: Boolean, now: Boolean, name: String) {
             .size(32.dp)
             .clip(CircleShape)
             .background(if (done || now) color.copy(alpha = 0.12f) else Color.Transparent)
-            .border(1.5.dp, if (done || now) color.copy(alpha = 0.7f) else RzColors.Hairline, CircleShape)
-            .semantics { contentDescription = name },
+            .border(1.5.dp, if (done || now) color.copy(alpha = 0.7f) else RzColors.Hairline, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (done) RzIconView(RzIcon.CHECK, color, size = 16.dp)
@@ -385,7 +400,11 @@ private fun HoldTimer(seconds: Int, onFinished: (Int) -> Unit) {
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val left = seconds - elapsed
-        TimerRing(elapsed / seconds.toFloat(), if (left >= 120) "${left / 60}:%02d".format(Locale.ROOT, left % 60) else "${left}s")
+        TimerRing(
+            elapsed / seconds.toFloat(),
+            if (left >= 120) "${left / 60}:%02d".format(Locale.ROOT, left % 60) else "${left}s",
+            spoken = pluralStringResource(R.plurals.a11y_seconds, left, left),
+        )
         if (!running) GlowButton(stringResource(R.string.ex_start_timer), onClick = { running = true })
         else TextButton(onClick = { running = false; onFinished(elapsed) }) { Text(stringResource(R.string.action_done)) }
     }

@@ -2,7 +2,6 @@ package app.rankzero.android.feature.intro
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.rankzero.core.designsystem.theme.RankZeroTheme
@@ -29,7 +28,7 @@ class DayStartPromptTest {
     fun `answerable within a second`() {
         show()
         compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithContentDescription("Ready for the new day?").assertIsDisplayed()
+        compose.onNodeWithText("Ready for the new day?").assertIsDisplayed()
         compose.onNodeWithText("SUN, DEC 13").assertIsDisplayed()
         compose.onNodeWithText("Yes").assertIsDisplayed()
         compose.onNodeWithText("No").assertIsDisplayed()
@@ -50,7 +49,7 @@ class DayStartPromptTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("No").performClick()
         compose.mainClock.advanceTimeBy(3_000)
-        compose.onNodeWithContentDescription("Understood. Come back when you're ready.").assertIsDisplayed()
+        compose.onNodeWithText("Understood. Come back when you're ready.").assertIsDisplayed()
         assertThat(closed).isTrue()
         assertThat(yes).isFalse()
     }
