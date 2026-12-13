@@ -90,28 +90,31 @@ fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
     }
 }
 
-/** − value + control for counting reps/minutes; big targets for sweaty thumbs. */
+/**
+ * − value + control for counting reps/minutes; big targets for sweaty thumbs.
+ * [compact] is the small version for a settings row (44dp buttons, smaller number).
+ */
 @Composable
-fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, min: Int = 0, max: Int = 999, step: Int = 1, suffix: String = "") {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StepButton("−", "Decrease", enabled = value > min) { onChange((value - step).coerceAtLeast(min)) }
+fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, min: Int = 0, max: Int = 999, step: Int = 1, suffix: String = "", compact: Boolean = false) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
+        StepButton("−", "Decrease", enabled = value > min, compact) { onChange((value - step).coerceAtLeast(min)) }
         Text(
             "$value$suffix",
-            style = MaterialTheme.typography.displaySmall,
+            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
             color = RzColors.TextPrimary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.defaultMinSize(minWidth = 96.dp),
+            modifier = Modifier.defaultMinSize(minWidth = if (compact) 64.dp else 96.dp),
         )
-        StepButton("+", "Increase", enabled = value < max) { onChange((value + step).coerceAtMost(max)) }
+        StepButton("+", "Increase", enabled = value < max, compact) { onChange((value + step).coerceAtMost(max)) }
     }
 }
 
 @Composable
-private fun StepButton(label: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(label: String, description: String, enabled: Boolean, compact: Boolean, onClick: () -> Unit) {
     val haptics = rememberSystemHaptics()
     Box(
         Modifier
-            .size(56.dp)
+            .size(if (compact) 44.dp else 56.dp)
             .border(BorderStroke(1.dp, RzColors.Hairline), CircleShape)
             .background(RzColors.Panel, CircleShape)
             .clip(CircleShape)
@@ -122,7 +125,7 @@ private fun StepButton(label: String, description: String, enabled: Boolean, onC
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.headlineMedium, color = if (enabled) RzColors.Cyan else RzColors.TextFaint)
+        Text(label, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, color = if (enabled) RzColors.Cyan else RzColors.TextFaint)
     }
 }
 
@@ -161,7 +164,7 @@ fun RzTextField(
 }
 
 /** Simple line icons for navigation (drawn, no icon font needed). */
-enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME, MORE }
+enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME, MORE, INFO, CHEVRON }
 
 @Composable
 fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
@@ -224,6 +227,16 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
             }
             RzIcon.BACK -> drawPath(Path().apply { moveTo(s * 0.62f, s * 0.2f); lineTo(s * 0.32f, s / 2); lineTo(s * 0.62f, s * 0.8f) }, tint, style = st)
             RzIcon.MORE -> listOf(0.22f, 0.5f, 0.78f).forEach { y -> drawCircle(tint, s * 0.08f, Offset(s / 2, s * y)) } // options: three dots
+            RzIcon.INFO -> { // "about this": an i in a fine ring
+                drawCircle(tint, s * 0.42f, Offset(s / 2, s / 2), style = Stroke(s * 0.075f))
+                drawCircle(tint, s * 0.065f, Offset(s / 2, s * 0.3f))
+                drawLine(tint, Offset(s / 2, s * 0.46f), Offset(s / 2, s * 0.72f), s * 0.1f, StrokeCap.Round)
+            }
+            RzIcon.CHEVRON -> drawPath( // "opens something": a soft chevron pointing on
+                Path().apply { moveTo(s * 0.38f, s * 0.22f); lineTo(s * 0.64f, s * 0.5f); lineTo(s * 0.38f, s * 0.78f) },
+                tint,
+                style = Stroke(st.width, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
             RzIcon.CHECK -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.52f); lineTo(s * 0.42f, s * 0.74f); lineTo(s * 0.82f, s * 0.28f) }, tint, style = st)
             RzIcon.FLAME -> { // streak: a soft, rounded flame
                 val p = Path().apply {
