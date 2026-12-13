@@ -9,6 +9,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.DrawResult
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -170,6 +173,20 @@ private fun jog() = ExerciseAnim(
 
 fun hasIllustration(exerciseId: String) = exerciseId in ANIMS
 
+private val DiscFill = listOf(Color(0xFF1B2656), Color(0xFF111938))
+
+private val drawDisc: CacheDrawScope.() -> DrawResult = {
+    val side = minOf(size.width, size.height)
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val fill = Brush.radialGradient(DiscFill, c, side / 2f)
+    val edge = Stroke(1.dp.toPx())
+    val edgeRadius = side / 2f - 0.5.dp.toPx()
+    onDrawBehind {
+        drawCircle(fill, side / 2f, c)
+        drawCircle(RzColors.Cyan.copy(alpha = 0.25f), edgeRadius, c, style = edge)
+    }
+}
+
 @Composable
 fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier = Modifier, animate: Boolean = true, framed: Boolean = false) {
     val anim = ANIMS[exerciseId] ?: ANIMS.getValue("mobility_flow")
@@ -182,14 +199,14 @@ fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier =
     } else {
         null
     }
-    Canvas(modifier.semantics { contentDescription = description }) {
+    Canvas(
+        modifier
+            .semantics { contentDescription = description }
+            // Halo look: the figure sits in a round, softly lit disc with a faint cyan edge. The disc
+            // doesn't move, so its gradient is built once per size, not on every animation frame.
+            .then(if (framed) Modifier.drawWithCache(drawDisc) else Modifier),
+    ) {
         val side = minOf(size.width, size.height)
-        if (framed) {
-            // Halo look: the figure sits in a round, softly lit disc with a faint cyan edge.
-            val c = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF1B2656), Color(0xFF111938)), c, side / 2f), side / 2f, c)
-            drawCircle(RzColors.Cyan.copy(alpha = 0.25f), side / 2f - 0.5.dp.toPx(), c, style = Stroke(1.dp.toPx()))
-        }
         val scale = side * (if (framed) 0.7f else 1f) / 100f
         val ox = (size.width - 100f * scale) / 2f
         val oy = (size.height - 100f * scale) / 2f

@@ -1,0 +1,74 @@
+# Android optimisation plan (living)
+
+Read [`README.md`](README.md) for how to use and update this file.
+**Last updated:** 2026-12-13, PR #99 (Claude Code).
+
+## Baseline
+
+Optimised `staging` build (R8 + resource shrinking), measured in a cloud session with
+[`scripts/apk-breakdown.py`](../../scripts/apk-breakdown.py) unless noted.
+
+| Metric | Before #99 | After #99 | Notes |
+|--------|-----------|-----------|-------|
+| APK file | 2,712 KB | **2,327 KB (−14%)** | Unsigned staging APK. |
+| dex (stored / raw) | 1,982 / 3,905 KB | 1,981 / 3,905 KB | 4,689 classes, 24.9k method refs. Compose, OkHttp/Retrofit, Room, WorkManager, Hilt, Credentials. |
+| resources.arsc | 461 KB (97 configurations) | **77 KB (12)** | Library strings in ~80 languages removed (see Decisions). |
+| assets | 49 KB stored / 156 KB raw | same | OkHttp's `PublicSuffixDatabase.list` (130 KB raw), game config (13 KB). |
+| native libs | 64 KB | same | `androidx.graphics.path`, DataStore shared counter (arm64, x86, x86_64). |
+| Baseline profile | libraries only (8,145 rules, 0 for app code) | **+ all app code** (6,672 app rules after wildcard expansion) | Hand-written, `app/src/main/baseline-prof.txt`. |
+| Main thread in `Application.onCreate` | WorkManager start + network/database graph (via `ReminderScheduler`) | **notification channel only** | The rest runs on the `rz-startup` thread. |
+| HTTP connection pools | 2 (plain + authed client) | **1** | The authed client is built from the plain one. |
+| Compose | Strong skipping and pausable composition on | same | 370 composables in `app`; every named restartable one is skippable (`-PcomposeReports=true`). |
+| Cold start, jank, memory (device) | not measured yet | not measured yet | Needs a phone: [`MEASURE.md`](MEASURE.md). |
+
+## Opportunities
+
+Highest value first. Status: **open**, **needs device** (cannot be measured or done in a
+cloud session), **done** (moved to Done).
+
+| # | Area | Opportunity | Impact | Effort | Status |
+|---|------|-------------|--------|--------|--------|
+| 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | needs device |
+| 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s are re-rendered on every frame of a swipe or slide, because the bubble changes size. Measure on a low-end phone (`gfxinfo`); if it janks, cache the shadow at the open size and stretch it, or use a cheaper glow. | Medium | Low | needs device |
+| 3 | Low-end, older Android | `dropShadow` (15 uses) on Android 8–11, where blur has no `RenderEffect`: check frame times on an old phone. | Medium | Low | needs device |
+| 4 | Startup | `RootViewModel` builds the repositories and enqueues the reminder on the main thread during the first composition; move the reminder call to a background dispatcher (the `rz-startup` thread already warms the graph). | Low | Low | open |
+| 5 | Size | R8 `-repackageclasses` (a few % of dex); check Retrofit and serialization keep rules first. | Low | Low | open |
+| 6 | Size | OkHttp's `PublicSuffixDatabase.list` (~40 KB stored) is only used for cookies, which the app doesn't use; exclude it only with a test proving nothing loads it. | Low | Low | open |
+| 7 | Memory | Rank-up and share-card bitmaps: check they are released after sharing (`dumpsys meminfo` after several shares). | Low | Low | needs device |
+| 8 | Battery | Confirm with `dumpsys jobscheduler` that sync jobs keep their network constraint and the outbox replay doesn't wake the phone more than needed. | Low | Low | needs device |
+| 9 | Rendering | `ExerciseFigure` still allocates small closures per animation frame; only act if traces show GC during Exercise. | Low | Low | open |
+
+## Done
+
+| PR | Change | Result |
+|----|--------|--------|
+| #92 | Looping animations stop off screen and with animations off (`loopsAllowed()`); backdrop gradient cached. | No frames requested by hidden pages. |
+| #99 | Whole-app baseline profile (`app/src/main/baseline-prof.txt`). | App code is compiled ahead of time at install, so the first launch and first swipes don't run interpreted. |
+| #99 | Startup housekeeping (WorkManager, periodic sync, reminders) moved off the main thread with `dagger.Lazy`. | `Application.onCreate` on the main thread only creates the notification channel. |
+| #99 | One OkHttp connection pool and dispatcher for both clients. | A token refresh reuses the open connection (no second TLS handshake); fewer threads. |
+| #99 | English-only resources (`localeFilters += "en"`). | APK −385 KB (−14%); `resources.arsc` 461 → 77 KB. |
+| #99 | `ExerciseFigure`'s disc is drawn from a cached gradient. | No gradient or shader built on each animation frame on Exercise (the screen open longest). |
+| #99 | Tooling: `scripts/apk-breakdown.py`, `-PcomposeReports=true`, this folder. | Repeatable measurements for any agent. |
+
+## Next
+
+1. Measure on a phone with the #99 test build (cold start, `gfxinfo` while swiping and sliding
+   the dock, `meminfo`) and fill in the Baseline rows marked "not measured yet".
+2. Item 4 (small, cloud-safe), then items 2 and 3 if the phone numbers show jank.
+3. A generated baseline profile (item 1) once a device or a KVM-capable runner is available.
+
+## Decisions
+
+- **2026-12-13, English-only resources.** The app's own strings are all English, so only
+  English library resources are packaged. Built-in library labels (Compose/Material accessibility
+  strings) are now English on phones set to other languages, which matches the rest of the app.
+  When the app gets translated, add each language to `localeFilters` in `app/build.gradle.kts`.
+- **2026-12-13, hand-written whole-app profile.** Cloud sessions have no device or KVM, so the
+  profile can't be generated. Marking all app code hot costs a little install-time compilation
+  and disk for code that may not run; replace it with a generated profile when possible.
+- **2026-12-13, no stability annotations.** Strong skipping is on (Kotlin 2.x default), so
+  unstable parameters compare by instance; add `@Immutable`/`@Stable` only for a recomposition
+  problem seen in a trace.
+- **Standing rules (CLAUDE.md):** effects stay in the draw phase; loops check
+  `loopsAllowed()`; screens never wait for the network (Room + outbox); performance is judged on
+  the `staging` build, never on debug.
