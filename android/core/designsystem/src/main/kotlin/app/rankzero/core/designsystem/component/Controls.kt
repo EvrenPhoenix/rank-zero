@@ -171,7 +171,7 @@ fun RzTextField(
         keyboardActions = keyboardActions,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = RzColors.Cyan,
-            unfocusedBorderColor = RzColors.Hairline,
+            unfocusedBorderColor = RzColors.FieldEdge,
             focusedLabelColor = RzColors.Cyan,
             cursorColor = RzColors.Cyan,
         ),
