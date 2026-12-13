@@ -1,7 +1,7 @@
 # Android optimisation plan (living)
 
 Read [`README.md`](README.md) for how to use and update this file.
-**Last updated:** 2026-12-13, PR #99 (Claude Code).
+**Last updated:** 2026-12-13, PR #100 (Claude Code).
 
 ## Baseline
 
@@ -31,8 +31,8 @@ cloud session), **done** (moved to Done).
 | 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | needs device |
 | 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s are re-rendered on every frame of a swipe or slide, because the bubble changes size. Measure on a low-end phone (`gfxinfo`); if it janks, cache the shadow at the open size and stretch it, or use a cheaper glow. | Medium | Low | needs device |
 | 3 | Low-end, older Android | `dropShadow` (15 uses) on Android 8–11, where blur has no `RenderEffect`: check frame times on an old phone. | Medium | Low | needs device |
-| 4 | Startup | `RootViewModel` builds the repositories and enqueues the reminder on the main thread during the first composition; move the reminder call to a background dispatcher (the `rz-startup` thread already warms the graph). | Low | Low | open |
-| 5 | Size | R8 `-repackageclasses` (a few % of dex); check Retrofit and serialization keep rules first. | Low | Low | open |
+| 4 | Startup | `RootViewModel` enqueued the reminder on the main thread during the first composition, repeating what `RankZeroApplication` already does from the same cache on `rz-startup`. | Low | Low | done #100 |
+| 5 | Size | R8 `-repackageclasses` (a few % of dex). Library consumer rules keep the names Room, WorkManager and serialization look up, but a mistake only shows as a crash in the R8 build, which no cloud test runs: try it only with a phone run of the staging APK (sign in, Today, Exercise, check-in, Party). | Low | Low | needs device |
 | 6 | Size | OkHttp's `PublicSuffixDatabase.list` (~40 KB stored) is only used for cookies, which the app doesn't use; exclude it only with a test proving nothing loads it. | Low | Low | open |
 | 7 | Memory | Rank-up and share-card bitmaps: check they are released after sharing (`dumpsys meminfo` after several shares). | Low | Low | needs device |
 | 8 | Battery | Confirm with `dumpsys jobscheduler` that sync jobs keep their network constraint and the outbox replay doesn't wake the phone more than needed. | Low | Low | needs device |
@@ -49,12 +49,13 @@ cloud session), **done** (moved to Done).
 | #99 | English-only resources (`localeFilters += "en"`). | APK −385 KB (−14%); `resources.arsc` 461 → 77 KB. |
 | #99 | `ExerciseFigure`'s disc is drawn from a cached gradient. | No gradient or shader built on each animation frame on Exercise (the screen open longest). |
 | #99 | Tooling: `scripts/apk-breakdown.py`, `-PcomposeReports=true`, this folder. | Repeatable measurements for any agent. |
+| #100 | `RootViewModel` no longer schedules reminders (duplicate of the app's startup call). | No WorkManager call, and no wait on WorkManager's init lock, on the main thread at launch. |
 
 ## Next
 
 1. Measure on a phone with the #99 test build (cold start, `gfxinfo` while swiping and sliding
    the dock, `meminfo`) and fill in the Baseline rows marked "not measured yet".
-2. Item 4 (small, cloud-safe), then items 2 and 3 if the phone numbers show jank.
+2. Items 2 and 3 if the phone numbers show jank; item 5 with the same phone run.
 3. A generated baseline profile (item 1) once a device or a KVM-capable runner is available.
 
 ## Decisions
