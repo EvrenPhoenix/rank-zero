@@ -6,7 +6,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,8 +59,10 @@ import app.rankzero.android.R
 import app.rankzero.core.designsystem.component.LocalOnScreen
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
+import app.rankzero.core.designsystem.component.glass
 import app.rankzero.core.designsystem.component.reducedMotion
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
+import app.rankzero.core.designsystem.component.waterBubble
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlin.math.PI
 import kotlin.math.abs
@@ -189,13 +190,12 @@ internal fun TabsFrame(dock: @Composable () -> Unit, pages: @Composable () -> Un
 
 private val PillShape = RoundedCornerShape(percent = 50)
 
-/** Dark glass: a deep fill, lit from above by a fine edge that fades as it goes down. */
-private val DockFill = Brush.verticalGradient(listOf(RzColors.PanelTop.copy(alpha = 0.95f), RzColors.Abyss.copy(alpha = 0.97f)))
-private val DockEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.04f)))
-
-/** The bubble: the primary button's gradient, a soft sheen on its upper half and a neon glow. */
-private val BubbleFill = Brush.horizontalGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd))
-private val BubbleSheen = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.2f), 0.55f to Color.Transparent)
+/**
+ * Deep-water glass ("Water" look, docs/design/water-ui.md): nearly opaque, since pages scroll
+ * beneath it and nothing is blurred, with clear glass and its lit rim on top.
+ */
+private val DockFill = Brush.verticalGradient(listOf(RzColors.PanelTop.copy(alpha = 0.94f), RzColors.PanelBottom.copy(alpha = 0.97f)))
+private val DockShadow = Shadow(radius = 24.dp, color = Color.Black, offset = DpOffset(0.dp, 8.dp), alpha = 0.5f)
 
 private val IconSize = 22.dp
 private val IconGap = 7.dp // between the bubble's icon and its label
@@ -305,10 +305,8 @@ internal fun TabDock(
                         scaleX = swell
                         scaleY = swell
                     }
-                    .dropShadow(PillShape, Shadow(radius = 16.dp, color = RzColors.Cyan, alpha = 0.32f))
-                    .dropShadow(PillShape, Shadow(radius = 10.dp, color = RzColors.Violet, offset = DpOffset(0.dp, 4.dp), alpha = 0.3f))
-                    .background(BubbleFill, PillShape)
-                    .background(BubbleSheen, PillShape),
+                    // A clear water bubble. No shadow: it moves, and a moving shadow is re-rendered every frame.
+                    .waterBubble(),
             )
             TABS.forEachIndexed { i, tab ->
                 val on = i == current
@@ -331,11 +329,10 @@ internal fun TabDock(
             .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)
             .fillMaxWidth()
             .height(64.dp)
-            .dropShadow(PillShape, Shadow(radius = 24.dp, color = Color.Black, offset = DpOffset(0.dp, 8.dp), alpha = 0.5f))
-            .dropShadow(PillShape, Shadow(radius = 28.dp, color = RzColors.Violet, alpha = 0.12f))
+            .dropShadow(PillShape, DockShadow)
             .clip(PillShape)
             .background(DockFill)
-            .border(1.dp, DockEdge, PillShape)
+            .glass(PillShape)
             .padding(8.dp)
             .selectableGroup() // screen readers say "tab, selected, 1 of 5"
             .testTag("tab_dock")

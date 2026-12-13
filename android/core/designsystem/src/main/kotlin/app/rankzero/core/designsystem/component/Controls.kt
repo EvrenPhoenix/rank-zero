@@ -1,9 +1,6 @@
 package app.rankzero.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,25 +55,25 @@ fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mod
         modifier = modifier,
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = RzColors.Abyss,
+            // On: a white bubble floating on aqua water. Off: a muted bubble in clear glass.
+            checkedThumbColor = Color.White,
             checkedTrackColor = RzColors.Cyan,
             checkedBorderColor = RzColors.Cyan,
             uncheckedThumbColor = RzColors.TextMuted,
-            uncheckedTrackColor = RzColors.Panel,
-            uncheckedBorderColor = RzColors.Hairline,
+            uncheckedTrackColor = Color.White.copy(alpha = 0.05f),
+            uncheckedBorderColor = Color.White.copy(alpha = 0.2f),
         ),
     )
 }
 
-/** Selectable chip (multi- or single-select). 48dp min height for touch. */
+/** Selectable chip (multi- or single-select): clear glass, a water bubble when selected. 44dp min height for touch. */
 @Composable
 fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, role: Role = Role.Checkbox, compact: Boolean = false) {
     val haptics = rememberSystemHaptics()
     Box(
         modifier
             .defaultMinSize(minHeight = 44.dp)
-            .border(BorderStroke(1.dp, if (selected) RzColors.Cyan else RzColors.Hairline), ChipShape)
-            .background(if (selected) RzColors.Cyan.copy(alpha = 0.10f) else Color.Transparent, ChipShape)
+            .then(if (selected) Modifier.waterBubble() else Modifier.glass(ChipShape))
             .clip(ChipShape)
             // Checkbox for pick-many, RadioButton for pick-one, Button for chips that act at once.
             .clickable(enabled = enabled, role = role) {
@@ -117,8 +114,7 @@ private fun StepButton(label: String, description: String, enabled: Boolean, com
     Box(
         Modifier
             .size(if (compact) 44.dp else 56.dp)
-            .border(BorderStroke(1.dp, RzColors.Hairline), CircleShape)
-            .background(RzColors.Panel, CircleShape)
+            .glass(CircleShape)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button) {
                 haptics.tick()
@@ -271,9 +267,9 @@ fun TimerRing(fraction: Float, label: String, modifier: Modifier = Modifier, siz
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val w = 10.dp.toPx()
-            drawArc(RzColors.Line, 0f, 360f, false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w))
+            drawArc(RzColors.Track, 0f, 360f, false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w))
             drawArc(
-                androidx.compose.ui.graphics.Brush.sweepGradient(listOf(RzColors.Cyan, RzColors.Violet, RzColors.Cyan)),
+                androidx.compose.ui.graphics.Brush.sweepGradient(listOf(RzColors.Cyan, RzColors.Azure, RzColors.Cyan)),
                 -90f, 360f * fraction.coerceIn(0f, 1f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w),
                 style = Stroke(w, cap = StrokeCap.Round),
             )

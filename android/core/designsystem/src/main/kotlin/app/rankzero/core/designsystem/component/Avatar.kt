@@ -29,7 +29,7 @@ private fun hex(c: String): Color = Color(android.graphics.Color.parseColor(c))
 
 @Composable
 fun AvatarSigil(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 64.dp, selected: Boolean = false) {
-    val colors = spec.palette.map(::hex).ifEmpty { listOf(RzColors.Cyan, RzColors.Violet) }
+    val colors = spec.palette.map(::hex).ifEmpty { listOf(RzColors.Cyan, RzColors.Azure) }
     Canvas(modifier.size(size).semantics { contentDescription = "Avatar ${spec.id}" }) {
         val s = this.size.minDimension
         val outline = shapePath(spec.shape, s)
