@@ -42,6 +42,7 @@ and a lit top edge), the primary action is a solid accent, and emphasis can glow
 | `Abyss` | #080B12 | Bottom of panels. |
 | `Panel` / `PanelHigh` | #0B0F18 / #121826 | Panels; raised things inside them (the tab pill, chat messages). |
 | `Line` / `Hairline` | #1B2331 / #283245 | Dividers and panel edges; outlines of quiet controls. |
+| `FieldEdge` | #5B677B | A text field's edge at rest (focused: `Cyan`). The edge is what shows where to type, so it keeps 3:1 on every surface (WCAG 1.4.11): 3.5:1 on the backdrop, 3.3:1 on panels, 3.1:1 on `PanelHigh`. Buttons and chips keep `Hairline`: their words say what they are. |
 | `Track` | #171E2B | Empty bars and rings. |
 | `Cyan` | #5CCDEE | The accent. |
 | `ButtonStart` → `ButtonEnd` | #6FD6F4 → #52C4EA | Primary button fill, with dark text `OnAccent` #041019. |
