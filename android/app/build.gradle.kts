@@ -79,6 +79,11 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // The app is English only, so libraries' strings in ~80 other languages were dead weight
+    // (most of resources.arsc). docs/android-optimisation/PLAN.md, "Decisions".
+    androidResources {
+        localeFilters += "en"
+    }
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
