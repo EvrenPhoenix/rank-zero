@@ -19,8 +19,14 @@ object RzColors {
     /** Dividers and neutral 1dp edges. */
     val Line = Color(0xFF1B2331)
 
-    /** Neutral 1dp outline for chips, steppers, fields and secondary buttons. */
+    /** Neutral 1dp outline for chips, steppers and secondary buttons (their words say what they are). */
     val Hairline = Color(0xFF283245)
+
+    /**
+     * Edge of a text field at rest. The edge is what shows where to type, so it keeps at least 3:1
+     * on every surface (WCAG 1.4.11): 3.5:1 on the backdrop, 3.3:1 on panels, 3.1:1 on `PanelHigh`.
+     */
+    val FieldEdge = Color(0xFF5B677B)
 
     /** Solid fill, top to bottom (share card, dock). */
     val PanelTop = Color(0xFF0D121C)
