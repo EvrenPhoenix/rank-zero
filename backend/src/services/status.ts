@@ -1,8 +1,8 @@
 import { bundledProgression } from "../config/game-config";
 import { levelForTotalXp } from "../domain/leveling";
-import { currentStreak, gameConfig as cfg, RANKS, restDays } from "../domain/game";
+import { gameConfig as cfg, RANKS, restDays } from "../domain/game";
 import { restDaysLeftThisWeek } from "./game";
-import { getBests, getHistory, getSettings, getStats, getTracks } from "./player";
+import { getBests, getHistory, getSettings, getStats, getTracks, streakThrough } from "./player";
 
 /** The Status window, computed fresh (streak is recomputed so a missed yesterday shows today). */
 export async function buildStatus(db: D1Database, userId: string, today: string) {
@@ -17,7 +17,7 @@ export async function buildStatus(db: D1Database, userId: string, today: string)
     .first<{ kind: "normal"; completion: number; volume_json: string }>();
   if (todayRow) history.push({ date: today, kind: todayRow.kind, completion: todayRow.completion, volume: {} });
   const ctx = { trainingDays: settings.trainingDays, limitations: settings.limitations, startDate: settings.startDate };
-  const streak = currentStreak(ctx, history, today);
+  const streak = await streakThrough(db, userId, ctx, history, today);
   const lp = levelForTotalXp(stats.xp, bundledProgression.levelCurve);
   const bests = await getBests(db, userId);
   const next = cfg.ranks.find((r) => RANKS.indexOf(r.rank) === RANKS.indexOf(stats.rank) + 1);
