@@ -90,8 +90,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w400dp-h860dp-xhdpi")
 open class ScreenshotTest {
-    /** True in [FullPageShots]: save the whole length to `full/`, never compare or store. */
-    protected open val fullPage = false
+    /** Set in the review sets ([FullPageShots], [LargeTextShots]): save to this folder, never compare or store. */
+    protected open val reviewDir: String? = null
 
     @get:Rule
     val compose = createComposeRule()
@@ -319,7 +319,7 @@ open class ScreenshotTest {
         compose.waitForIdle()
 
         val image = if (save) compose.onRoot().captureToImage().asAndroidBitmap() else null
-        image?.let { save(it, File(if (fullPage) File(OUT, "full") else OUT, "$name.png")) }
+        image?.let { save(it, File(reviewDir?.let { dir -> File(OUT, dir) } ?: OUT, "$name.png")) }
 
         val texts = visibleText(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         assertWithMessage("$name shows nothing").that(texts).isNotEmpty()
@@ -327,7 +327,7 @@ open class ScreenshotTest {
             .that(texts.filter { RAW_KEY.containsMatchIn(it) })
             .isEmpty()
 
-        if (!fullPage) image?.let { compareWithStored(name, it) }
+        if (reviewDir == null) image?.let { compareWithStored(name, it) }
     }
 
     /** Compares the shot at half size (one pixel per dp) with the stored one, or stores it when recording. */
@@ -412,5 +412,16 @@ open class ScreenshotTest {
  */
 @Config(qualifiers = "w400dp-h2400dp-xhdpi")
 class FullPageShots : ScreenshotTest() {
-    override val fullPage = true
+    override val reviewDir = "full"
+}
+
+/**
+ * Every shot with the phone's text size at its largest (200%), 2400dp tall, to check that no
+ * text is cut off or overlaps and nothing needed scrolls out of reach. For review only:
+ * `./gradlew :app:testDebugUnitTest --tests '*LargeTextShots*' -Pscreenshots.large=true`,
+ * then look in `app/build/outputs/screenshots/large-text/`.
+ */
+@Config(qualifiers = "w400dp-h2400dp-xhdpi", fontScale = 2.0f)
+class LargeTextShots : ScreenshotTest() {
+    override val reviewDir = "large-text"
 }

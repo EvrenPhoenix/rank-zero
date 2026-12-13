@@ -99,6 +99,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("rankzero.screenshots.record", record.get())
     // FullPageShots draws every screen 2400dp tall for review; only with -Pscreenshots.full=true.
     if (providers.gradleProperty("screenshots.full").orNull != "true") filter.excludeTestsMatching("*FullPageShots")
+    // LargeTextShots draws them again at 200% text size for review; only with -Pscreenshots.large=true.
+    if (providers.gradleProperty("screenshots.large").orNull != "true") filter.excludeTestsMatching("*LargeTextShots")
 }
 
 dependencies {

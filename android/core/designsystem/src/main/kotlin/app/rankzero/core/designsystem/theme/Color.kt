@@ -47,7 +47,8 @@ object RzColors {
     val Magenta = Color(0xFFE04BFF)
     val TextPrimary = Color(0xFFE9EEF6)
     val TextMuted = Color(0xFF8A95A8)
-    val TextFaint = Color(0xFF576274)
+    /** Quiet text (hints, timestamps, scale ends). At least 4.6:1 on every surface, so small text still meets WCAG AA. */
+    val TextFaint = Color(0xFF758398)
     val Success = Color(0xFF3FD9A0)
     val Warning = Color(0xFFF2C14E)
     val Danger = Color(0xFFF2556F)

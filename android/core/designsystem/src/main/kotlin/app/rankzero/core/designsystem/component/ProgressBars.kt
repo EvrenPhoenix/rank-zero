@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,9 +29,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -99,13 +103,48 @@ fun StepProgress(label: String, step: Int, total: Int, modifier: Modifier = Modi
     }
 }
 
+/** Widths of [StatRow]'s name and number columns, shared by a group of rows so their bars line up. */
+@Immutable
+data class StatColumns(val name: Dp = 80.dp, val value: Dp = 28.dp)
+
+/**
+ * Column widths for a group of [StatRow]s: as wide as the longest name and number at the phone's
+ * text size, and never narrower than the usual 80dp and 28dp. Large text then never cuts a name
+ * short or breaks a number over two lines, and the bars still line up.
+ */
 @Composable
-fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Modifier) {
-    // One line: name, bar, number. The name and number columns have fixed widths so the bars line up.
+fun rememberStatColumns(labels: List<String>, values: List<Int>): StatColumns {
+    val measurer = rememberTextMeasurer()
+    val nameStyle = MaterialTheme.typography.bodyMedium
+    val valueStyle = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    return remember(labels, values, nameStyle, valueStyle, measurer, density) {
+        fun widest(texts: List<String>, style: TextStyle) =
+            texts.maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
+        with(density) {
+            StatColumns(
+                name = maxOf(80.dp, widest(labels, nameStyle).toDp()),
+                value = maxOf(28.dp, widest(values.map(Int::toString), valueStyle).toDp()),
+            )
+        }
+    }
+}
+
+@Composable
+fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Modifier, columns: StatColumns = StatColumns()) {
+    // One line: name, bar, number. Rows of one group share [columns] so their bars line up.
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, Modifier.width(80.dp), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, maxLines = 1)
+        Text(label, Modifier.width(columns.name), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, maxLines = 1, softWrap = false)
         EnergyBar(fraction, Modifier.weight(1f))
-        Text(value.toString(), Modifier.width(28.dp), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary, textAlign = TextAlign.End)
+        Text(
+            value.toString(),
+            Modifier.width(columns.value),
+            style = MaterialTheme.typography.labelLarge,
+            color = RzColors.TextPrimary,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

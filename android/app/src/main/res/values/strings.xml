@@ -76,7 +76,7 @@
     <string name="awk_submit">Complete Awakening</string>
     <string name="awk_result_starting">Your starting point</string>
     <string name="awk_result_stats">Your stats</string>
-    <string name="awk_result_stage">Stage %1$d of %2$d</string>
+    <string name="awk_result_stage">Stage\u00A0%1$d\u00A0of\u00A0%2$d</string>
     <string name="awk_begin_quests">See today\'s quest</string>
 
     <string name="tab_today">Today</string>
@@ -168,17 +168,17 @@
     <string name="checkin_no">No</string>
     <string name="checkin_save">Save check-in</string>
 
-    <string name="status_level">Lv. %1$d</string>
+    <string name="status_level">Lv.\u00A0%1$d</string>
     <string name="status_xp">%1$d / %2$d XP</string>
     <string name="status_dungeons">%1$d dungeons cleared</string>
     <string name="status_tracks">Your ladders</string>
-    <string name="status_stage">Stage %1$d of %2$d</string>
+    <string name="status_stage">Stage\u00A0%1$d\u00A0of\u00A0%2$d</string>
     <string name="status_goal_progress">%1$d of %2$d done</string>
     <string name="status_tile_streak">Day streak</string>
     <string name="status_tile_best">Best streak</string>
     <string name="status_tile_quests">Quests done</string>
     <string name="status_tile_rest">Rest days left this week</string>
-    <string name="status_next_rank">Next: Rank %1$s</string>
+    <string name="status_next_rank">Next: Rank\u00A0%1$s</string>
     <string name="status_need_level">Reach level %1$d</string>
     <string name="status_need_streak">Best streak %1$d days</string>
     <string name="status_need_best">%1$s: %2$s in one set</string>
@@ -253,7 +253,7 @@
     <string name="party_rift_cleared">+150 XP for everyone who dealt damage this week. A new one opens on Monday.</string>
     <string name="party_members_label">Members %1$d/%2$d</string>
     <string name="party_leader">Leader</string>
-    <string name="party_member_line">Rank %1$s · Lv. %2$d</string>
+    <string name="party_member_line">Rank\u00A0%1$s · Lv.\u00A0%2$d</string>
     <string name="party_today_done">Done today</string>
     <string name="party_today_open">Not yet</string>
     <string name="party_today_rest">Rest day</string>
