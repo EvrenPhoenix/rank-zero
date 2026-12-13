@@ -5,24 +5,32 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 
@@ -84,5 +92,50 @@ fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Mod
             Text(value.toString(), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary)
         }
         EnergyBar(fraction)
+    }
+}
+
+/**
+ * Round version of [EnergyBar] for a headline number, e.g. today's quest: a 6dp track with a
+ * violet-to-cyan arc that starts at the top, and a soft glow. Pass [color] for a solid arc
+ * (green once the quest is complete). [content] sits in the middle.
+ */
+@Composable
+fun ProgressRing(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+    color: Color? = null,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    // Same motion as the bar: fills from empty, then glides; read only in the draw phase.
+    val target = fraction.coerceIn(0f, 1f)
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(target) { anim.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
+    Box(
+        modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(size)) {
+            val w = 6.dp.toPx()
+            val bloom = 3.dp.toPx()
+            // The track's outer edge is the ring's edge, so it lines up with text beside it; the glow may spill past.
+            val inset = w / 2f
+            val arcSize = Size(this.size.width - inset * 2, this.size.height - inset * 2)
+            val topLeft = Offset(inset, inset)
+            drawArc(RzColors.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(w))
+            val sweep = anim.value * 360f
+            if (sweep <= 0f) return@Canvas
+            val glow = (color ?: RzColors.Cyan).copy(alpha = 0.12f)
+            // The gradient runs along the filled part (like the bar), so the arc always ends in cyan.
+            val end = (sweep / 360f).coerceAtLeast(0.02f)
+            val fill = color?.let { Brush.linearGradient(listOf(it, it)) }
+                ?: Brush.sweepGradient(0f to RzColors.Violet, end to RzColors.Cyan, 1f to RzColors.Cyan)
+            rotate(-90f) {
+                drawArc(glow, 0f, sweep, false, topLeft, arcSize, style = Stroke(w + bloom * 2, cap = StrokeCap.Round))
+                drawArc(fill, 0f, sweep, false, topLeft, arcSize, style = Stroke(w, cap = StrokeCap.Round))
+            }
+        }
+        content()
     }
 }
