@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -46,8 +45,8 @@ import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.SystemWindow
-import app.rankzero.core.designsystem.component.glass
-import app.rankzero.core.designsystem.component.waterBubble
+import app.rankzero.core.designsystem.component.outline
+import app.rankzero.core.designsystem.component.selectedFill
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -150,28 +149,29 @@ private fun TitleRow(t: TitleDto, isEquipped: Boolean, onEquip: (String?) -> Uni
     }
 }
 
-/** A small crest of glass tinted with the title's rarity colour; clear and dim while the title is locked. */
+/** A small crest on a tile tinted with the title's rarity colour; quiet and dim while the title is locked. */
 @Composable
 private fun Medallion(color: Color, unlocked: Boolean) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier
             .size(44.dp)
-            .then(if (unlocked) Modifier.background(color.copy(alpha = 0.14f), shape) else Modifier)
-            .glass(shape),
+            .then(if (unlocked) Modifier.selectedFill(shape, color) else Modifier.background(RzColors.Panel, shape).outline(shape, RzColors.Line)),
         contentAlignment = Alignment.Center,
     ) {
         RzIconView(RzIcon.TITLES, if (unlocked) color else RzColors.TextFaint, size = 22.dp)
     }
 }
 
-/** Equip / Equipped: a small pill of clear glass; Equipped is a water bubble with a tick. Tapping it takes the title off. */
+private val TagShape = RoundedCornerShape(10.dp)
+
+/** Equip / Equipped: a small outlined tag; Equipped carries an accent edge and a tick. Tapping it takes the title off. */
 @Composable
 private fun Pill(text: String, color: Color, filled: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
-            .then(if (filled) Modifier.waterBubble(tint = color) else Modifier.glass(CircleShape))
-            .clip(CircleShape)
+            .then(if (filled) Modifier.selectedFill(TagShape, color) else Modifier.outline(TagShape))
+            .clip(TagShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,

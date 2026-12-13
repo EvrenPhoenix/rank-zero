@@ -29,8 +29,8 @@ cloud session), **done** (moved to Done).
 | # | Area | Opportunity | Impact | Effort | Status |
 |---|------|-------------|--------|--------|--------|
 | 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | needs device |
-| 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s were re-rendered on every frame of a swipe or slide. The Water look (#101) draws the bubble as clear glass with no shadow. | Medium | Low | done #101 |
-| 3 | Low-end, older Android | `dropShadow` on Android 8–11, where blur has no `RenderEffect`. #101 cut it to the emphasised panel, the primary button, the rank badge and the dock (6 code sites, was 15; normal panels have none): still check frame times on an old phone. | Medium | Low | needs device |
+| 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s were re-rendered on every frame of a swipe or slide. Since #101 the moving tab indicator has no shadow (in the Obsidian look, #102, a raised pill with a 1dp accent edge). | Medium | Low | done #101 |
+| 3 | Low-end, older Android | `dropShadow` on Android 8–11, where blur has no `RenderEffect`. Now only on the emphasised panel, primary buttons, rank badges, the sign-in mark and the dock (5 code sites, was 15; normal panels have none): still check frame times on an old phone. | Medium | Low | needs device |
 | 4 | Startup | `RootViewModel` enqueued the reminder on the main thread during the first composition, repeating what `RankZeroApplication` already does from the same cache on `rz-startup`. | Low | Low | done #100 |
 | 5 | Size | R8 `-repackageclasses` (a few % of dex). Library consumer rules keep the names Room, WorkManager and serialization look up, but a mistake only shows as a crash in the R8 build, which no cloud test runs: try it only with a phone run of the staging APK (sign in, Today, Exercise, check-in, Party). | Low | Low | needs device |
 | 6 | Size | OkHttp's `PublicSuffixDatabase.list` (~40 KB stored) is only used for cookies, which the app doesn't use; exclude it only with a test proving nothing loads it. | Low | Low | open |
@@ -52,6 +52,7 @@ cloud session), **done** (moved to Done).
 | #100 | `RootViewModel` no longer schedules reminders (duplicate of the app's startup call). | No WorkManager call, and no wait on WorkManager's init lock, on the main thread at launch. |
 | #101 | Water look: glass and bubbles drawn with cached brushes (no blur, `RenderEffect` or shaders); panels without glow; no shadow on anything that moves. | Fewer shadows to draw: Today with the dock goes from 9 `dropShadow`s to 4, and none of them moves, so a swipe re-renders no shadow. |
 | #101 | Water look per screen (same PR). New costs, all bounded: `RisingBubbles` (18 circles, 3.6 s, only on level-up, title and rank-up, skipped with animations off); screen transitions add a short slide and scale (about 250 ms). The chat send button's glow shows only when it can send. | No new loops; nothing drawn after the effects end. |
+| #102 | Obsidian look replaces Water: `Glass.kt` and `Bubbles.kt` removed; panels, chips and buttons are plain fills, gradients and 1dp borders (`Surfaces.kt`); bars and rings 4dp with no glow or bead; the backdrop is one cached radial gradient (no light shafts); motion uses short tweens and critically damped springs. | Removes the `RisingBubbles` effect and the glass sheen and glint passes; fewer draw calls per panel; no bounce or overshoot frames. |
 
 ## Next
 

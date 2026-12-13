@@ -1,0 +1,100 @@
+# Obsidian: Rank Zero's look (2026-12-13)
+
+Evren, 2026-12-13: "it's a system … we can't make something like a water park. So adjust the
+whole UI to make it serious UI, but very sleek and classy and attractive in a very simple way."
+This file is the design direction. Every Android UI change follows it and keeps it current. The
+tokens live in `core/designsystem` (`theme/Color.kt`, `theme/Motion.kt`, `theme/Type.kt`,
+`component/Surfaces.kt`).
+
+## Where it comes from
+
+| Look | When | Why it was dropped |
+|------|------|--------------------|
+| Hairline | 2026-12-11 | Thin lines on flat black: read like a finance app. |
+| Halo | 2026-12-12 | Gradient boxes with glowing cyan-to-violet edges: felt awkward, too much glow. |
+| Water | 2026-12-13 (#101) | Glass, bubbles, droplets and light shafts: playful, "a water park", not a System. |
+| **Obsidian** | 2026-12-13 | Current. |
+
+The game's voice is a System that speaks to the Challenger: calm, exact, a little cold, never
+cute. The look follows it: dark, precise surfaces, crisp edges, one accent, strong type. It is
+our own: no window frames, corner brackets, blue holographic panels or fonts borrowed from any
+anime, game or webtoon. Keep the difference from Hairline: surfaces have depth (a faint gradient
+and a lit top edge), the primary action is a solid accent, and emphasis can glow a little.
+
+## Principles
+
+1. **Quiet by default, bright where it matters.** One accent (cyan) carries meaning: the primary
+   action, progress, the current tab, the selected answer. Everything else is greyscale.
+2. **Surfaces, not decoration.** Panels are near-black with a 1dp edge whose top catches a little
+   light. No glass, blur, bubbles, sparkles or textures.
+3. **Glow only for emphasis.** The one panel that matters most (`emphasis`) gets a lit edge and a
+   faint glow; primary buttons a soft halo. Normal panels have none.
+4. **Type does the work.** Strong names and numbers, small spaced caps for panel labels, generous
+   spacing. Layout and hierarchy make it attractive, not effects.
+5. **Motion is purposeful.** Things ease into place quickly and stop; nothing bounces, wobbles or
+   loops on everyday screens.
+
+## Colour (`theme/Color.kt`)
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `Void` | #05070C | Screen background. |
+| `Abyss` | #080B12 | Bottom of panels. |
+| `Panel` / `PanelHigh` | #0B0F18 / #121826 | Panels; raised things inside them (the tab pill, chat messages). |
+| `Line` / `Hairline` | #1B2331 / #283245 | Dividers and panel edges; outlines of quiet controls. |
+| `Track` | #171E2B | Empty bars and rings. |
+| `Cyan` | #5CCDEE | The accent. |
+| `ButtonStart` → `ButtonEnd` | #6FD6F4 → #52C4EA | Primary button fill, with dark text `OnAccent` #041019. |
+| `SoftCyan` | #8FBCD2 | Panel labels. |
+| `Azure` | #3E7BE0 | Second accent in gradients and titles (bars run Azure → Cyan). |
+| `TextPrimary` / `TextMuted` / `TextFaint` | #E9EEF6 / #8A95A8 / #576274 | Text. |
+| `Success` / `Warning` / `Danger` | #3FD9A0 / #F2C14E / #F2556F | Done; safety notes and streaks; destructive. |
+
+Rank colours (F to S) are unchanged; they tint rank badges.
+
+## Surfaces (`component/Surfaces.kt`)
+
+- `Modifier.panel(shape, emphasis)`: the panel fill (Panel → Abyss) and a 1dp edge, white 12% at
+  the top fading into `Line`. `emphasis` swaps the edge for a cyan one lit from the top-left and
+  adds the faint glow. `SystemWindow` is a panel with a label; `solid` puts an opaque base under
+  it for windows over content (notices).
+- `Modifier.outline(shape)`: 1dp `Hairline` edge. Secondary buttons, unselected chips, steppers,
+  the chat composer.
+- `Modifier.selectedFill(shape, color)`: 10% accent wash inside a 50% accent edge. Selected chips,
+  my chat messages, signals, equipped titles, the share card's Rift tag.
+- `Modifier.primaryFill(shape)`: the solid accent fill with a lit top edge and a soft halo.
+- Backdrop (`systemBackdrop`): `Void` with a faint cool light from the top centre.
+
+## Shape, type and spacing
+
+- Corners: panels 16dp, buttons and steppers 14dp, chat messages 14dp, chips 12dp, tags 10dp.
+  Round only for circles that mean something (avatars, figures, set markers, the tab dock).
+  No cut corners.
+- System font (no font files). Names and big numbers SemiBold; panel labels 11sp caps with 1.6sp
+  tracking after a 4dp accent square.
+- Panels: 20dp padding, 16dp between panels. Buttons at least 52dp high.
+
+## Motion (`theme/Motion.kt`, `RzMotion`)
+
+| Name | Spec | Use |
+|------|------|-----|
+| `enter` | 220 ms, fast-out-slow-in | Panels and notices: fade in and move up 8dp. |
+| `press` | 90 ms | A pressed button sinks to 98%. |
+| `release` | spring, damping 1, stiffness 900 | Straight back on release. |
+
+- Screens opened on top: fade in and slide up a fourteenth of the screen (critically damped
+  spring, stiffness 500); the screen beneath fades and eases back to 97%. Back reverses it.
+- Tab dock: pages and the tab pill glide with critically damped springs; the pill stretches 16%
+  while travelling and lifts 4% while a finger holds the dock.
+- Rank-up: the new badge comes into focus once (600 ms, 80% → 100%). No particle effects.
+- Progress fills ease out over 900 ms. The phone's remove-animations setting makes every
+  transition instant.
+
+## Performance rules
+
+- Everything is plain fills, gradients and borders: no blur, `RenderEffect` or shaders, so
+  Android 8 to 16 draw it the same.
+- `dropShadow` only on the emphasised panel, primary buttons, rank badges, the sign-in mark and
+  the dock. Nothing that moves carries a shadow (the tab pill has none).
+- No loops on everyday screens; looping animations check `loopsAllowed()`.
+- Record any new cost in `docs/android-optimisation/PLAN.md`.

@@ -113,10 +113,11 @@ private fun OfflineSetup(onRetry: () -> Unit) {
 private const val NAV_FADE_MS = 150
 
 /**
- * Water look: a screen opened on top rises a little into place and fades in, the one beneath
- * sinks back slightly; going back, the top screen sinks away. Quick springs, so nothing waits.
+ * A screen opened on top slides up a little into place and fades in, the one beneath settles
+ * back slightly; going back, the top screen slides away. Quick, critically damped springs (no
+ * overshoot), so nothing waits and nothing bounces.
  */
-private val NavRise = spring(dampingRatio = 0.85f, stiffness = 500f, visibilityThreshold = IntOffset.VisibilityThreshold)
+private val NavRise = spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = IntOffset.VisibilityThreshold)
 private val NavScale = spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = 0.001f)
 private const val NAV_RISE_DIVISOR = 14 // a fourteenth of the screen's height
 

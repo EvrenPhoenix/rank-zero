@@ -36,14 +36,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rankzero.core.designsystem.theme.RzColors
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Progress bar in the "Water" look (docs/design/water-ui.md): a rounded 6dp channel filled
- * with water, azure into aqua, a soft glow and a highlight along the top of the water, like
- * liquid in a glass tube. Pass [color] for a solid fill instead.
+ * Progress bar in the "Obsidian" look (docs/design/ui-direction.md): a thin 4dp track with a
+ * crisp fill, deep blue into the accent, and no glow. Pass [color] for a solid fill instead.
  * Short ladders ([segments] 2..12, e.g. "stage 3 of 5") show small gaps between steps.
  * Used for XP, quest progress, stats and stages.
  */
@@ -62,7 +58,7 @@ fun EnergyBar(
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(6.dp)
+            .height(4.dp)
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f) },
     ) {
         val h = size.height
@@ -74,21 +70,13 @@ fun EnergyBar(
         // The gradient runs across the filled part, so even a short bar ends in bright cyan.
         val fill = color?.let { Brush.linearGradient(listOf(it, it)) }
             ?: Brush.horizontalGradient(listOf(RzColors.Azure, RzColors.Cyan), startX = 0f, endX = filled.coerceAtLeast(h))
-        val glow = (color ?: RzColors.Cyan).copy(alpha = 0.18f)
-        val shine = Color.White.copy(alpha = 0.34f)
-        val bloom = 2.dp.toPx()
         for (i in 0 until steps) {
             val x = i * (stepW + gap)
             drawRoundRect(RzColors.Track, Offset(x, 0f), Size(stepW, h), radius)
             val w = (filled - x).coerceIn(0f, stepW)
             if (w > 0f) {
                 val fw = w.coerceAtLeast(h)
-                // Soft glow: a slightly larger, faint copy behind the fill. Not on ladders: there it
-                // would fill the gaps between steps and blur them into one bar.
-                if (steps == 1) drawRoundRect(glow, Offset(x - bloom, -bloom), Size(fw + bloom * 2, h + bloom * 2), CornerRadius(h, h))
                 drawRoundRect(fill, Offset(x, 0f), Size(fw, h), radius)
-                // The water's surface catches the light: a thin highlight along the top.
-                if (fw > h * 2f) drawRoundRect(shine, Offset(x + h / 2f, h * 0.16f), Size(fw - h, h * 0.26f), radius)
             }
         }
     }
@@ -122,9 +110,8 @@ fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Mod
 }
 
 /**
- * Round version of [EnergyBar] for a headline number, e.g. today's quest: a 6dp channel with
- * an azure-to-aqua arc that starts at the top, a soft glow and a bright bead of light at its
- * leading end. Pass [color] for a solid arc
+ * Round version of [EnergyBar] for a headline number, e.g. today's quest: a thin 4dp track
+ * with a crisp arc, deep blue into the accent, starting at the top. Pass [color] for a solid arc
  * (green once the quest is complete). [content] sits in the middle.
  */
 @Composable
@@ -144,27 +131,20 @@ fun ProgressRing(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(size)) {
-            val w = 6.dp.toPx()
-            val bloom = 3.dp.toPx()
-            // The track's outer edge is the ring's edge, so it lines up with text beside it; the glow may spill past.
+            val w = 4.dp.toPx()
+            // The track's outer edge is the ring's edge, so it lines up with text beside it.
             val inset = w / 2f
             val arcSize = Size(this.size.width - inset * 2, this.size.height - inset * 2)
             val topLeft = Offset(inset, inset)
             drawArc(RzColors.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(w))
             val sweep = anim.value * 360f
             if (sweep <= 0f) return@Canvas
-            val glow = (color ?: RzColors.Cyan).copy(alpha = 0.12f)
             // The gradient runs along the filled part (like the bar), so the arc always ends in cyan.
             val end = (sweep / 360f).coerceAtLeast(0.02f)
             val fill = color?.let { Brush.linearGradient(listOf(it, it)) }
                 ?: Brush.sweepGradient(0f to RzColors.Azure, end to RzColors.Cyan, 1f to RzColors.Cyan)
             rotate(-90f) {
-                drawArc(glow, 0f, sweep, false, topLeft, arcSize, style = Stroke(w + bloom * 2, cap = StrokeCap.Round))
                 drawArc(fill, 0f, sweep, false, topLeft, arcSize, style = Stroke(w, cap = StrokeCap.Round))
-                // A bead of light where the water has reached.
-                val r = arcSize.width / 2f
-                val a = sweep * (PI.toFloat() / 180f)
-                drawCircle(Color.White.copy(alpha = 0.85f), radius = w * 0.24f, center = center + Offset(r * cos(a), r * sin(a)))
             }
         }
         content()

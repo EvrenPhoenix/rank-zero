@@ -3,51 +3,54 @@ package app.rankzero.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Rank Zero palette in the "Water" look (Evren, 2026-12-13; docs/design/water-ui.md):
- * deep, clear water with light from the surface, clear glass layers and one accent,
- * aqua into azure. Rank colours climb from cold grey (F) to gold (S).
+ * Rank Zero palette in the "Obsidian" look (Evren, 2026-12-13; docs/design/ui-direction.md):
+ * a serious System interface. Matte near-black surfaces, crisp 1dp lines, one cool accent used
+ * sparingly. Rank colours climb from cold grey (F) to gold (S).
  */
 object RzColors {
-    /** Deepest water: the bottom of every screen and the system bars. */
-    val Void = Color(0xFF02070F)
-    val Abyss = Color(0xFF05111F)
-    /** Solid surfaces (dock base, fields). */
-    val Panel = Color(0xFF0A1B2E)
-    val PanelHigh = Color(0xFF0F2438)
-    val Line = Color(0xFF1B3550)
+    /** The background: near-black with a cool cast, also the system bars. */
+    val Void = Color(0xFF05070C)
+    val Abyss = Color(0xFF080B12)
 
-    /** Neutral 1dp outline for chips, steppers and fields. */
-    val Hairline = Color(0xFF23405C)
+    /** Panel surface (matte, nearly opaque) and a raised surface inside it (selected tab, tiles). */
+    val Panel = Color(0xFF0B0F18)
+    val PanelHigh = Color(0xFF121826)
 
-    /** Solid fill, top to bottom, where glass can't be used (share card, dock base). */
-    val PanelTop = Color(0xFF0C2136)
-    val PanelBottom = Color(0xFF071526)
+    /** Dividers and neutral 1dp edges. */
+    val Line = Color(0xFF1B2331)
+
+    /** Neutral 1dp outline for chips, steppers, fields and secondary buttons. */
+    val Hairline = Color(0xFF283245)
+
+    /** Solid fill, top to bottom (share card, dock). */
+    val PanelTop = Color(0xFF0D121C)
+    val PanelBottom = Color(0xFF080B12)
 
     /** Empty part of progress bars and rings. */
-    val Track = Color(0xFF12283D)
+    val Track = Color(0xFF171E2B)
 
-    /** Foam: panel labels and secondary text on glass. */
-    val SoftCyan = Color(0xFF9BE9F2)
+    /** Panel labels and quiet accents: a muted ice blue. */
+    val SoftCyan = Color(0xFF8FBCD2)
 
-    /** The primary droplet button, top-left to bottom-right. */
-    val ButtonStart = Color(0xFF5BE7F2)
-    val ButtonEnd = Color(0xFF3A8BF2)
+    /** The primary button: solid accent, a touch lighter at the top. */
+    val ButtonStart = Color(0xFF6FD6F4)
+    val ButtonEnd = Color(0xFF52C4EA)
 
-    /** Text and icons on the droplet (dark on bright water reads at 5:1 or better). */
-    val OnWater = Color(0xFF03192B)
+    /** Text and icons on the accent. */
+    val OnAccent = Color(0xFF041019)
 
-    /** Aqua, the one accent: progress, selection, links. */
-    val Cyan = Color(0xFF4FE0EE)
+    /** The one accent: a cool ice cyan for progress, selection and the System's voice. */
+    val Cyan = Color(0xFF5CCDEE)
 
-    /** Aqua's deeper end, used in gradients and as a quiet second accent. */
-    val Azure = Color(0xFF3F86F5)
+    /** A deeper blue, only as the start of progress gradients and for quiet secondary marks. */
+    val Azure = Color(0xFF3E7BE0)
     val Magenta = Color(0xFFE04BFF)
-    val TextPrimary = Color(0xFFEAF6FF)
-    val TextMuted = Color(0xFF8CA3BA)
-    val TextFaint = Color(0xFF5A7389)
-    val Success = Color(0xFF45E6B0)
-    val Warning = Color(0xFFFFC857)
-    val Danger = Color(0xFFFF5C7A)
+    val TextPrimary = Color(0xFFE9EEF6)
+    val TextMuted = Color(0xFF8A95A8)
+    val TextFaint = Color(0xFF576274)
+    val Success = Color(0xFF3FD9A0)
+    val Warning = Color(0xFFF2C14E)
+    val Danger = Color(0xFFF2556F)
 
     /** The starting rank (2026-12-12): a dim slate below E's light grey. */
     val RankF = Color(0xFF6E7891)

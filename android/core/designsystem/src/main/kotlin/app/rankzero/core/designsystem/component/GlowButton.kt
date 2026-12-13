@@ -25,17 +25,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
-import app.rankzero.core.designsystem.theme.WaterMotion
+import app.rankzero.core.designsystem.theme.RzMotion
 
-/** Fully rounded ends, like the ring of the S monogram. */
-private val PillShape = RoundedCornerShape(percent = 50)
+/** Firm, slightly rounded corners: precise rather than playful. */
+private val ButtonShape = RoundedCornerShape(14.dp)
 
 /**
- * Primary call-to-action in the "Water" look (docs/design/water-ui.md): a droplet of bright
- * water (aqua into azure) with a glossy highlight, a lit rim and dark text. Minimum 52dp tall.
+ * Primary call-to-action in the "Obsidian" look (docs/design/ui-direction.md): a solid accent
+ * button with a fine light edge along its top, a soft glow and dark text. Minimum 52dp tall.
  *
- * Feedback is instant: the button squishes and ripples the moment a finger lands and wobbles
- * back on release. Pass [loading] while waiting for the server: the button keeps its look,
+ * Feedback is instant: the button sinks slightly and ripples the moment a finger lands, and
+ * returns without overshoot on release. Pass [loading] while waiting for the server: the button keeps its look,
  * shows a spinner and ignores further taps (no double submits).
  */
 @Composable
@@ -49,7 +49,7 @@ fun GlowButton(
     PillButton(text, onClick, modifier, enabled, loading, primary = true)
 }
 
-/** Secondary action: a pill of clear glass with foam text (e.g. "Daily check-in", "Back"). */
+/** Secondary action: a quiet 1dp outline with light text (e.g. "Daily check-in", "Back"). */
 @Composable
 fun LineButton(
     text: String,
@@ -65,17 +65,17 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        if (pressed) WaterMotion.PRESS_SCALE else 1f,
-        if (pressed) WaterMotion.press else WaterMotion.wobble,
+        if (pressed) RzMotion.PRESS_SCALE else 1f,
+        if (pressed) RzMotion.press else RzMotion.release,
         label = "press",
     )
     val clickable = enabled && !loading
     val haptics = rememberSystemHaptics()
-    val fg = if (primary) RzColors.OnWater else RzColors.SoftCyan
+    val fg = if (primary) RzColors.OnAccent else RzColors.TextPrimary
     val look = if (primary) {
-        Modifier.droplet(PillShape, glow = enabled)
+        Modifier.primaryFill(ButtonShape, glow = enabled)
     } else {
-        Modifier.glass(PillShape)
+        Modifier.outline(ButtonShape)
     }
     Box(
         modifier = modifier
@@ -86,7 +86,7 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
                 alpha = if (enabled || loading) 1f else 0.4f
             }
             .then(look)
-            .clip(PillShape)
+            .clip(ButtonShape)
             .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = clickable, role = Role.Button) {
                 haptics.tap()
                 onClick()
