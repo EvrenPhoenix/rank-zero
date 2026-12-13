@@ -204,6 +204,11 @@
     <string name="settings_delete">Delete my account</string>
     <string name="settings_delete_confirm">This signs you out everywhere and erases your progress after 30 days. Continue?</string>
     <string name="settings_signout">Sign out</string>
+    <string name="settings_signout_saving">Saving your training first…</string>
+    <string name="settings_signout_unsaved_title">Not saved yet</string>
+    <string name="settings_signout_unsaved">Some training on this phone hasn\'t reached your account yet. Go online and it saves by itself. Signing out now deletes it.</string>
+    <string name="settings_signout_anyway">Sign out anyway</string>
+    <string name="settings_signout_stay">Stay signed in</string>
     <string name="settings_data">Your data</string>
     <string name="settings_account">Account</string>
     <string name="settings_privacy">We keep your progress and the health info you give us only to keep your quests safe. Nothing is sold or shared.</string>
