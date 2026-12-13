@@ -21,12 +21,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +80,7 @@ import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
+import app.rankzero.core.designsystem.component.SystemDialog
 import app.rankzero.core.designsystem.component.SystemStatus
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
@@ -476,11 +475,13 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
 
 @Composable
 private fun Confirm(text: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(action, color = RzColors.Danger) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    SystemDialog(
+        onDismiss = onDismiss,
+        text = text,
+        confirmLabel = action,
+        onConfirm = onConfirm,
+        destructive = true,
+        dismissLabel = stringResource(R.string.action_cancel),
     )
 }
 

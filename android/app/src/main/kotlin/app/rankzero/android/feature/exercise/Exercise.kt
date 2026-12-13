@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,6 +72,7 @@ import app.rankzero.core.designsystem.component.RzChip
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.Stepper
+import app.rankzero.core.designsystem.component.SystemDialog
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
@@ -267,13 +267,17 @@ internal fun ExerciseContent(
 
     adjusting?.let { i ->
         var value by remember(i) { mutableIntStateOf(e.done.getOrNull(i) ?: e.amounts[i]) }
-        AlertDialog(
-            onDismissRequest = { adjusting = null },
-            title = { Text(stringResource(R.string.ex_set, i + 1)) },
-            text = { Stepper(value, { value = it }, max = e.amounts[i] * 3, step = if (e.unit == "seconds") 5 else 1) },
-            confirmButton = { TextButton(onClick = { onSetDone(i, value); adjusting = null }) { Text(stringResource(R.string.action_save)) } },
-            dismissButton = { TextButton(onClick = { adjusting = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        SystemDialog(
+            onDismiss = { adjusting = null },
+            title = stringResource(R.string.ex_set, i + 1),
+            confirmLabel = stringResource(R.string.action_save),
+            onConfirm = { onSetDone(i, value); adjusting = null },
+            dismissLabel = stringResource(R.string.action_cancel),
+        ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Stepper(value, { value = it }, max = e.amounts[i] * 3, step = if (e.unit == "seconds") 5 else 1)
+            }
+        }
     }
 }
 

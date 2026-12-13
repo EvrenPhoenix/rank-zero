@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -24,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +75,7 @@ import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.StatusDot
+import app.rankzero.core.designsystem.component.SystemDialog
 import app.rankzero.core.designsystem.component.SystemStatus
 import app.rankzero.core.designsystem.component.outline
 import app.rankzero.core.designsystem.component.primaryFill
@@ -350,33 +352,40 @@ internal fun PartyChatContent(
     }
 
     reporting?.let { item ->
-        AlertDialog(
-            onDismissRequest = { reporting = null },
-            title = { Text(stringResource(R.string.chat_report_title), style = MaterialTheme.typography.titleMedium) },
-            text = {
-                Column {
-                    REASONS.forEach { (reason, label) ->
-                        TextButton(onClick = { reporting = null; onReport(item.key, reason) }, Modifier.fillMaxWidth()) {
-                            Text(stringResource(label), Modifier.fillMaxWidth(), color = RzColors.TextPrimary)
-                        }
+        SystemDialog(
+            onDismiss = { reporting = null },
+            title = stringResource(R.string.chat_report_title),
+            dismissLabel = stringResource(R.string.action_cancel),
+        ) {
+            // Each reason reports at once, like a settings row that opens something.
+            Column {
+                REASONS.forEachIndexed { index, (reason, label) ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(RzColors.Hairline))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) { reporting = null; onReport(item.key, reason) }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
+                        RzIconView(RzIcon.CHEVRON, RzColors.TextMuted, size = 18.dp)
                     }
                 }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { reporting = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+            }
+        }
     }
     blocking?.let { item ->
         val name = nameOf(item.userId)
-        AlertDialog(
-            onDismissRequest = { blocking = null },
-            text = { Text(stringResource(R.string.chat_block_confirm, name)) },
-            confirmButton = {
-                TextButton(onClick = { blocking = null; onBlock(item.userId) }) {
-                    Text(stringResource(R.string.chat_block, name), color = RzColors.Danger)
-                }
-            },
-            dismissButton = { TextButton(onClick = { blocking = null }) { Text(stringResource(R.string.action_cancel)) } },
+        SystemDialog(
+            onDismiss = { blocking = null },
+            text = stringResource(R.string.chat_block_confirm, name),
+            confirmLabel = stringResource(R.string.chat_block, name),
+            onConfirm = { blocking = null; onBlock(item.userId) },
+            destructive = true,
+            dismissLabel = stringResource(R.string.action_cancel),
         )
     }
 }

@@ -24,10 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,6 +67,7 @@ import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzSwitch
 import app.rankzero.core.designsystem.component.Stepper
+import app.rankzero.core.designsystem.component.SystemDialog
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -339,39 +338,45 @@ internal fun SettingsContent(
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
     }
     if (confirmAi) {
-        AlertDialog(
-            onDismissRequest = { confirmAi = false },
-            title = { Text(stringResource(R.string.settings_ai_confirm)) },
-            text = { Text(stringResource(R.string.settings_ai_body)) },
-            confirmButton = { TextButton(onClick = { confirmAi = false; onSetAiTuning(true) }) { Text(stringResource(R.string.settings_turn_on)) } },
-            dismissButton = { TextButton(onClick = { confirmAi = false }) { Text(stringResource(R.string.action_cancel)) } },
+        SystemDialog(
+            onDismiss = { confirmAi = false },
+            title = stringResource(R.string.settings_ai_confirm),
+            text = stringResource(R.string.settings_ai_body),
+            confirmLabel = stringResource(R.string.settings_turn_on),
+            onConfirm = { confirmAi = false; onSetAiTuning(true) },
+            dismissLabel = stringResource(R.string.action_cancel),
         )
     }
     if (confirmPersonal) {
-        AlertDialog(
-            onDismissRequest = { confirmPersonal = false },
-            title = { Text(stringResource(R.string.settings_ai_personal_confirm)) },
-            text = { Text(stringResource(R.string.settings_ai_personal_body)) },
-            confirmButton = { TextButton(onClick = { confirmPersonal = false; onSetAiPersonal(true) }) { Text(stringResource(R.string.settings_turn_on)) } },
-            dismissButton = { TextButton(onClick = { confirmPersonal = false }) { Text(stringResource(R.string.action_cancel)) } },
+        SystemDialog(
+            onDismiss = { confirmPersonal = false },
+            title = stringResource(R.string.settings_ai_personal_confirm),
+            text = stringResource(R.string.settings_ai_personal_body),
+            confirmLabel = stringResource(R.string.settings_turn_on),
+            onConfirm = { confirmPersonal = false; onSetAiPersonal(true) },
+            dismissLabel = stringResource(R.string.action_cancel),
         )
     }
     if (signOutStep == SignOutStep.UNSAVED) {
         // Offline training lives only on this phone until it syncs; signing out would delete it.
-        AlertDialog(
-            onDismissRequest = onStaySignedIn,
-            title = { Text(stringResource(R.string.settings_signout_unsaved_title)) },
-            text = { Text(stringResource(R.string.settings_signout_unsaved)) },
-            confirmButton = { TextButton(onClick = onSignOutAnyway) { Text(stringResource(R.string.settings_signout_anyway), color = RzColors.Danger) } },
-            dismissButton = { TextButton(onClick = onStaySignedIn) { Text(stringResource(R.string.settings_signout_stay)) } },
+        SystemDialog(
+            onDismiss = onStaySignedIn,
+            title = stringResource(R.string.settings_signout_unsaved_title),
+            text = stringResource(R.string.settings_signout_unsaved),
+            confirmLabel = stringResource(R.string.settings_signout_anyway),
+            onConfirm = onSignOutAnyway,
+            destructive = true,
+            dismissLabel = stringResource(R.string.settings_signout_stay),
         )
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            text = { Text(stringResource(R.string.settings_delete_confirm)) },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+        SystemDialog(
+            onDismiss = { confirmDelete = false },
+            text = stringResource(R.string.settings_delete_confirm),
+            confirmLabel = stringResource(R.string.settings_delete),
+            onConfirm = { confirmDelete = false; onDelete() },
+            destructive = true,
+            dismissLabel = stringResource(R.string.action_cancel),
         )
     }
 }
