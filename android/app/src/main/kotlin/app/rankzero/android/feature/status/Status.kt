@@ -31,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -125,14 +127,15 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 val avatar = gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: gameData.avatars.first()
                 AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 64.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Name and title heard together; the badge then says "Rank E".
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(p?.username ?: term("player"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Azure) }
                 }
                 RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 56.dp, progress = xp)
             }
-            // Level and XP on one line above the bar, as on Today.
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Level and XP on one line above the bar, as on Today (heard together: "Lv. 4, 140 / 400 XP").
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row {
                     Text(stringResource(R.string.status_level, s.level), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
                     Text(stringResource(R.string.status_xp, s.xpIntoLevel, s.xpForNextLevel), Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
@@ -164,7 +167,8 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
         SystemWindow(label = stringResource(R.string.status_tracks), emphasis = false) {
             s.tracks.forEach { t ->
                 // Track in small caps over the current exercise, the stage on the same baseline, then the ladder.
-                Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Heard as one line: "Push, Knee push-up, Stage 4 of 8".
+                Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row {
                         Column(Modifier.weight(1f).alignBy(LastBaseline), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
@@ -220,16 +224,19 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
         }
     }
     val met = items.count { it.ok }
+    val done = stringResource(R.string.a11y_done)
     SystemWindow(label = stringResource(R.string.status_next_rank, n.rank), emphasis = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RankBadge(runCatching { Rank.valueOf(n.rank) }.getOrDefault(Rank.D), size = 40.dp, progress = if (items.isEmpty()) 1f else met / items.size.toFloat())
+            // The window's label already names the rank.
+            RankBadge(runCatching { Rank.valueOf(n.rank) }.getOrDefault(Rank.D), size = 40.dp, progress = if (items.isEmpty()) 1f else met / items.size.toFloat(), contentDescription = null)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 EnergyBar(if (items.isEmpty()) 1f else met / items.size.toFloat(), segments = items.size.coerceAtLeast(1))
                 Text(stringResource(R.string.status_goal_progress, met, items.size), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
             }
         }
         items.forEach { g ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // One line per goal, the tick said in words: "Reach level 6, 4 / 6" or "…, done".
+            Row(Modifier.semantics(mergeDescendants = true) { if (g.ok) stateDescription = done }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GoalMark(g.ok)
                 Text(g.text, color = if (g.ok) RzColors.TextMuted else RzColors.TextPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 if (!g.ok && g.now != null) Text(g.now, color = RzColors.TextMuted, style = MaterialTheme.typography.labelMedium)
@@ -259,7 +266,8 @@ private fun GoalMark(ok: Boolean) {
 @Composable
 private fun Tile(value: String, label: String, color: Color, modifier: Modifier = Modifier, icon: RzIcon? = null) {
     SystemWindow(modifier = modifier, emphasis = false) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Heard as one: "4, Day streak".
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(value, style = MaterialTheme.typography.headlineMedium, color = color)
                 icon?.let { RzIconView(it, color, size = 18.dp) }

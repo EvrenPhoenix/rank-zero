@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -170,7 +171,7 @@ internal fun AwakeningContent(
 @Composable
 private fun TestStep(title: Int, help: Int, figure: String, content: @Composable () -> Unit) {
     SystemWindow(label = stringResource(title)) {
-        ExerciseFigure(figure, stringResource(title), Modifier.fillMaxWidth().height(150.dp), framed = true) // the Halo disc, as on Exercise
+        ExerciseFigure(figure, Modifier.fillMaxWidth().height(150.dp), framed = true) // the Halo disc, as on Exercise; the window label names it
         Text(stringResource(help), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextPrimary)
         content()
     }
@@ -190,7 +191,11 @@ private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (Strin
                 AnimatedVisibility(shown >= i + 2, enter = fadeIn(tween(500)) + slideInVertically { it / 2 }) {
                     // As on Status: track and stage in small caps over the exercise, the dose on the same
                     // baseline, then the ladder.
-                    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        // One stop per track: "Push · Stage 2 of 8, Knee push-up, 3 × 8".
+                        Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) {},
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Row {
                             Column(Modifier.weight(1f).alignBy(LastBaseline), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(

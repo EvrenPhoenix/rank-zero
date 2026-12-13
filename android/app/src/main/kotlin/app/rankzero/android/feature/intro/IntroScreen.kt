@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +32,7 @@ import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.component.reducedMotion
 import app.rankzero.core.designsystem.component.systemBackdrop
+import app.rankzero.core.designsystem.component.tapAnywhere
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.delay
 
@@ -107,7 +106,8 @@ fun IntroScreen(
             .fillMaxSize()
             .systemBackdrop()
             .testTag("intro")
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { skipped = true }
+            // Touch only: skips the typing. Screen readers hear each line and button on its own.
+            .tapAnywhere { skipped = true }
             .safeDrawingPadding()
             .padding(20.dp),
         contentAlignment = Alignment.Center,

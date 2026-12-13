@@ -31,10 +31,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -112,7 +117,9 @@ fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, 
             style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
             color = RzColors.TextPrimary,
             textAlign = TextAlign.Center,
-            modifier = if (wide) Modifier.weight(1f) else Modifier.defaultMinSize(minWidth = if (compact) 64.dp else 96.dp),
+            // A screen reader says the new number after each tap on − or +.
+            modifier = (if (wide) Modifier.weight(1f) else Modifier.defaultMinSize(minWidth = if (compact) 64.dp else 96.dp))
+                .semantics { liveRegion = LiveRegionMode.Polite },
         )
         StepButton("+", "Increase", enabled = value < max, compact) { onChange((value + step).coerceAtMost(max)) }
     }
@@ -271,10 +278,10 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
     }
 }
 
-/** Countdown ring for rest timers and timed holds. */
+/** Countdown ring for rest timers and timed holds. [spoken] is what a screen reader says instead of [label] ("36 seconds" for "36s"). */
 @Composable
-fun TimerRing(fraction: Float, label: String, modifier: Modifier = Modifier, size: Dp = 160.dp) {
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+fun TimerRing(fraction: Float, label: String, modifier: Modifier = Modifier, size: Dp = 160.dp, spoken: String? = null) {
+    Box(modifier.size(size).then(if (spoken != null) Modifier.clearAndSetSemantics { text = AnnotatedString(spoken) } else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val w = 10.dp.toPx()
             drawArc(RzColors.Track, 0f, 360f, false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w))

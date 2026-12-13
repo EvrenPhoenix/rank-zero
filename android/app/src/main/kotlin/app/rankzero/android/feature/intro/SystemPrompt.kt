@@ -24,7 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -91,7 +92,7 @@ internal class Typewriter(private val lines: List<String>) {
 internal fun TypedLine(writer: Typewriter, line: Int, text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     val shown by remember(writer, line) { derivedStateOf { writer.shown(line) } }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    Box(modifier.clearAndSetSemantics { contentDescription = text }) {
+    Box(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) { // the whole line at once
         Text(
             text,
             style = style,

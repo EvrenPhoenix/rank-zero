@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -129,12 +130,14 @@ private fun TitleProgressDto.fraction() = if (target <= 0) 0f else current.toFlo
 private fun TitleRow(t: TitleDto, isEquipped: Boolean, onEquip: (String?) -> Unit) {
     val rarity = RARITY[t.rarity] ?: RzColors.TextMuted
     val progress = t.progress
-    SystemWindow(emphasis = t.unlocked && isEquipped, contentPadding = 16.dp, modifier = Modifier.fillMaxWidth()) {
+    // A screen reader hears the card as one line ("Rare, Week Warden, Keep a 7-day streak., 4 / 7"),
+    // then its button on its own.
+    SystemWindow(emphasis = t.unlocked && isEquipped, contentPadding = 16.dp, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         // The name and description keep most of the width at large text sizes; the tag wraps instead.
         ContentWithTrailing(
             trailing = {
                 when {
-                    isEquipped && t.unlocked -> Pill(stringResource(R.string.titles_equipped), RzColors.Cyan, filled = true) { onEquip(null) }
+                    isEquipped && t.unlocked -> Pill(stringResource(R.string.titles_equipped), RzColors.Cyan, filled = true, onClickLabel = stringResource(R.string.a11y_take_off)) { onEquip(null) }
                     t.unlocked -> Pill(stringResource(R.string.titles_equip), RzColors.TextPrimary, filled = false) { onEquip(t.id) }
                     progress == null -> Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelMedium, color = RzColors.TextFaint)
                 }
@@ -189,12 +192,12 @@ private val TagShape = RoundedCornerShape(10.dp)
 
 /** Equip / Equipped: a small outlined tag; Equipped carries an accent edge and a tick. Tapping it takes the title off. */
 @Composable
-private fun Pill(text: String, color: Color, filled: Boolean, onClick: () -> Unit) {
+private fun Pill(text: String, color: Color, filled: Boolean, onClickLabel: String? = null, onClick: () -> Unit) {
     Row(
         Modifier
             .then(if (filled) Modifier.selectedFill(TagShape, color) else Modifier.outline(TagShape))
             .clip(TagShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),

@@ -3,8 +3,6 @@ package app.rankzero.android.feature.intro
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,11 +21,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.R as DsR
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.component.reducedMotion
 import app.rankzero.core.designsystem.component.systemBackdrop
+import app.rankzero.core.designsystem.component.tapAnywhere
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.delay
 
@@ -44,6 +45,7 @@ import kotlinx.coroutines.delay
 fun DayStartPrompt(date: String, onYes: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, declined: Boolean = false) {
     val question = stringResource(DsR.string.system_day_start_question)
     val goodbye = stringResource(DsR.string.system_day_start_declined)
+    val systemTerm = stringResource(DsR.string.term_system)
     val type = MaterialTheme.typography
     val instant = reducedMotion()
 
@@ -78,7 +80,9 @@ fun DayStartPrompt(date: String, onYes: () -> Unit, onClose: () -> Unit, modifie
             .fillMaxSize()
             .systemBackdrop()
             .testTag("day-start")
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { skipped = true }
+            // Touch only: skips the typing. Screen readers hear each line and button on its own.
+            .tapAnywhere { skipped = true }
+            .semantics { paneTitle = systemTerm }
             .safeDrawingPadding()
             .padding(20.dp),
         contentAlignment = Alignment.Center,
