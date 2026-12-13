@@ -90,7 +90,8 @@ fun SystemWindow(
 fun SystemLabel(text: String, modifier: Modifier = Modifier, color: Color = RzColors.SoftCyan) {
     val dot = if (color == RzColors.SoftCyan) RzColors.Cyan else color
     Row(modifier.semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.padding(end = 9.dp).size(6.dp)) {
+        // The glow reaches 3dp past the dot, so the dot sits 3dp in: the glow's edge lines up with the text below.
+        Canvas(Modifier.padding(start = 3.dp, end = 9.dp).size(6.dp)) {
             drawCircle(dot.copy(alpha = 0.35f), radius = size.minDimension) // soft glow
             drawCircle(dot)
         }
