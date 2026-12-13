@@ -2,6 +2,7 @@ package app.rankzero.android.screenshot
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,8 +18,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.unit.dp
 import app.rankzero.android.feature.auth.SignInContent
 import app.rankzero.android.feature.auth.SignInUi
@@ -39,6 +44,7 @@ import app.rankzero.android.feature.party.PartyChatContent
 import app.rankzero.android.feature.party.PartyContent
 import app.rankzero.android.feature.party.PartyUi
 import app.rankzero.android.feature.settings.SettingsContent
+import app.rankzero.android.feature.settings.SignOutStep
 import app.rankzero.android.feature.share.ShareCard
 import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.status.StatusContent
@@ -171,6 +177,14 @@ open class ScreenshotTest {
 
     @Test fun settingsInfo() = shot("40-settings-info") {
         SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, openInfo = "System tuning")
+    }
+
+    @Test fun settingsSignOutUnsaved() = shot("45-settings-signout-unsaved") {
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, signOutStep = SignOutStep.UNSAVED)
+    }
+
+    @Test fun settingsSignOutSaving() = shot("46-settings-signout-saving") {
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, signOutStep = SignOutStep.SAVING)
     }
 
     @Test fun signIn() = shot("17-sign-in") { SignInContent(SignInUi(), showDev = false, onGoogle = {}, onDevSend = {}, onDevToken = {}, onDevVerify = {}) }
@@ -320,10 +334,10 @@ open class ScreenshotTest {
         compose.mainClock.advanceTimeBy(10_000)
         compose.waitForIdle()
 
-        val image = if (save) compose.onRoot().captureToImage().asAndroidBitmap() else null
+        val image = if (save) capture() else null
         image?.let { save(it, File(reviewDir?.let { dir -> File(OUT, dir) } ?: OUT, "$name.png")) }
 
-        val texts = visibleText(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        val texts = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap(::visibleText)
         assertWithMessage("$name shows nothing").that(texts).isNotEmpty()
         assertWithMessage("$name shows raw resource keys instead of words")
             .that(texts.filter { RAW_KEY.containsMatchIn(it) })
@@ -331,6 +345,20 @@ open class ScreenshotTest {
 
         if (reviewDir == null) image?.let { compareWithStored(name, it) }
         checkScreenReader(name)
+    }
+
+    /** The screen; with a dialog open (its own window), the dialog drawn over it behind a scrim, as on a phone. */
+    private fun capture(): Bitmap {
+        val screen = compose.onAllNodes(isRoot()).filterToOne(!(isDialog() or hasAnyDescendant(isDialog()))).captureToImage().asAndroidBitmap()
+        val dialogs = compose.onAllNodes(isDialog())
+        if (dialogs.fetchSemanticsNodes().isEmpty()) return screen
+        val box = dialogs.onFirst().captureToImage().asAndroidBitmap()
+        return screen.copy(Bitmap.Config.ARGB_8888, true).also { out ->
+            Canvas(out).apply {
+                drawColor(SCRIM)
+                drawBitmap(box, (out.width - box.width) / 2f, (out.height - box.height) / 2f, null)
+            }
+        }
     }
 
     /**
@@ -372,7 +400,9 @@ open class ScreenshotTest {
             }
             node.children.forEach(::walk)
         }
-        walk(compose.onRoot().fetchSemanticsNode())
+        // Behind an open dialog nothing is reachable, so only the dialog is read.
+        val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+        roots.filter { it.holdsDialog() }.ifEmpty { roots }.forEach(::walk)
         if (reviewDir == null) File(OUT, "talkback/$name.txt").apply { parentFile?.mkdirs() }.writeText(stops.joinToString("\n", postfix = "\n"))
 
         assertWithMessage("$name has controls a screen reader can't name (give each a label)").that(unlabelled).isEmpty()
@@ -426,6 +456,8 @@ open class ScreenshotTest {
     private fun dim(c: Int): Int =
         (0xFF shl 24) or ((c ushr 16 and 0xFF) / 3 shl 16) or ((c ushr 8 and 0xFF) / 3 shl 8) or ((c and 0xFF) / 3)
 
+    private fun SemanticsNode.holdsDialog(): Boolean = SemanticsProperties.IsDialog in config || children.any { it.holdsDialog() }
+
     private fun visibleText(node: SemanticsNode): List<String> =
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
             node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
@@ -448,6 +480,9 @@ open class ScreenshotTest {
         const val TOLERANCE = 3
 
         const val CHANGED = 0xFFFF2D55.toInt()
+
+        /** The dim a phone puts behind a dialog. */
+        const val SCRIM = 0x99000000.toInt()
 
         /** A word joined by underscores (`daily_checkin`, `DAILY_QUEST`): text a person should never see. */
         val RAW_KEY = Regex("""[A-Za-z0-9]_[A-Za-z0-9]""")
