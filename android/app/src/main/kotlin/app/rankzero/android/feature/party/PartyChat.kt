@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,9 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -458,7 +460,6 @@ private fun DayLabel(createdAt: Long, zone: ZoneId) {
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageRow(
     item: ChatItem,
@@ -477,26 +478,26 @@ private fun MessageRow(
         SendState.FAILED -> stringResource(R.string.chat_failed)
         SendState.SENT -> if (mine) time(item.createdAt, zone) else "$name · ${time(item.createdAt, zone)}"
     }
+    val retry = stringResource(R.string.a11y_retry)
+    val reportOrBlock = stringResource(R.string.a11y_report_or_block)
+    // Each message is one stop for a screen reader ("Mira · 10:42, Nice work"). A failed one of yours is
+    // tapped to send again; holding someone else's offers report or block, and only those two are actions.
+    val actions = when {
+        item.state == SendState.FAILED -> Modifier.clickable(onClickLabel = retry, role = Role.Button) { onRetry(item) }
+        !mine && item.state == SendState.SENT -> Modifier
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { haptics.tick(); menu = true }) }
+            .semantics(mergeDescendants = true) { onLongClick(label = reportOrBlock) { menu = true; true } }
+        else -> Modifier.semantics(mergeDescendants = true) {}
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         if (!mine) {
             if (avatar != null) AvatarSigil(avatar, size = 32.dp) else Box(Modifier.size(32.dp).background(RzColors.PanelHigh, CircleShape))
             Spacer(Modifier.width(10.dp))
         }
-        Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+        Column(actions, horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
             Text(meta, color = if (item.state == SendState.FAILED) RzColors.Danger else RzColors.TextFaint, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.padding(top = 4.dp))
-            Box(
-                Modifier.combinedClickable(
-                    enabled = item.state == SendState.FAILED || (!mine && item.state == SendState.SENT),
-                    onClick = { if (item.state == SendState.FAILED) onRetry(item) },
-                    onLongClick = {
-                        if (!mine && item.state == SendState.SENT) {
-                            haptics.tick()
-                            menu = true
-                        }
-                    },
-                ),
-            ) {
+            Box {
                 if (item.kind == "signal") SignalBubble(item.body, mine) else TextBubble(item.body, mine)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.chat_report)) }, onClick = { menu = false; onReport(item) })

@@ -188,7 +188,14 @@ private val drawDisc: CacheDrawScope.() -> DrawResult = {
 }
 
 @Composable
-fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier = Modifier, animate: Boolean = true, framed: Boolean = false) {
+fun ExerciseFigure(
+    exerciseId: String,
+    modifier: Modifier = Modifier,
+    animate: Boolean = true,
+    framed: Boolean = false,
+    // Decorative by default: the exercise's name and steps are always written beside the figure.
+    description: String? = null,
+) {
     val anim = ANIMS[exerciseId] ?: ANIMS.getValue("mobility_flow")
     // Only a moving figure runs a loop: a still one (lists), one on a page that isn't on screen,
     // or any with the phone's animations off draws its first pose and requests no frames.
@@ -201,7 +208,7 @@ fun ExerciseFigure(exerciseId: String, description: String, modifier: Modifier =
     }
     Canvas(
         modifier
-            .semantics { contentDescription = description }
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
             // Halo look: the figure sits in a round, softly lit disc with a faint cyan edge. The disc
             // doesn't move, so its gradient is built once per size, not on every animation frame.
             .then(if (framed) Modifier.drawWithCache(drawDisc) else Modifier),

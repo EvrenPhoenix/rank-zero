@@ -40,8 +40,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -399,7 +402,8 @@ private fun RiftWindow(party: PartyDto, onShare: (() -> Unit)?) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Boolean, optionsSlot: Boolean, canRemove: Boolean, onRemove: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // A screen reader hears one stop per member; the options button stays its own stop.
+    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         AvatarSigil(avatar, size = 44.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -432,7 +436,12 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                     Text(text, color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
                 if (m.streak > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val streak = stringResource(R.string.today_streak, m.streak)
+                    Row(
+                        Modifier.clearAndSetSemantics { this.text = AnnotatedString(streak) }, // the flame and "3" read as "3-day streak"
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         RzIconView(RzIcon.FLAME, RzColors.Warning, size = 13.dp)
                         Text("${m.streak}", color = RzColors.Warning, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
@@ -442,7 +451,7 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                 }
             }
         }
-        RankBadge(runCatching { Rank.valueOf(m.rank) }.getOrDefault(Rank.F), size = 36.dp)
+        RankBadge(runCatching { Rank.valueOf(m.rank) }.getOrDefault(Rank.F), size = 36.dp, contentDescription = null) // the line above says the rank
         if (canRemove) {
             // Removing someone is rare: it sits behind an options button, not on every row.
             var menu by remember { mutableStateOf(false) }

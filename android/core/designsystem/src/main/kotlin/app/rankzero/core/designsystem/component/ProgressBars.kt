@@ -30,9 +30,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +46,9 @@ import app.rankzero.core.designsystem.theme.RzColors
  * crisp fill, deep blue into the accent, and no glow. Pass [color] for a solid fill instead.
  * Short ladders ([segments] 2..12, e.g. "stage 3 of 5") show small gaps between steps.
  * Used for XP, quest progress, stats and stages.
+ *
+ * Silent for screen readers: every bar sits beside text that says its value ("140 / 400 XP",
+ * "Stage 2 of 7"), so a bar of its own would only add a bare percentage to listen to.
  */
 @Composable
 fun EnergyBar(
@@ -62,8 +65,7 @@ fun EnergyBar(
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(4.dp)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f) },
+            .height(4.dp),
     ) {
         val h = size.height
         val radius = CornerRadius(h / 2f, h / 2f)
@@ -133,7 +135,12 @@ fun rememberStatColumns(labels: List<String>, values: List<Int>): StatColumns {
 @Composable
 fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Modifier, columns: StatColumns = StatColumns()) {
     // One line: name, bar, number. Rows of one group share [columns] so their bars line up.
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // A screen reader hears the row once: "Strength: 14".
+    Row(
+        modifier.fillMaxWidth().clearAndSetSemantics { text = AnnotatedString("$label: $value") },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Text(label, Modifier.width(columns.name), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, maxLines = 1, softWrap = false)
         EnergyBar(fraction, Modifier.weight(1f))
         Text(
@@ -151,7 +158,8 @@ fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Mod
 /**
  * Round version of [EnergyBar] for a headline number, e.g. today's quest: a thin 4dp track
  * with a crisp arc, deep blue into the accent, starting at the top. Pass [color] for a solid arc
- * (green once the quest is complete). [content] sits in the middle.
+ * (green once the quest is complete). [content] sits in the middle. Like the bar, the ring itself
+ * is silent for screen readers; [content] says the number.
  */
 @Composable
 fun ProgressRing(
@@ -166,7 +174,7 @@ fun ProgressRing(
     val anim = remember { Animatable(0f) }
     LaunchedEffect(target) { anim.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
     Box(
-        modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f) },
+        modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(size)) {

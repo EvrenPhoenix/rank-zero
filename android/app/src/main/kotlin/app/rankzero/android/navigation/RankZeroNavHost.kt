@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -87,15 +88,20 @@ fun RankZeroRoot(vm: RootViewModel = hiltViewModel()) {
     val dayStartPending = destination == Destination.MAIN && askDayStart == null
     val dayStartShown = destination == Destination.MAIN && askDayStart == true
 
+    // While the daily question or a notice is up, a screen reader can't wander onto the screen beneath.
+    val covered = dayStartShown || celebration != null
+
     Box(Modifier.fillMaxSize().systemBackdrop()) {
-        when (destination) {
-            Destination.LOADING -> BootScreen()
-            Destination.SIGNED_OUT ->
-                if (!introSeen) IntroScreen(onAccept = vm::acceptDay, onBegin = { introSeen = true }, onClose = close) else SignInScreen()
-            Destination.OFFLINE_SETUP -> OfflineSetup(onRetry = vm::reload)
-            Destination.ONBOARDING -> OnboardingScreen()
-            Destination.AWAKENING -> AwakeningScreen()
-            Destination.MAIN -> if (dayStartPending) BootScreen() else MainScaffold()
+        Box(Modifier.fillMaxSize().then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)) {
+            when (destination) {
+                Destination.LOADING -> BootScreen()
+                Destination.SIGNED_OUT ->
+                    if (!introSeen) IntroScreen(onAccept = vm::acceptDay, onBegin = { introSeen = true }, onClose = close) else SignInScreen()
+                Destination.OFFLINE_SETUP -> OfflineSetup(onRetry = vm::reload)
+                Destination.ONBOARDING -> OnboardingScreen()
+                Destination.AWAKENING -> AwakeningScreen()
+                Destination.MAIN -> if (dayStartPending) BootScreen() else MainScaffold()
+            }
         }
         // Home loads beneath the daily question, so Yes reveals it at once.
         AnimatedVisibility(dayStartShown, enter = EnterTransition.None, exit = fadeOut(tween(DAY_START_FADE_MS))) {

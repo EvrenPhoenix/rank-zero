@@ -9,8 +9,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,8 +33,12 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +61,7 @@ import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.component.systemBackdrop
+import app.rankzero.core.designsystem.component.tapAnywhere
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -108,12 +111,13 @@ fun CelebrationOverlay(c: Celebration, onDismiss: () -> Unit, onEquipTitle: (Str
 @Composable
 private fun Notice(label: String, title: String, body: String?, onDismiss: () -> Unit, primary: Pair<String, () -> Unit>? = null) {
     BackHandler(onBack = onDismiss)
-    val noRipple = remember { MutableInteractionSource() }
     Box(
         Modifier
             .fillMaxSize()
             .background(RzColors.Void.copy(alpha = 0.88f))
-            .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss)
+            // Touch only: a screen reader hears the window and its buttons (and Back closes it too).
+            .tapAnywhere(onDismiss)
+            .semantics { paneTitle = label }
             .safeDrawingPadding()
             .padding(20.dp),
         contentAlignment = Alignment.Center,
@@ -123,7 +127,7 @@ private fun Notice(label: String, title: String, body: String?, onDismiss: () ->
             emphasis = true,
             solid = true,
             // Taps on the window itself don't fall through to the dimmed backdrop.
-            modifier = Modifier.fillMaxWidth().clickable(interactionSource = noRipple, indication = null) {},
+            modifier = Modifier.fillMaxWidth().tapAnywhere {},
         ) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = RzColors.Cyan)
             body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted) }
@@ -151,8 +155,11 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
     val layer = rememberGraphicsLayer()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val rankUp = term("rank_up")
+    val rankWord = term("rank")
+    val change = stringResource(R.string.a11y_from_to, "$rankWord ${from.name}", "$rankWord ${to.name}")
     // Full screen on the System backdrop; the shared card is what's on screen, put on its own background (onBackdrop).
-    Box(Modifier.fillMaxSize().systemBackdrop().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().systemBackdrop().safeDrawingPadding().semantics { paneTitle = rankUp }, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The captured card keeps the screen's 20dp margins, so the shared image has its own frame.
             Column(
@@ -160,8 +167,9 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                SystemLabel(term("rank_up"), color = RzColors.Azure)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                SystemLabel(rankUp, color = RzColors.Azure)
+                // Heard once: "Rank F to Rank E".
+                Row(Modifier.clearAndSetSemantics { text = AnnotatedString(change) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     RankBadge(from, size = 64.dp, modifier = Modifier.graphicsLayer { alpha = 1f - reveal.value.coerceIn(0f, 1f) * 0.6f })
                     Text("→", style = MaterialTheme.typography.displaySmall, color = RzColors.TextMuted)
                     RankBadge(to, size = 110.dp, modifier = Modifier.graphicsLayer { scaleX = 0.8f + reveal.value * 0.2f; scaleY = 0.8f + reveal.value * 0.2f; alpha = reveal.value.coerceIn(0f, 1f) })
@@ -170,9 +178,11 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
                 if (before != null && after != null) {
                     SystemWindow(modifier = Modifier.fillMaxWidth()) {
                         listOf("strength", "endurance", "agility", "vitality", "level").forEach { k ->
-                            // The old value quiet, the new one bright: the change reads at a glance.
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (k == "level") term("level") else term("stat_$k"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextMuted)
+                            val name = if (k == "level") term("level") else term("stat_$k")
+                            val spoken = "$name: " + stringResource(R.string.a11y_from_to, "${before.int(k)}", "${after.int(k)}")
+                            // The old value quiet, the new one bright: the change reads at a glance (and is heard as "Strength: 6 to 7").
+                            Row(Modifier.fillMaxWidth().clearAndSetSemantics { text = AnnotatedString(spoken) }, verticalAlignment = Alignment.CenterVertically) {
+                                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextMuted)
                                 Text(
                                     buildAnnotatedString {
                                         withStyle(SpanStyle(color = RzColors.TextMuted)) { append("${before.int(k)}") }

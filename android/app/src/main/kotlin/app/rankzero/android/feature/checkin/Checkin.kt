@@ -24,8 +24,10 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -150,7 +152,8 @@ private fun Scale(label: String, words: Array<String>, value: Int, onChange: (In
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { v ->
-                    RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { stateDescription = words[v - 1] }, role = Role.RadioButton)
+                    // Named, not described as a state: a state description would replace "selected".
+                    RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { contentDescription = "$v, ${words[v - 1]}" }, role = Role.RadioButton)
                 }
             }
             Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
@@ -164,7 +167,8 @@ private fun Scale(label: String, words: Array<String>, value: Int, onChange: (In
 /** "Energy · Okay": the question in grey, the current answer in cyan. */
 @Composable
 private fun QuestionLabel(question: String, answer: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // One stop for a screen reader, without the dot: "Energy, Okay".
+    Row(Modifier.clearAndSetSemantics { text = AnnotatedString("$question, $answer") }, verticalAlignment = Alignment.CenterVertically) {
         Text(question, style = MaterialTheme.typography.labelLarge, color = RzColors.TextMuted)
         Text(" · $answer", style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
     }

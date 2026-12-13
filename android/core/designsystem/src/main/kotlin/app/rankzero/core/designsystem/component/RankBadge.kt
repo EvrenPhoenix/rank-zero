@@ -26,13 +26,15 @@ import androidx.compose.ui.graphics.Shadow as TextShadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.rankzero.core.designsystem.R
 import app.rankzero.core.designsystem.theme.RzColors
 
 enum class Rank(val color: Color) {
@@ -54,7 +56,8 @@ fun RankBadge(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
     progress: Float = 1f,
-    contentDescription: String = "Rank ${rank.name}",
+    // Read once as "Rank E". Pass null where text beside the badge already names the rank.
+    contentDescription: String? = "${stringResource(R.string.term_rank)} ${rank.name}",
 ) {
     val target = progress.coerceIn(0f, 1f)
     val sweep = remember { Animatable(0f) }
@@ -63,7 +66,7 @@ fun RankBadge(
         modifier
             .size(size)
             .dropShadow(RoundedCornerShape(size * CORNER), Shadow(radius = size * 0.3f, color = rank.color, alpha = 0.16f))
-            .semantics { this.contentDescription = contentDescription },
+            .clearAndSetSemantics { contentDescription?.let { this.contentDescription = it } },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(size)) {

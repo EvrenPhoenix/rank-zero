@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -233,7 +234,7 @@ internal fun SettingsContent(
         ScreenHeader(stringResource(R.string.tab_settings))
         SettingsWindow(stringResource(R.string.settings_section_reminders)) {
             val title = stringResource(R.string.settings_reminders)
-            SettingRow(title, info = stringResource(R.string.settings_reminder_hint), openInfo = openInfo) {
+            SettingRow(title, info = stringResource(R.string.settings_reminder_hint), openInfo = openInfo, namedControl = true) {
                 RzSwitch(reminder != null, { on -> onSetReminder(if (on) saved ?: 18 else null) }, Modifier.semantics { contentDescription = title })
             }
             if (reminder != null) {
@@ -257,7 +258,7 @@ internal fun SettingsContent(
             val aiTitle = stringResource(R.string.settings_ai_row)
             val personalTitle = stringResource(R.string.settings_ai_personal_title)
             SettingsWindow(stringResource(R.string.settings_section_ai)) {
-                SettingRow(aiTitle, info = stringResource(R.string.settings_ai_body), openInfo = openInfo) {
+                SettingRow(aiTitle, info = stringResource(R.string.settings_ai_body), openInfo = openInfo, namedControl = true) {
                     // Turning it on sends data to the AI provider, so it asks first with the full note.
                     RzSwitch(on, { if (it) confirmAi = true else onSetAiTuning(false) }, Modifier.semantics { contentDescription = aiTitle })
                 }
@@ -267,6 +268,7 @@ internal fun SettingsContent(
                     info = stringResource(if (on) R.string.settings_ai_personal_body else R.string.settings_ai_personal_needs),
                     openInfo = openInfo,
                     titleColor = if (on) RzColors.TextPrimary else RzColors.TextFaint,
+                    namedControl = true,
                 ) {
                     RzSwitch(
                         personal,
@@ -341,6 +343,8 @@ private fun SettingRow(
     openInfo: String? = null,
     titleColor: Color = RzColors.TextPrimary,
     onClick: (() -> Unit)? = null,
+    // The control says the title itself (a switch named after it), so a screen reader skips the text.
+    namedControl: Boolean = false,
     control: @Composable () -> Unit = {},
 ) {
     var open by rememberSaveable(title) { mutableStateOf(title == openInfo) }
@@ -354,7 +358,12 @@ private fun SettingRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, color = titleColor)
+                Text(
+                    title,
+                    Modifier.weight(1f, fill = false).then(if (namedControl) Modifier.clearAndSetSemantics {} else Modifier),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = titleColor,
+                )
                 if (info != null) InfoButton(title, open) { open = !open }
             }
             control()
@@ -369,6 +378,7 @@ private fun SettingRow(
 @Composable
 private fun InfoButton(title: String, open: Boolean, onToggle: () -> Unit) {
     val label = stringResource(R.string.settings_info, title)
+    val state = stringResource(if (open) R.string.a11y_expanded else R.string.a11y_collapsed)
     Box(
         Modifier
             .minimumInteractiveComponentSize()
@@ -376,7 +386,7 @@ private fun InfoButton(title: String, open: Boolean, onToggle: () -> Unit) {
             .clickable(role = Role.Button, onClick = onToggle)
             .semantics {
                 contentDescription = label
-                stateDescription = if (open) "expanded" else "collapsed"
+                stateDescription = state
             },
         contentAlignment = Alignment.Center,
     ) {

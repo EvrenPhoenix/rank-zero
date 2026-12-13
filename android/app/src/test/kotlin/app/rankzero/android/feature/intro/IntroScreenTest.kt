@@ -2,7 +2,6 @@ package app.rankzero.android.feature.intro
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,8 +34,8 @@ class IntroScreenTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("Yes").assertDoesNotExist() // not before the question is asked
         compose.mainClock.advanceTimeBy(9_000)
-        compose.onNodeWithContentDescription("You have been chosen to become a Challenger.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Do you accept?").assertIsDisplayed()
+        compose.onNodeWithText("You have been chosen to become a Challenger.").assertIsDisplayed()
+        compose.onNodeWithText("Do you accept?").assertIsDisplayed()
         compose.onNodeWithText("Yes").assertIsDisplayed()
         compose.onNodeWithText("No").assertIsDisplayed()
     }
@@ -71,7 +70,7 @@ class IntroScreenTest {
         compose.mainClock.advanceTimeBy(300)
         assertThat(closed).isFalse() // the System answers first
         compose.mainClock.advanceTimeBy(3_000)
-        compose.onNodeWithContentDescription("Understood. The offer stands.").assertIsDisplayed()
+        compose.onNodeWithText("Understood. The offer stands.").assertIsDisplayed()
         assertThat(closed).isTrue()
         assertThat(accepted).isFalse()
     }

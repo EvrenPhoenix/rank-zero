@@ -36,7 +36,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -165,7 +166,8 @@ fun SystemText(text: String, style: TextStyle, color: Color, modifier: Modifier 
         }
         typedOnce += text
     }
-    Box(modifier.clearAndSetSemantics { contentDescription = text }) {
+    // Said as text, not a description, so it joins any text merged beside it instead of hiding it.
+    Box(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
         Text(text, style = style, color = Color.Transparent) // reserves the final size
         Text(if (shown < text.length) text.take(shown) else text, style = style, color = color)
     }

@@ -38,10 +38,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -216,9 +220,9 @@ private fun Greeting(me: MeDto?, hour: Int) {
     val spoken = stringResource(full, name)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
-            Modifier.weight(1f).semantics(mergeDescendants = true) {
+            Modifier.weight(1f).clearAndSetSemantics {
                 heading()
-                contentDescription = spoken
+                text = AnnotatedString(spoken) // "Good morning, Kestrel", not the two lines apart
             },
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -240,7 +244,7 @@ private fun StreakPill(days: Int) {
     val label = stringResource(R.string.today_streak, days)
     Row(
         Modifier
-            .semantics(mergeDescendants = true) { contentDescription = label }
+            .clearAndSetSemantics { text = AnnotatedString(label) }
             .clip(CircleShape)
             .background(RzColors.Warning.copy(alpha = 0.08f))
             .border(1.dp, RzColors.Warning.copy(alpha = 0.35f), CircleShape)
@@ -269,8 +273,9 @@ private fun PlayerHud(s: StatusDto, takeXpGain: (Int) -> Int) {
     }
     val fraction = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 48.dp, progress = fraction)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The line beside the badge names the rank, so a screen reader hears it once: "Rank E · Lv. 4, 140 / 400 XP".
+        RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 48.dp, progress = fraction, contentDescription = null)
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     // No-break spaces keep "Rank E" and "Lv. 4" whole when large text wraps the line.
@@ -309,7 +314,8 @@ private fun QuestCard(q: QuestDto, firstDay: Boolean) {
     val restDay = q.exercises.isEmpty()
     val complete = !restDay && q.completion >= 100
     SystemWindow(label = term("system"), code = remember(q.date) { friendlyDate(q.date) }) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Read together, so the ring's number has its meaning: "55%. Today's quest is ready. 1 of 4 done".
+        Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (!restDay) {
                 ProgressRing(q.completion / 100f, color = if (complete) RzColors.Success else null) {
                     if (complete) RzIconView(RzIcon.CHECK, RzColors.Success, size = 26.dp)
@@ -348,8 +354,9 @@ private fun NextUp(e: QuestExerciseDto, onStart: () -> Unit) {
     val doneSets = e.done.count { it != null }
     SystemWindow(label = stringResource(R.string.today_next_up), emphasis = true, modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(92.dp), framed = true)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ExerciseFigure(e.exerciseId, Modifier.size(92.dp), framed = true)
+            // One stop: "Chair squat, 3 × 10 reps, 2 of 3 sets done".
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(exerciseName(e.exerciseId), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
                 Text(setsText(e), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
                 SetPips(doneSets, e.amounts.size)
@@ -369,7 +376,8 @@ private fun NextUp(e: QuestExerciseDto, onStart: () -> Unit) {
 private fun SetPips(done: Int, total: Int) {
     val label = stringResource(R.string.today_sets_done, done, total)
     Row(
-        Modifier.padding(top = 2.dp).semantics(mergeDescendants = true) { contentDescription = label },
+        // Said as text, not a description, so it joins the name and amount beside it instead of replacing them.
+        Modifier.padding(top = 2.dp).clearAndSetSemantics { this.text = AnnotatedString(label) },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         repeat(total.coerceAtMost(12)) { i ->
@@ -399,12 +407,19 @@ private fun QuestLog(exercises: List<QuestExerciseDto>, onOpen: (QuestExerciseDt
 /** Compact row: small figure, name and amount, then a tick when it's done. */
 @Composable
 private fun ExerciseRow(e: QuestExerciseDto, onClick: () -> Unit) {
+    val done = stringResource(R.string.a11y_done)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            // The tick says it with a picture; a screen reader says it in words: "Crunch, 2 × 12 reps, done".
+            .semantics { if (e.finalized) stateDescription = done }
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ExerciseFigure(e.exerciseId, exerciseName(e.exerciseId), Modifier.size(44.dp), animate = false, framed = true)
+        ExerciseFigure(e.exerciseId, Modifier.size(44.dp), animate = false, framed = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 exerciseName(e.exerciseId),
