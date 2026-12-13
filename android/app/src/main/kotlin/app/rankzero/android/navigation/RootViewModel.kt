@@ -2,7 +2,6 @@ package app.rankzero.android.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.rankzero.android.notifications.ReminderScheduler
 import app.rankzero.core.data.auth.SessionManager
 import app.rankzero.core.data.auth.SessionState
 import app.rankzero.core.data.repository.Celebration
@@ -24,7 +23,6 @@ class RootViewModel @Inject constructor(
     private val session: SessionManager,
     private val player: PlayerRepository,
     private val quests: QuestRepository,
-    reminders: ReminderScheduler,
 ) : ViewModel() {
     private val loadFailed = MutableStateFlow(false)
 
@@ -45,7 +43,7 @@ class RootViewModel @Inject constructor(
         viewModelScope.launch {
             session.restore()
             if (session.state.value == SessionState.SIGNED_IN) reload()
-            player.cachedMe()?.settings?.let { reminders.schedule(it.reminderTime) }
+            // Reminders are rescheduled from the same cache by RankZeroApplication, off the main thread.
         }
     }
 
