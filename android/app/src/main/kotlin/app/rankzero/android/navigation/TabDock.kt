@@ -1,10 +1,13 @@
 package app.rankzero.android.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -29,6 +33,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,8 +44,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -57,9 +65,11 @@ import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 internal data class Tab(val label: Int, val icon: RzIcon)
@@ -92,12 +102,26 @@ internal fun SwipeTabs(page: @Composable (Int) -> Unit) {
     val instant = reducedMotion()
     val go: (Int) -> Unit = { i -> scope.launch { if (instant) pager.scrollToPage(i) else pager.animateScrollToPage(i, animationSpec = PageSpring) } }
     BackHandler(enabled = pager.currentPage != 0) { go(0) }
+    // A finger sliding along the dock: the pages and the bubble glide after it, and lifting it
+    // settles on the section under the finger.
+    val scrub = remember { Scrub() }
     TabsFrame(
         dock = {
             TabDock(
                 selected = { pager.currentPage },
                 position = { pager.currentPage + pager.currentPageOffsetFraction },
                 onSelect = { i -> if (i != pager.currentPage) go(i) },
+                onScrubStart = { p ->
+                    scrub.target = p
+                    scrub.job?.cancel()
+                    scrub.job = scope.launch { follow(pager, scrub, instant) }
+                },
+                onScrub = { p -> scrub.target = p },
+                onScrubEnd = {
+                    scrub.job?.cancel()
+                    scrub.job = null
+                    go(scrub.target.roundToInt())
+                },
             )
         },
     ) {
@@ -113,6 +137,34 @@ internal fun SwipeTabs(page: @Composable (Int) -> Unit) {
                 derivedStateOf { abs(index - (pager.currentPage + pager.currentPageOffsetFraction)) < 1f }
             }
             CompositionLocalProvider(LocalOnScreen provides onScreen) { page(index) }
+        }
+    }
+}
+
+/** Where a finger on the dock is (in pages), and the job that moves the pages after it. */
+private class Scrub {
+    var target = 0f
+    var job: Job? = null
+}
+
+/** How quickly the pages catch up with a finger on the dock: a short ease, so even a jump glides. */
+private const val FollowTime = 0.05f
+
+/**
+ * Moves [pager] after the finger, frame by frame, until cancelled. Each frame closes most of the
+ * gap (an exponential ease of [FollowTime]), so it feels attached to the finger yet never jumps.
+ */
+private suspend fun follow(pager: PagerState, scrub: Scrub, instant: Boolean) {
+    pager.scroll(MutatePriority.UserInput) {
+        var last = 0L
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = if (last == 0L) 1f / 60 else (now - last) / 1e9f
+            last = now
+            val extent = pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing
+            val at = pager.currentPage + pager.currentPageOffsetFraction
+            val k = if (instant) 1f else 1f - exp(-dt / FollowTime)
+            scrollBy((scrub.target - at) * k * extent)
         }
     }
 }
@@ -150,6 +202,59 @@ private val IconGap = 7.dp // between the bubble's icon and its label
 private val BubblePad = 16.dp // inside the bubble, either side of icon + label
 private val MinSlot = 40.dp // the narrowest a resting icon's slot may get (small phones, large text)
 
+/** While a finger holds the dock, the bubble swells a little, like a bubble being pressed. */
+private val HoldSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
+private const val HoldSwell = 0.06f
+
+/**
+ * Where everything sits in the dock for a position (the page plus how far a swipe has moved).
+ * Shared by the layout and by a finger on the dock, so the bubble lands exactly under the finger.
+ */
+private class DockGeometry(val width: Float, private val full: FloatArray) {
+    private val n = full.size
+
+    /** Each section's open width: what its name needs, clamped to fit the dock. */
+    fun full(k: Int) = full[k]
+
+    /**
+     * The section edges. The open section takes its full width; the others share the rest
+     * equally. Mid-swipe the two neighbours are each partly open, so widths change smoothly.
+     */
+    fun edges(p: Float): FloatArray {
+        val open = FloatArray(n) { (1f - abs(p - it)).coerceIn(0f, 1f) }
+        var taken = 0f
+        for (k in 0 until n) taken += open[k] * full[k]
+        val rest = (width - taken) / (n - 1)
+        val edges = FloatArray(n + 1)
+        for (k in 0 until n) edges[k + 1] = edges[k] + rest + (full[k] - rest) * open[k]
+        return edges
+    }
+
+    /** Where the bubble's centre is: gliding from one section's centre to the next. */
+    fun centre(p: Float, edges: FloatArray = edges(p)): Float {
+        val from = floor(p).toInt().coerceIn(0, n - 1)
+        val to = (from + 1).coerceAtMost(n - 1)
+        return lerp((edges[from] + edges[from + 1]) / 2, (edges[to] + edges[to + 1]) / 2, p - from)
+    }
+
+    /** The position that puts the bubble's centre at [x] (the inverse of [centre], by halving). */
+    fun positionAt(x: Float): Float {
+        var lo = 0f
+        var hi = n - 1f
+        if (x <= centre(lo)) return lo
+        if (x >= centre(hi)) return hi
+        repeat(20) {
+            val mid = (lo + hi) / 2
+            if (centre(mid) < x) lo = mid else hi = mid
+        }
+        return (lo + hi) / 2
+    }
+}
+
+private class GeometryHolder {
+    var geometry: DockGeometry? = null
+}
+
 /**
  * The tab dock: a floating dark-glass capsule. Resting sections show only their icon; the
  * current one sits in a glowing gradient bubble that opens to show its name beside the icon.
@@ -157,10 +262,29 @@ private val MinSlot = 40.dp // the narrowest a resting icon's slot may get (smal
  * happens: it slides along, stretches a little in between like a bubble, and the names cross-fade.
  * [position] is read only while laying out and drawing, so a swipe never recomposes the dock.
  * [selected] is the page that is (or is about to be) on screen.
+ *
+ * A finger can also slide along the dock: [onScrubStart], [onScrub] and [onScrubEnd] report the
+ * position under it (in pages), with a light tick as it crosses into each section, and the
+ * bubble swells a little while held.
  */
 @Composable
-internal fun TabDock(selected: () -> Int, position: () -> Float, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun TabDock(
+    selected: () -> Int,
+    position: () -> Float,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    onScrubStart: (Float) -> Unit = {},
+    onScrub: (Float) -> Unit = {},
+    onScrubEnd: () -> Unit = {},
+) {
     val haptics = rememberSystemHaptics()
+    val instant = reducedMotion()
+    val scope = rememberCoroutineScope()
+    val held = remember { Animatable(0f) }
+    val hold: (Boolean) -> Unit = { on -> scope.launch { if (instant) held.snapTo(if (on) 1f else 0f) else held.animateTo(if (on) 1f else 0f, HoldSpring) } }
+    val start by rememberUpdatedState(onScrubStart)
+    val move by rememberUpdatedState(onScrub)
+    val end by rememberUpdatedState(onScrubEnd)
     val current = selected()
     val labels = TABS.map { stringResource(it.label) }
     val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
@@ -171,10 +295,16 @@ internal fun TabDock(selected: () -> Int, position: () -> Float, onSelect: (Int)
         val fixed = with(density) { (IconSize + IconGap + BubblePad * 2).toPx() }
         FloatArray(TABS.size) { fixed + measurer.measure(labels[it], labelStyle, maxLines = 1, softWrap = false).size.width }
     }
+    val holder = remember(openWidths) { GeometryHolder() }
     Layout(
         content = {
             Box(
                 Modifier
+                    .graphicsLayer {
+                        val swell = 1f + HoldSwell * held.value
+                        scaleX = swell
+                        scaleY = swell
+                    }
                     .dropShadow(PillShape, Shadow(radius = 16.dp, color = RzColors.Cyan, alpha = 0.32f))
                     .dropShadow(PillShape, Shadow(radius = 10.dp, color = RzColors.Violet, offset = DpOffset(0.dp, 4.dp), alpha = 0.3f))
                     .background(BubbleFill, PillShape)
@@ -207,23 +337,47 @@ internal fun TabDock(selected: () -> Int, position: () -> Float, onSelect: (Int)
             .background(DockFill)
             .border(1.dp, DockEdge, PillShape)
             .padding(8.dp)
-            .selectableGroup(), // screen readers say "tab, selected, 1 of 5"
+            .selectableGroup() // screen readers say "tab, selected, 1 of 5"
+            .testTag("tab_dock")
+            // A finger sliding along the dock (taps still go to the tabs: this starts only past touch slop).
+            .pointerInput(holder) {
+                var last = -1
+                fun at(x: Float) = holder.geometry?.positionAt(x) ?: 0f
+                fun release() {
+                    hold(false)
+                    end()
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        val p = at(offset.x)
+                        last = p.roundToInt()
+                        hold(true)
+                        start(p)
+                    },
+                    onDragEnd = ::release,
+                    onDragCancel = ::release,
+                ) { change, _ ->
+                    change.consume()
+                    val p = at(change.position.x)
+                    if (p.roundToInt() != last) {
+                        last = p.roundToInt()
+                        haptics.tick()
+                    }
+                    move(p)
+                }
+            },
     ) { measurables, constraints ->
         val n = TABS.size
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight
         val p = position().coerceIn(0f, n - 1f)
         // The open section takes what its name needs (at least an equal share, at most what
-        // leaves every resting icon MinSlot); the others share the rest equally. Mid-swipe the two
-        // neighbours are each partly open, so widths change smoothly.
-        val open = FloatArray(n) { (1f - abs(p - it)).coerceIn(0f, 1f) }
-        val maxOpen = width - (n - 1) * MinSlot.toPx()
-        val full = FloatArray(n) { openWidths[it].coerceAtMost(maxOpen).coerceAtLeast(width / n) }
-        var taken = 0f
-        for (k in 0 until n) taken += open[k] * full[k]
-        val rest = (width - taken) / (n - 1)
-        val edges = FloatArray(n + 1)
-        for (k in 0 until n) edges[k + 1] = edges[k] + rest + (full[k] - rest) * open[k]
+        // leaves every resting icon MinSlot).
+        val geometry = holder.geometry?.takeIf { it.width == width } ?: run {
+            val maxOpen = width - (n - 1) * MinSlot.toPx()
+            DockGeometry(width, FloatArray(n) { openWidths[it].coerceAtMost(maxOpen).coerceAtLeast(width / n) }).also { holder.geometry = it }
+        }
+        val edges = geometry.edges(p)
         val x = IntArray(n + 1) { edges[it].roundToInt() }
 
         // The bubble glides from one section's centre to the next, stretching as it travels.
@@ -231,8 +385,8 @@ internal fun TabDock(selected: () -> Int, position: () -> Float, onSelect: (Int)
         val to = (from + 1).coerceAtMost(n - 1)
         val f = p - from
         val travel = sin(PI.toFloat() * f)
-        val centre = lerp((edges[from] + edges[from + 1]) / 2, (edges[to] + edges[to + 1]) / 2, f)
-        val bubbleW = (lerp(full[from], full[to], f) * (1f + 0.28f * travel)).roundToInt()
+        val centre = geometry.centre(p, edges)
+        val bubbleW = (lerp(geometry.full(from), geometry.full(to), f) * (1f + 0.28f * travel)).roundToInt()
         val bubbleH = (height * (1f - 0.08f * travel)).roundToInt()
         val bubble = measurables[0].measure(Constraints.fixed(bubbleW, bubbleH))
         val items = List(n) { k -> measurables[k + 1].measure(Constraints.fixed(x[k + 1] - x[k], height)) }
