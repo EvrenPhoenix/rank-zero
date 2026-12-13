@@ -11,6 +11,7 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 - **Ask first** before anything that costs money, needs a payment method, is hard to undo, or makes something public.
 - **Cloudflare free plan only.** R2 is NOT enabled. Production resources don't exist yet.
 - Keep summaries short; the owner is often on a phone.
+- **Screenshots with every UI change** (Evren, 2026-12-13: they judge the UI from screenshots and install builds only when they want). Add the full-size shots (`app/build/outputs/screenshots/`) of every changed screen, with a one-line caption each, as a new section at the top of the private artifact "Rank Zero screenshots" (slug `f81199e3-bcf9-40d2-9ae5-113b73e6f8c9`; republish with its files kept, one folder per PR such as `s103/`), and send its link with the summary.
 - Update `docs/progress.md` (and this file if conventions change) at the end of every phase.
 
 ## Secrets (never commit, never paste in chat)
