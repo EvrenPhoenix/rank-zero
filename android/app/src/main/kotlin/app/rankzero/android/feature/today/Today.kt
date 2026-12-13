@@ -51,8 +51,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.ui.Freshness
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.OnReturn
 import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseName
 import app.rankzero.android.ui.friendlyDate
@@ -83,6 +85,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,25 +104,41 @@ class TodayViewModel @Inject constructor(private val quests: QuestRepository, pr
     private val offline = MutableStateFlow(false)
     private val loading = MutableStateFlow(true)
     private var seenXp: Int? = null
+    private val freshness = Freshness()
+    private var loadJob: Job? = null
 
     private val net = combine(offline, loading) { off, load -> off to load }
     val ui: StateFlow<TodayUi> = combine(date.flatMapLatest { quests.observeQuest(it) }, player.me, net, quests.pendingCount, date) { q, me, n, pending, d ->
         TodayUi(d, q, me, n.first, pending, n.second)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUi(LocalDate.now().toString()))
 
-    /** Called on open: new day? -> pull from the server; offline -> build today's quest on the phone. */
-    fun refresh() = viewModelScope.launch {
+    /** Opening Today or coming back to it: load again on a new day or when the data is a few minutes old. */
+    fun refreshIfStale() {
+        if (loadJob?.isActive != true && freshness.stale()) refresh()
+    }
+
+    /**
+     * Pull from the server, first telling it the phone's time zone if that changed (travel), so
+     * both agree on what "today" is. Offline, or if the server's day isn't the phone's yet, today's
+     * quest is built on the phone: Today never waits on the network.
+     */
+    fun refresh(): Job = viewModelScope.launch {
         loading.value = true
         try {
-            date.value = LocalDate.now().toString()
+            val today = LocalDate.now().toString()
+            date.value = today
+            player.syncTimezone()
             val ok = quests.refresh().isSuccess
             offline.value = !ok
-            if (!ok) quests.ensureLocalQuest(date.value, player.cachedMe())
-            if (ok) player.refreshMe()
+            quests.ensureLocalQuest(today, player.cachedMe())
+            if (ok) {
+                player.refreshMe()
+                freshness.loaded()
+            }
         } finally {
             loading.value = false
         }
-    }
+    }.also { loadJob = it }
 
     /** XP earned since Today last showed the bar (0 the first time). Lives as long as the Today tab does. */
     fun takeXpGain(xp: Int): Int {
@@ -132,8 +151,13 @@ class TodayViewModel @Inject constructor(private val quests: QuestRepository, pr
 @Composable
 fun TodayScreen(onOpenExercise: (String, Int) -> Unit, onCheckin: (String) -> Unit, vm: TodayViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.refresh() }
-    TodayContent(ui, vm::takeXpGain, onRetry = { vm.refresh() }, onOpenExercise, onCheckin)
+    var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
+    LaunchedEffect(Unit) { vm.refreshIfStale() }
+    OnReturn {
+        hour = LocalTime.now().hour
+        vm.refreshIfStale()
+    }
+    TodayContent(ui, vm::takeXpGain, onRetry = { vm.refresh() }, onOpenExercise, onCheckin, hour = hour)
 }
 
 /** Today drawn from plain state, so screenshot tests can show it without a ViewModel. */

@@ -70,6 +70,8 @@ import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
+import java.time.ZoneId
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -101,8 +103,9 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
             delay(REMINDER_SETTLE_MS)
             val s = player.cachedMe()?.settings
             if (s != null) {
-                val time = hour?.let { "%02d:00".format(it) }
-                val r = player.saveSettings(SettingsRequest(s.goals, s.limitations, s.limitationsNote, s.trainingDays, time, s.timezone))
+                val time = hour?.let { "%02d:00".format(Locale.ROOT, it) } // Latin digits in every locale
+                // The phone's zone, not the saved one: settings never move the server back to an old zone.
+                val r = player.saveSettings(SettingsRequest(s.goals, s.limitations, s.limitationsNote, s.trainingDays, time, ZoneId.systemDefault().id))
                 if (r.isSuccess) reminders.schedule(time) else _message.value = r.exceptionOrNull()?.userMessage()
             }
             _reminderDraft.value = null
