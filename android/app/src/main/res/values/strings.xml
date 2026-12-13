@@ -191,12 +191,10 @@
     <string name="titles_none_yet">No titles yet. Finish your first quest to earn one.</string>
 
     <string name="settings_reminders">Daily reminder</string>
-    <string name="settings_reminder_off">Turn off</string>
     <string name="settings_saving">Saving…</string>
     <string name="settings_notifications_off">Notifications are off for Rank Zero, so this reminder can\'t show.</string>
     <string name="settings_notifications_allow">Turn on notifications</string>
     <string name="settings_reminder_hint">One nudge at this time, only on days your quest isn\'t done yet.</string>
-    <string name="settings_reminder_on">Turn on (18:00)</string>
     <string name="settings_export">Download my data</string>
     <string name="settings_delete">Delete my account</string>
     <string name="settings_delete_confirm">This signs you out everywhere and erases your progress after 30 days. Continue?</string>
@@ -205,14 +203,21 @@
     <string name="settings_account">Account</string>
     <string name="settings_privacy">We keep your progress and the health info you give us only to keep your quests safe. Nothing is sold or shared.</string>
     <string name="settings_privacy_more">You can download all of it below, or delete your account any time: everything is erased 30 days later. The full privacy policy comes before public launch.</string>
-    <string name="settings_more">Read more</string>
-    <string name="settings_less">Show less</string>
     <string name="settings_ai_title">System tuning (AI)</string>
     <string name="settings_ai_body">Let the System adjust your daily quest to how you feel. To do this, your recent quests and check-ins are sent to our AI provider, NVIDIA. Never your name, email or account ID. You can turn this off any time.</string>
     <string name="settings_ai_personal_title">Personalisation</string>
     <string name="settings_ai_personal_body">Also send your goals, limitations and note, so the adjustments fit you better.</string>
     <string name="settings_ai_personal_needs">Turn on System tuning first. Then you can also send your goals, limitations and note.</string>
     <string name="settings_privacy_ai">If you turn on System tuning, your recent quests and check-ins are sent to our AI provider to adjust your quest (with Personalisation, also your goals, limitations and note). Never your name or email.</string>
+    <string name="settings_section_reminders">Reminders</string>
+    <string name="settings_reminder_time">Time</string>
+    <string name="settings_section_ai">AI</string>
+    <string name="settings_ai_row">System tuning</string>
+    <string name="settings_privacy_row">How we use your data</string>
+    <string name="settings_info">About %1$s</string>
+    <string name="settings_ai_confirm">Turn on System tuning?</string>
+    <string name="settings_ai_personal_confirm">Turn on Personalisation?</string>
+    <string name="settings_turn_on">Turn on</string>
     <string name="settings_version">Version %1$s</string>
 
     <string name="notif_channel">Daily quest reminders</string>

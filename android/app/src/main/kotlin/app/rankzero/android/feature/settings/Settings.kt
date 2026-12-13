@@ -7,22 +7,28 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +37,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
@@ -52,11 +62,15 @@ import app.rankzero.core.data.network.SettingsRequest
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.LineButton
+import app.rankzero.core.designsystem.component.RzIcon
+import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzSwitch
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,8 +78,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
-import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val player: PlayerRepository, private val reminders: ReminderScheduler) : ViewModel() {
@@ -207,69 +219,94 @@ internal fun SettingsContent(
     aiDraft: Boolean? = null,
     onSetAiPersonal: (Boolean) -> Unit = {},
     personalDraft: Boolean? = null,
+    openInfo: String? = null, // a row title whose description starts open (screenshots)
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmAi by remember { mutableStateOf(false) }
+    var confirmPersonal by remember { mutableStateOf(false) }
     val saved = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
     val reminder = if (reminderDraft != null) reminderDraft.hour else saved
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader(stringResource(R.string.tab_settings))
-        SystemWindow(label = stringResource(R.string.settings_reminders), emphasis = false) {
-            Text(stringResource(R.string.settings_reminder_hint), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+        SettingsWindow(stringResource(R.string.settings_section_reminders)) {
+            val title = stringResource(R.string.settings_reminders)
+            SettingRow(title, info = stringResource(R.string.settings_reminder_hint), openInfo = openInfo) {
+                RzSwitch(reminder != null, { on -> onSetReminder(if (on) saved ?: 18 else null) }, Modifier.semantics { contentDescription = title })
+            }
             if (reminder != null) {
-                Stepper(reminder, { onSetReminder(it) }, min = 5, max = 22, suffix = ":00")
-                if (notificationsBlocked) {
-                    Text(stringResource(R.string.settings_notifications_off), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
-                    LineButton(stringResource(R.string.settings_notifications_allow), onOpenNotificationSettings, Modifier.fillMaxWidth())
+                Divider()
+                SettingRow(stringResource(R.string.settings_reminder_time)) {
+                    Stepper(reminder, { onSetReminder(it) }, min = 5, max = 22, suffix = ":00", compact = true)
                 }
-                TextButton(onClick = { onSetReminder(null) }) { Text(stringResource(R.string.settings_reminder_off)) }
-            } else TextButton(onClick = { onSetReminder(18) }) { Text(stringResource(R.string.settings_reminder_on)) }
+                if (notificationsBlocked) {
+                    Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.settings_notifications_off), style = MaterialTheme.typography.bodyMedium, color = RzColors.Warning)
+                        LineButton(stringResource(R.string.settings_notifications_allow), onOpenNotificationSettings, Modifier.fillMaxWidth())
+                    }
+                }
+            }
         }
         // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
             val on = aiDraft ?: (me?.settings?.aiTuning == true)
             // Personalisation needs System tuning; switching tuning off switches it off too (the server does the same).
             val personal = personalDraft ?: (on && me?.settings?.aiPersonal == true)
-            val aiTitle = stringResource(R.string.settings_ai_title)
+            val aiTitle = stringResource(R.string.settings_ai_row)
             val personalTitle = stringResource(R.string.settings_ai_personal_title)
-            SystemWindow(label = stringResource(R.string.settings_ai_title), emphasis = false) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, modifier = Modifier.weight(1f))
-                    RzSwitch(on, { onSetAiTuning(it) }, modifier = Modifier.semantics { contentDescription = aiTitle })
+            SettingsWindow(stringResource(R.string.settings_section_ai)) {
+                SettingRow(aiTitle, info = stringResource(R.string.settings_ai_body), openInfo = openInfo) {
+                    // Turning it on sends data to the AI provider, so it asks first with the full note.
+                    RzSwitch(on, { if (it) confirmAi = true else onSetAiTuning(false) }, Modifier.semantics { contentDescription = aiTitle })
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(RzColors.Hairline))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(personalTitle, style = MaterialTheme.typography.titleSmall, color = if (on) RzColors.TextPrimary else RzColors.TextFaint)
-                        Text(
-                            stringResource(if (on) R.string.settings_ai_personal_body else R.string.settings_ai_personal_needs),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RzColors.TextMuted,
-                        )
-                    }
-                    RzSwitch(personal, { onSetAiPersonal(it) }, modifier = Modifier.semantics { contentDescription = personalTitle }, enabled = on && aiDraft == null)
+                Divider()
+                SettingRow(
+                    personalTitle,
+                    info = stringResource(if (on) R.string.settings_ai_personal_body else R.string.settings_ai_personal_needs),
+                    openInfo = openInfo,
+                    titleColor = if (on) RzColors.TextPrimary else RzColors.TextFaint,
+                ) {
+                    RzSwitch(
+                        personal,
+                        { if (it) confirmPersonal = true else onSetAiPersonal(false) },
+                        Modifier.semantics { contentDescription = personalTitle },
+                        enabled = on && aiDraft == null,
+                    )
                 }
-                if (aiDraft != null || personalDraft != null) Text(stringResource(R.string.settings_saving), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
+                if (aiDraft != null || personalDraft != null) Text(stringResource(R.string.settings_saving), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
             }
         }
-        SystemWindow(label = stringResource(R.string.settings_data), emphasis = false) {
-            var more by rememberSaveable { mutableStateOf(false) }
-            Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-            AnimatedVisibility(more) {
-                Text(
-                    stringResource(R.string.settings_privacy_more) + if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RzColors.TextMuted,
-                )
-            }
-            TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.settings_less else R.string.settings_more)) }
-            LineButton(stringResource(R.string.settings_export), onClick = onExport, modifier = Modifier.fillMaxWidth())
+        SettingsWindow(stringResource(R.string.settings_data)) {
+            val privacy = stringResource(R.string.settings_privacy) + " " + stringResource(R.string.settings_privacy_more) +
+                if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else ""
+            SettingRow(stringResource(R.string.settings_privacy_row), info = privacy, openInfo = openInfo)
+            Divider()
+            SettingRow(stringResource(R.string.settings_export), onClick = onExport) { Chevron() }
         }
-        SystemWindow(label = stringResource(R.string.settings_account), emphasis = false) {
-            LineButton(stringResource(R.string.settings_signout), onClick = onSignOut, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.settings_delete), color = RzColors.Danger) }
+        SettingsWindow(stringResource(R.string.settings_account)) {
+            SettingRow(stringResource(R.string.settings_signout), onClick = onSignOut) { Chevron() }
+            Divider()
+            SettingRow(stringResource(R.string.settings_delete), titleColor = RzColors.Danger, onClick = { confirmDelete = true }) { Chevron(RzColors.Danger) }
         }
         message?.let { Text(it, color = RzColors.Warning) }
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
+    }
+    if (confirmAi) {
+        AlertDialog(
+            onDismissRequest = { confirmAi = false },
+            title = { Text(stringResource(R.string.settings_ai_confirm)) },
+            text = { Text(stringResource(R.string.settings_ai_body)) },
+            confirmButton = { TextButton(onClick = { confirmAi = false; onSetAiTuning(true) }) { Text(stringResource(R.string.settings_turn_on)) } },
+            dismissButton = { TextButton(onClick = { confirmAi = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (confirmPersonal) {
+        AlertDialog(
+            onDismissRequest = { confirmPersonal = false },
+            title = { Text(stringResource(R.string.settings_ai_personal_confirm)) },
+            text = { Text(stringResource(R.string.settings_ai_personal_body)) },
+            confirmButton = { TextButton(onClick = { confirmPersonal = false; onSetAiPersonal(true) }) { Text(stringResource(R.string.settings_turn_on)) } },
+            dismissButton = { TextButton(onClick = { confirmPersonal = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
     if (confirmDelete) {
         AlertDialog(
@@ -280,3 +317,72 @@ internal fun SettingsContent(
         )
     }
 }
+
+/** Rows sit closer to the window's edge than prose does, like a settings list. */
+private val RowsPadding = 16.dp
+
+/** A window of setting rows, packed tight (the window itself spaces its children 12dp apart). */
+@Composable
+private fun SettingsWindow(label: String, content: @Composable ColumnScope.() -> Unit) =
+    SystemWindow(label = label, emphasis = false, contentPadding = RowsPadding) { Column(content = content) }
+
+/**
+ * One compact setting: its name, an optional "i" that unfolds a description below the row
+ * (hidden until asked for, so the screen stays clean), and its control at the end. With
+ * [onClick] the whole row is a button (Download my data, Sign out, ...).
+ */
+@Composable
+private fun SettingRow(
+    title: String,
+    info: String? = null,
+    openInfo: String? = null,
+    titleColor: Color = RzColors.TextPrimary,
+    onClick: (() -> Unit)? = null,
+    control: @Composable () -> Unit = {},
+) {
+    var open by rememberSaveable(title) { mutableStateOf(title == openInfo) }
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, color = titleColor)
+                if (info != null) InfoButton(title, open) { open = !open }
+            }
+            control()
+        }
+        AnimatedVisibility(open && info != null) {
+            Text(info.orEmpty(), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+        }
+    }
+}
+
+/** The small "i" beside a setting's name: cyan while its description is showing. */
+@Composable
+private fun InfoButton(title: String, open: Boolean, onToggle: () -> Unit) {
+    val label = stringResource(R.string.settings_info, title)
+    Box(
+        Modifier
+            .minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics {
+                contentDescription = label
+                stateDescription = if (open) "expanded" else "collapsed"
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        RzIconView(RzIcon.INFO, if (open) RzColors.Cyan else RzColors.TextMuted, size = 18.dp)
+    }
+}
+
+@Composable
+private fun Chevron(tint: Color = RzColors.TextMuted) = RzIconView(RzIcon.CHEVRON, tint, size = 18.dp)
+
+@Composable
+private fun Divider() = Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(RzColors.Hairline))
