@@ -41,9 +41,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -153,8 +155,34 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     }
 
     fun delete() = viewModelScope.launch { player.deleteAccount().onFailure { _message.value = it.userMessage() } }
-    fun signOut() = viewModelScope.launch { reminders.schedule(null); player.signOut() }
+
+    private val _signOut = MutableStateFlow(SignOutStep.IDLE)
+    val signOutStep = _signOut.asStateFlow()
+
+    /**
+     * Signing out clears this phone, so training not yet sent goes first. If some can't be sent
+     * (offline), the Challenger is asked; [dropUnsaved] is their "sign out anyway".
+     */
+    fun signOut(dropUnsaved: Boolean = false) {
+        if (_signOut.value == SignOutStep.SAVING) return
+        _signOut.value = SignOutStep.SAVING
+        viewModelScope.launch {
+            if (dropUnsaved || player.saveBeforeSignOut()) {
+                reminders.schedule(null)
+                player.signOut()
+            } else {
+                _signOut.value = SignOutStep.UNSAVED
+            }
+        }
+    }
+
+    fun staySignedIn() {
+        _signOut.value = SignOutStep.IDLE
+    }
 }
+
+/** Sign-out: nothing happening, sending training still on the phone, or asking before deleting it. */
+enum class SignOutStep { IDLE, SAVING, UNSAVED }
 
 /** A reminder change not saved yet: [hour] null means off. */
 data class ReminderDraft(val hour: Int?)
@@ -168,6 +196,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val reminderDraft by vm.reminderDraft.collectAsStateWithLifecycle()
     val aiDraft by vm.aiDraft.collectAsStateWithLifecycle()
     val personalDraft by vm.personalDraft.collectAsStateWithLifecycle()
+    val signOutStep by vm.signOutStep.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Checked again each time the screen comes back, e.g. from the phone's notification settings.
     var notificationsOn by remember { mutableStateOf(true) }
@@ -204,6 +233,9 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         onExport = { vm.export(context) },
         onSignOut = { vm.signOut() },
         onDelete = { vm.delete() },
+        signOutStep = signOutStep,
+        onSignOutAnyway = { vm.signOut(dropUnsaved = true) },
+        onStaySignedIn = vm::staySignedIn,
     )
 }
 
@@ -224,6 +256,9 @@ internal fun SettingsContent(
     onSetAiPersonal: (Boolean) -> Unit = {},
     personalDraft: Boolean? = null,
     openInfo: String? = null, // a row title whose description starts open (screenshots)
+    signOutStep: SignOutStep = SignOutStep.IDLE,
+    onSignOutAnyway: () -> Unit = {},
+    onStaySignedIn: () -> Unit = {},
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmAi by remember { mutableStateOf(false) }
@@ -289,6 +324,14 @@ internal fun SettingsContent(
         }
         SettingsWindow(stringResource(R.string.settings_account)) {
             SettingRow(stringResource(R.string.settings_signout), onClick = onSignOut) { Chevron() }
+            if (signOutStep == SignOutStep.SAVING) {
+                Text(
+                    stringResource(R.string.settings_signout_saving),
+                    Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, // said when it appears
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RzColors.Cyan,
+                )
+            }
             Divider()
             SettingRow(stringResource(R.string.settings_delete), titleColor = RzColors.Danger, onClick = { confirmDelete = true }) { Chevron(RzColors.Danger) }
         }
@@ -311,6 +354,16 @@ internal fun SettingsContent(
             text = { Text(stringResource(R.string.settings_ai_personal_body)) },
             confirmButton = { TextButton(onClick = { confirmPersonal = false; onSetAiPersonal(true) }) { Text(stringResource(R.string.settings_turn_on)) } },
             dismissButton = { TextButton(onClick = { confirmPersonal = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (signOutStep == SignOutStep.UNSAVED) {
+        // Offline training lives only on this phone until it syncs; signing out would delete it.
+        AlertDialog(
+            onDismissRequest = onStaySignedIn,
+            title = { Text(stringResource(R.string.settings_signout_unsaved_title)) },
+            text = { Text(stringResource(R.string.settings_signout_unsaved)) },
+            confirmButton = { TextButton(onClick = onSignOutAnyway) { Text(stringResource(R.string.settings_signout_anyway), color = RzColors.Danger) } },
+            dismissButton = { TextButton(onClick = onStaySignedIn) { Text(stringResource(R.string.settings_signout_stay)) } },
         )
     }
     if (confirmDelete) {
