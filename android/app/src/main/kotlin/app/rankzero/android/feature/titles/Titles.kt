@@ -1,7 +1,6 @@
 package app.rankzero.android.feature.titles
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +46,8 @@ import app.rankzero.core.designsystem.component.EnergyBar
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.glass
+import app.rankzero.core.designsystem.component.waterBubble
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -149,31 +150,29 @@ private fun TitleRow(t: TitleDto, isEquipped: Boolean, onEquip: (String?) -> Uni
     }
 }
 
-/** A small crest in the title's rarity colour; dim while the title is locked. */
+/** A small crest of glass tinted with the title's rarity colour; clear and dim while the title is locked. */
 @Composable
 private fun Medallion(color: Color, unlocked: Boolean) {
     val shape = RoundedCornerShape(14.dp)
     Box(
         Modifier
             .size(44.dp)
-            .clip(shape)
-            .background(if (unlocked) color.copy(alpha = 0.12f) else RzColors.Track.copy(alpha = 0.5f))
-            .border(1.dp, if (unlocked) color.copy(alpha = 0.5f) else RzColors.Line, shape),
+            .then(if (unlocked) Modifier.background(color.copy(alpha = 0.14f), shape) else Modifier)
+            .glass(shape),
         contentAlignment = Alignment.Center,
     ) {
         RzIconView(RzIcon.TITLES, if (unlocked) color else RzColors.TextFaint, size = 22.dp)
     }
 }
 
-/** Equip / Equipped: a small pill. Equipped is filled cyan with a tick; tapping it takes the title off. */
+/** Equip / Equipped: a small pill of clear glass; Equipped is a water bubble with a tick. Tapping it takes the title off. */
 @Composable
 private fun Pill(text: String, color: Color, filled: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
+            .then(if (filled) Modifier.waterBubble(tint = color) else Modifier.glass(CircleShape))
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .background(if (filled) color.copy(alpha = 0.12f) else Color.Transparent)
-            .border(1.dp, color.copy(alpha = if (filled) 0.6f else 0.3f), CircleShape)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
