@@ -91,6 +91,23 @@ Rank colours (F to S) are unchanged; they tint rank badges.
 - Progress fills ease out over 900 ms. The phone's remove-animations setting makes every
   transition instant.
 
+## Dialogs (`component/SystemDialog.kt`)
+
+Every question over a screen (sign out with unsaved training, delete the account, turn on AI,
+leave a party or remove someone, report or block, adjust a set) is a `SystemDialog`, never
+Material's `AlertDialog` (a 28dp sheet in Material's colours):
+
+- A `solid` System window (16dp corners, the panel edge), 24dp clear of the screen's edges and at
+  most 560dp wide. The window lays out its own margins, so the screenshot test draws it as a phone
+  does; the platform still dims the screen, and Back or a tap beside the window closes it.
+- Title in `titleLarge`; text in muted `bodyMedium`, or primary `bodyLarge` when there is no title
+  (the text is then the question). Title, text and extra content (a stepper, a list of reasons
+  with chevrons and hairline dividers) scroll when they don't fit; the buttons stay in view.
+- The safe choice is an outline; the main one is solid cyan, or a red outline (`Danger` text, 50%
+  `Danger` edge) when it deletes, leaves or blocks. They sit side by side at equal widths, the safe
+  one first, when both labels fit on one line in half the row; otherwise they stack, the main one
+  on top. Without a main action the safe choice spans the row.
+
 ## System prompts (`feature/intro/`)
 
 The System speaks in one window at a time, centred on the backdrop, `emphasis` on (it is the
