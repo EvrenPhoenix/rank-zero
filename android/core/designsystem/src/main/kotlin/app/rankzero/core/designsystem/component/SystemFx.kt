@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -42,12 +41,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rankzero.core.designsystem.theme.RzColors
-import app.rankzero.core.designsystem.theme.WaterMotion
+import app.rankzero.core.designsystem.theme.RzMotion
 import kotlinx.coroutines.delay
 
 /*
- * The System's surroundings in the "Water" look (docs/design/water-ui.md): deep water
- * with light from the surface behind every screen, windows that rise into place,
+ * The System's surroundings in the "Obsidian" look (docs/design/ui-direction.md): a near-black
+ * background with a faint cool depth behind every screen, windows that ease into place,
  * System lines that type out, haptic ticks and a live status readout. All effects run in the draw phase (no recomposition per
  * frame) and follow the phone's "remove animations" setting.
  */
@@ -104,65 +103,42 @@ fun loopsAllowed(): Boolean = LocalOnScreen.current && !reducedMotion()
 
 // ------------------------------------------------------------------ backdrop
 
-/** Water light: the surface glow and the shafts of light falling from it. */
-private val SurfaceTeal = Color(0xFF2FB8D0)
-private val ShallowWater = Color(0xFF0B2B40)
-private val MidWater = Color(0xFF061A2C)
-
-/** Light shafts: x at the top, width at the top, drift to the right by 60% height (fractions of the width). */
-private val Shafts = listOf(floatArrayOf(0.1f, 0.07f, 0.14f), floatArrayOf(0.42f, 0.11f, 0.12f), floatArrayOf(0.74f, 0.06f, 0.1f))
+/** A faint cool depth at the top of the screen. */
+private val Depth = Color(0xFF0E1726)
 
 /**
- * Deep, clear water behind every screen: shallow blue-green at the top fading to the deep void,
- * a soft glow from the surface above and three faint shafts of light. Static, and built once per
- * size, not on every frame something above it moves.
+ * The background behind every screen: near-black with a faint cool depth from the top, quiet
+ * enough that panels and text lead. Static, and built once per size, not on every frame
+ * something above it moves.
  */
 fun Modifier.systemBackdrop(): Modifier = drawWithCache {
-    val w = size.width
-    val h = size.height
-    val depth = Brush.verticalGradient(0f to ShallowWater, 0.38f to MidWater, 1f to RzColors.Void)
-    val surface = Brush.radialGradient(
-        0f to SurfaceTeal.copy(alpha = 0.2f),
-        1f to Color.Transparent,
-        center = Offset(w * 0.5f, -h * 0.05f),
-        radius = w * 0.95f,
+    val depth = Brush.radialGradient(
+        0f to Depth,
+        1f to RzColors.Void,
+        center = Offset(size.width * 0.5f, 0f),
+        radius = size.maxDimension * 0.75f,
     )
-    val reach = h * 0.6f
-    val shaftLight = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.035f), Color.Transparent), startY = 0f, endY = reach)
-    val shafts = Shafts.map { (x, width, drift) ->
-        Path().apply {
-            moveTo(w * x, 0f)
-            lineTo(w * (x + width), 0f)
-            lineTo(w * (x + drift + width * 2f), reach)
-            lineTo(w * (x + drift), reach)
-            close()
-        }
-    }
     onDrawBehind {
+        drawRect(RzColors.Void)
         drawRect(depth)
-        drawRect(surface)
-        shafts.forEach { drawPath(it, shaftLight) }
     }
 }
 
 // ------------------------------------------------------------------ materialise
 
 /**
- * The window rises into place like something buoyant: 16dp up from just below, from 97% size,
- * fading in, settling with a hint of overshoot (about half a second). Content is tappable at once.
+ * The window eases into place: it fades in while moving up 8dp, in about a fifth of a second,
+ * with no overshoot. Content is tappable at once.
  */
 @Composable
 fun Modifier.materialize(enabled: Boolean = true): Modifier {
     if (!enabled) return this
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, WaterMotion.rise) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, RzMotion.enter) }
     return graphicsLayer {
         val p = progress.value
-        alpha = (p * 1.6f).coerceIn(0f, 1f)
-        translationY = (1f - p) * 16.dp.toPx()
-        val scale = 0.97f + 0.03f * p
-        scaleX = scale
-        scaleY = scale
+        alpha = p
+        translationY = (1f - p) * 8.dp.toPx()
     }
 }
 

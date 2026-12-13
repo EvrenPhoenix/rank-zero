@@ -393,16 +393,17 @@ private fun ExerciseRow(e: QuestExerciseDto, onClick: () -> Unit) {
     }
 }
 
-/** Shown once today's check-in is saved: a calm green pill, and a way to change the answers. */
+/** Shown once today's check-in is saved: a calm green bar, button-shaped, and a way to change the answers. */
 @Composable
 private fun CheckinDone(onUpdate: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clip(CircleShape)
+            .clip(shape)
             .background(RzColors.Success.copy(alpha = 0.06f))
-            .border(1.dp, RzColors.Success.copy(alpha = 0.3f), CircleShape)
+            .border(1.dp, RzColors.Success.copy(alpha = 0.3f), shape)
             .padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

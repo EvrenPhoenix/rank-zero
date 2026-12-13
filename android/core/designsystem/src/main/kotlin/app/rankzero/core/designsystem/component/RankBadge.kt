@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.Shadow as TextShadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -33,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rankzero.core.designsystem.theme.RzColors
-import androidx.compose.ui.graphics.Shadow as TextShadow
 
 enum class Rank(val color: Color) {
     F(RzColors.RankF), E(RzColors.RankE), D(RzColors.RankD), C(RzColors.RankC), B(RzColors.RankB), A(RzColors.RankA), S(RzColors.RankS),
@@ -43,8 +43,8 @@ enum class Rank(val color: Color) {
 private const val CORNER = 0.3f
 
 /**
- * Rank badge as a tile (Evren's pick 2026-12-12, replacing the round badge), in the "Water" look:
- * a rounded square of glass tinted by the rank with a gloss across its top, a faint edge in the rank's colour that
+ * Rank badge as a tile (Evren's pick 2026-12-12, replacing the round badge), in the "Obsidian" look:
+ * a rounded square of matte surface tinted by the rank, a faint edge in the rank's colour that
  * fills clockwise from the top with [progress] (e.g. XP into the level), a soft glow and a glowing letter.
  * The edge sweeps in when the badge appears; it is drawn in the draw phase only.
  */
@@ -82,14 +82,6 @@ fun RankBadge(
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(radius),
-            )
-            // Gloss: light across the top of the glass.
-            val glossH = rect.height * 0.42f
-            drawRoundRect(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), startY = rect.top, endY = rect.top + glossH),
-                topLeft = Offset(rect.left + edge, rect.top + edge),
-                size = Size(rect.width - edge * 2, glossH),
-                cornerRadius = CornerRadius(radius - edge),
             )
             val outline = tileOutline(rect, radius)
             drawPath(outline, rank.color.copy(alpha = 0.3f), style = Stroke(width = edge))

@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -74,10 +73,10 @@ import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.StatusDot
 import app.rankzero.core.designsystem.component.SystemStatus
-import app.rankzero.core.designsystem.component.droplet
-import app.rankzero.core.designsystem.component.glass
+import app.rankzero.core.designsystem.component.outline
+import app.rankzero.core.designsystem.component.primaryFill
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
-import app.rankzero.core.designsystem.component.waterBubble
+import app.rankzero.core.designsystem.component.selectedFill
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
@@ -508,18 +507,17 @@ private fun MessageRow(
     }
 }
 
-private val BubbleShape = RoundedCornerShape(18.dp)
-private val MineTint = Brush.verticalGradient(listOf(RzColors.Cyan.copy(alpha = 0.14f), RzColors.Azure.copy(alpha = 0.08f)))
+private val BubbleShape = RoundedCornerShape(14.dp)
+private val ChipShape = RoundedCornerShape(12.dp)
 
 @Composable
 private fun TextBubble(text: String, mine: Boolean) {
-    // Water look: everyone's messages are clear glass; mine hold a little aqua water.
+    // Theirs: a raised surface with a quiet edge. Mine: a faint accent wash inside an accent edge.
     Text(
         text,
         Modifier
             .widthIn(max = 280.dp)
-            .then(if (mine) Modifier.background(MineTint, BubbleShape) else Modifier)
-            .glass(BubbleShape, emphasis = mine)
+            .then(if (mine) Modifier.selectedFill(BubbleShape) else Modifier.background(RzColors.PanelHigh, BubbleShape).outline(BubbleShape, RzColors.Line))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         color = RzColors.TextPrimary,
         style = MaterialTheme.typography.bodyMedium,
@@ -530,7 +528,7 @@ private fun TextBubble(text: String, mine: Boolean) {
 private fun SignalBubble(signal: String, mine: Boolean) {
     val color = if (mine) RzColors.Cyan else RzColors.Azure
     Row(
-        Modifier.waterBubble(tint = color).padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.selectedFill(ChipShape, color).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatusDot(color, pulsing = false)
@@ -571,20 +569,20 @@ private fun Composer(ui: ChatUi, onDraft: (String) -> Unit, onSend: () -> Unit, 
     }
 }
 
-/** A round droplet with an up arrow; a clear glass bubble until there's something to send. */
+/** A solid accent button with an up arrow; a quiet outline until there's something to send. */
 @Composable
 private fun SendButton(enabled: Boolean, onSend: () -> Unit) {
     val label = stringResource(R.string.chat_send)
     Box(
         Modifier
             .size(52.dp)
-            .then(if (enabled) Modifier.droplet(CircleShape) else Modifier.glass(CircleShape))
-            .clip(CircleShape)
+            .then(if (enabled) Modifier.primaryFill(ChipShape) else Modifier.outline(ChipShape))
+            .clip(ChipShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onSend)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        RzIconView(RzIcon.SEND, if (enabled) RzColors.OnWater else RzColors.TextFaint, size = 22.dp)
+        RzIconView(RzIcon.SEND, if (enabled) RzColors.OnAccent else RzColors.TextFaint, size = 22.dp)
     }
 }
 
@@ -594,8 +592,8 @@ private fun SignalChip(signal: String, onClick: () -> Unit) {
     Box(
         Modifier
             .defaultMinSize(minHeight = 44.dp)
-            .glass(CircleShape)
-            .clip(CircleShape)
+            .outline(ChipShape)
+            .clip(ChipShape)
             .clickable(role = Role.Button) {
                 haptics.tick()
                 onClick()
