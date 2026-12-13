@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dailyCleanup, PURGE_AFTER_MS } from "../src/jobs/cleanup";
 import { awakenedUser, call, env, signIn, todayUtc } from "./helpers";
+import { localDate } from "../src/lib/time";
 
 type Quest = {
   date: string;
@@ -195,6 +196,34 @@ describe("daily quests", () => {
       expect.objectContaining({ id: "ten_quests", unlocked: false, progress: { current: 1, target: 10 } }),
     );
     expect(titles.body!.titles).toContainEqual(expect.objectContaining({ id: "midnight_grinder", progress: null }));
+  });
+});
+
+describe("time zone", () => {
+  it("follows the phone: today moves with the zone, the plan stays, unknown zones are refused", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const version = () =>
+      env.DB.prepare("SELECT state_version AS v FROM player_stats WHERE user_id = ?")
+        .bind(me.userId)
+        .first<{ v: number }>();
+    const before = await version();
+    const put = (timezone: string) =>
+      call("/v1/me/timezone", { method: "PUT", token: u.accessToken, body: { timezone } });
+    expect((await put("Mars/Olympus")).status).toBe(400);
+    expect((await put("")).status).toBe(400);
+    expect((await call("/v1/me/timezone", { method: "PUT", body: { timezone: "Asia/Tokyo" } })).status).toBe(401);
+    const zone = "Pacific/Kiritimati"; // UTC+14: usually a day ahead of UTC
+    const r = await put(zone);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ timezone: zone, today: localDate(zone) });
+    const after = (await call("/v1/me", { token: u.accessToken })).body!;
+    expect(after.settings.timezone).toBe(zone);
+    expect(after.today).toBe(localDate(zone));
+    const quests = (await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[];
+    expect(quests[0]!.date).toBe(localDate(zone));
+    expect(await version()).toEqual(before); // nothing upcoming was rebuilt
+    expect((await put(zone)).status).toBe(200); // same zone again is fine
   });
 });
 

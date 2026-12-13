@@ -244,6 +244,33 @@ meRoutes.openapi(
   },
 );
 
+meRoutes.openapi(
+  createRoute({
+    method: "put",
+    path: "/v1/me/timezone",
+    tags: ["me"],
+    security,
+    summary: "Follow the phone's time zone (after travel or a move): the Challenger's 'today' moves with it",
+    request: { body: json(z.object({ timezone: z.string().min(1).max(64) })) },
+    responses: {
+      200: {
+        description: "Saved",
+        ...json(z.object({ timezone: z.string(), today: z.string().openapi({ example: "2026-12-13" }) })),
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const { timezone } = c.req.valid("json");
+    if (!isValidTimeZone(timezone)) throw new AppError("bad_request", "Unknown timezone");
+    // Only the zone: quests are planned per date, so nothing upcoming has to be rebuilt.
+    await c.env.DB.prepare("UPDATE users SET timezone = ?, updated_at = ? WHERE id = ? AND timezone <> ?")
+      .bind(timezone, Date.now(), c.get("userId"), timezone)
+      .run();
+    return c.json({ timezone, today: localDate(timezone) }, 200);
+  },
+);
+
 const AwakeningResultSchema = z
   .object({
     tracks: z.array(TrackStateSchema),
