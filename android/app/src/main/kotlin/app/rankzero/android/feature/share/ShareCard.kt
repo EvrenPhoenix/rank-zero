@@ -1,8 +1,6 @@
 package app.rankzero.android.feature.share
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -41,6 +39,8 @@ import app.rankzero.core.designsystem.component.RankBadge
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.StatusDot
+import app.rankzero.core.designsystem.component.glass
+import app.rankzero.core.designsystem.component.waterBubble
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.launch
 
@@ -61,7 +61,10 @@ data class ShareCardData(
     val riftSealed: Boolean = false,
 )
 
-private val CardShape = RoundedCornerShape(22.dp)
+private val CardShape = RoundedCornerShape(24.dp)
+
+/** The card is a window into the water (Water look): shallow light at the top, deep at the bottom, under clear glass. */
+private val CardWater = Brush.verticalGradient(0f to Color(0xFF0B2B40), 0.45f to Color(0xFF061A2C), 1f to RzColors.Void)
 
 /** The card itself: a fixed width, so every share looks the same whatever the phone. */
 @Composable
@@ -69,8 +72,8 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
     Column(
         modifier
             .width(320.dp)
-            .background(Brush.verticalGradient(listOf(RzColors.PanelTop, RzColors.Void)), CardShape)
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(RzColors.Cyan, RzColors.Azure))), CardShape)
+            .background(CardWater, CardShape)
+            .glass(CardShape, emphasis = true)
             .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -96,8 +99,7 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
         if (data.riftSealed) {
             Row(
                 Modifier
-                    .border(BorderStroke(1.dp, RzColors.Azure.copy(alpha = 0.6f)), CircleShape)
-                    .background(RzColors.Azure.copy(alpha = 0.12f), CircleShape)
+                    .waterBubble(tint = RzColors.Azure)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

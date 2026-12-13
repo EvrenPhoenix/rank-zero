@@ -3,7 +3,9 @@ package app.rankzero.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -13,6 +15,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
 
@@ -57,6 +61,35 @@ fun Modifier.glass(shape: Shape, emphasis: Boolean = false): Modifier =
         .background(GlassSheen, shape)
         .then(if (emphasis) Modifier.background(GlassLight, shape) else Modifier)
         .border(1.dp, if (emphasis) RimBright else Rim, shape)
+
+/** Bright water, lighter at the top left and deeper at the bottom right. */
+private val DropletFill = Brush.linearGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd))
+
+/** Light on the drop: a sheen over its upper half and light gathering inside its bottom. */
+private val DropletSheen = Brush.verticalGradient(0f to White.copy(alpha = 0.26f), 0.5f to Color.Transparent)
+private val DropletGlow = Brush.verticalGradient(0.6f to Color.Transparent, 1f to White.copy(alpha = 0.16f))
+
+/** A rim that is bright where light enters at the top. */
+private val DropletRim = Brush.verticalGradient(
+    0f to White.copy(alpha = 0.7f),
+    0.5f to White.copy(alpha = 0.12f),
+    1f to White.copy(alpha = 0.3f),
+)
+
+private val DropletShadow = Shadow(radius = 20.dp, color = RzColors.Cyan, offset = DpOffset(0.dp, 8.dp), alpha = 0.26f)
+
+/**
+ * A droplet of bright water (aqua into azure) for primary actions: a sheen, light gathering at
+ * the bottom, a glint inside the left curve and a lit rim. Put dark ([RzColors.OnWater]) text
+ * or icons on it. [glow] adds a soft aqua shadow beneath; leave it off for anything that moves.
+ */
+fun Modifier.droplet(shape: Shape, glow: Boolean = true): Modifier =
+    then(if (glow) Modifier.dropShadow(shape, DropletShadow) else Modifier)
+        .background(DropletFill, shape)
+        .background(DropletSheen, shape)
+        .background(DropletGlow, shape)
+        .drawBehind { drawGlint(size.height / 2f, 0.6f) }
+        .border(1.dp, DropletRim, shape)
 
 /**
  * A clear water bubble filling this element (a circle when square, a pill when wider):

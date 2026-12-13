@@ -1,8 +1,14 @@
 package app.rankzero.android.navigation
 
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,15 +112,25 @@ private fun OfflineSetup(onRetry: () -> Unit) {
 
 private const val NAV_FADE_MS = 150
 
+/**
+ * Water look: a screen opened on top rises a little into place and fades in, the one beneath
+ * sinks back slightly; going back, the top screen sinks away. Quick springs, so nothing waits.
+ */
+private val NavRise = spring(dampingRatio = 0.85f, stiffness = 500f, visibilityThreshold = IntOffset.VisibilityThreshold)
+private val NavScale = spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = 0.001f)
+private const val NAV_RISE_DIVISOR = 14 // a fourteenth of the screen's height
+
 @Composable
 private fun MainScaffold() {
     val nav = rememberNavController()
     NavHost(
         nav,
         startDestination = TabsRoute,
-        // The default 700 ms crossfade made every tab/exercise tap feel slow.
-        enterTransition = { fadeIn(tween(NAV_FADE_MS)) },
-        exitTransition = { fadeOut(tween(NAV_FADE_MS)) },
+        // The default 700 ms crossfade made every tab/exercise tap feel slow: everything here settles in about 250 ms.
+        enterTransition = { fadeIn(tween(NAV_FADE_MS)) + slideInVertically(NavRise) { it / NAV_RISE_DIVISOR } },
+        exitTransition = { fadeOut(tween(NAV_FADE_MS)) + scaleOut(NavScale, targetScale = 0.97f) },
+        popEnterTransition = { fadeIn(tween(NAV_FADE_MS)) + scaleIn(NavScale, initialScale = 0.97f) },
+        popExitTransition = { fadeOut(tween(NAV_FADE_MS)) + slideOutVertically(NavRise) { it / NAV_RISE_DIVISOR } },
     ) {
         composable<TabsRoute> {
             MainTabs(
