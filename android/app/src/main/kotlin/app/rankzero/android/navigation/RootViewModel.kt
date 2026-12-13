@@ -7,6 +7,8 @@ import app.rankzero.core.data.auth.SessionState
 import app.rankzero.core.data.repository.Celebration
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
+import app.rankzero.core.data.system.DayStartStore
+import app.rankzero.core.data.system.needsDayStart
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 enum class Destination { LOADING, SIGNED_OUT, OFFLINE_SETUP, ONBOARDING, AWAKENING, MAIN }
@@ -23,8 +27,15 @@ class RootViewModel @Inject constructor(
     private val session: SessionManager,
     private val player: PlayerRepository,
     private val quests: QuestRepository,
+    private val dayStart: DayStartStore,
 ) : ViewModel() {
     private val loadFailed = MutableStateFlow(false)
+
+    /** The phone's date, read again each time the app comes to the front ([onForeground]). */
+    private val today = MutableStateFlow(localToday())
+
+    /** A Yes given in this run, so the prompt goes away at once (the store saves it a moment later). */
+    private val acceptedNow = MutableStateFlow<LocalDate?>(null)
 
     val destination: StateFlow<Destination> = combine(session.state, player.me, loadFailed) { s, me, failed ->
         when {
@@ -37,6 +48,18 @@ class RootViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Destination.LOADING)
 
+    /**
+     * Whether the System asks "Ready for the new day?" over Home: the first time the app comes to
+     * the front on each local day, until the answer is Yes. Null until the stored day is read, so
+     * Home never flashes before the prompt.
+     */
+    val askDayStart: StateFlow<Boolean?> = combine(dayStart.acceptedDay, acceptedNow, today) { stored, now, day ->
+        needsDayStart(listOfNotNull(stored, now).maxOrNull(), day)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Today's date, for the prompt's corner. */
+    val day: StateFlow<LocalDate> = today
+
     val celebration: StateFlow<Celebration?> = quests.nextCelebration.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
@@ -45,6 +68,27 @@ class RootViewModel @Inject constructor(
             if (session.state.value == SessionState.SIGNED_IN) reload()
             // Reminders are rescheduled from the same cache by RankZeroApplication, off the main thread.
         }
+        // Someone who has just finished onboarding or Awakening has started their day: don't ask
+        // them "Ready for the new day?" the moment they arrive on Home.
+        viewModelScope.launch {
+            var previous = Destination.LOADING
+            destination.collect { d ->
+                if (d == Destination.MAIN && (previous == Destination.ONBOARDING || previous == Destination.AWAKENING)) acceptDay()
+                if (d != Destination.LOADING) previous = d
+            }
+        }
+    }
+
+    /** The app came to the front: a new day may have begun (or the time zone changed). */
+    fun onForeground() {
+        today.value = localToday()
+    }
+
+    /** Yes to the System, on the first-launch notice or the daily question: today is started. */
+    fun acceptDay() {
+        val day = today.value
+        acceptedNow.value = day
+        viewModelScope.launch { dayStart.accept(day) }
     }
 
     fun reload() {
@@ -56,4 +100,6 @@ class RootViewModel @Inject constructor(
 
     fun dismissCelebration(id: Long) = viewModelScope.launch { quests.dismissCelebration(id) }
     fun equipTitle(id: String) = viewModelScope.launch { player.equipTitle(id) }
+
+    private fun localToday(): LocalDate = LocalDate.now(ZoneId.systemDefault())
 }

@@ -1,5 +1,8 @@
 package app.rankzero.android.navigation
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -33,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -44,6 +49,7 @@ import app.rankzero.android.feature.awakening.AwakeningScreen
 import app.rankzero.android.feature.celebration.CelebrationOverlay
 import app.rankzero.android.feature.checkin.CheckinScreen
 import app.rankzero.android.feature.exercise.ExerciseScreen
+import app.rankzero.android.feature.intro.DayStartPrompt
 import app.rankzero.android.feature.intro.IntroScreen
 import app.rankzero.android.feature.onboarding.OnboardingScreen
 import app.rankzero.android.feature.party.PartyChatScreen
@@ -52,6 +58,7 @@ import app.rankzero.android.feature.settings.SettingsScreen
 import app.rankzero.android.feature.status.StatusScreen
 import app.rankzero.android.feature.titles.TitlesScreen
 import app.rankzero.android.feature.today.TodayScreen
+import app.rankzero.android.ui.friendlyDate
 import app.rankzero.android.ui.systemLine
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.SystemStatus
@@ -69,20 +76,36 @@ import kotlinx.serialization.Serializable
 fun RankZeroRoot(vm: RootViewModel = hiltViewModel()) {
     val destination by vm.destination.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
+    val askDayStart by vm.askDayStart.collectAsStateWithLifecycle()
+    val day by vm.day.collectAsStateWithLifecycle()
     var introSeen by rememberSaveable { mutableStateOf(false) }
+    val activity = LocalActivity.current
+    // "No" to the System closes the app (and takes it out of Recents), as if it had never opened.
+    val close: () -> Unit = { activity?.finishAndRemoveTask() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onForeground() }
+    // Until the stored day is read, Home waits behind the boot screen rather than flashing.
+    val dayStartPending = destination == Destination.MAIN && askDayStart == null
+    val dayStartShown = destination == Destination.MAIN && askDayStart == true
 
     Box(Modifier.fillMaxSize().systemBackdrop()) {
         when (destination) {
             Destination.LOADING -> BootScreen()
-            Destination.SIGNED_OUT -> if (!introSeen) IntroScreen(onBegin = { introSeen = true }) else SignInScreen()
+            Destination.SIGNED_OUT ->
+                if (!introSeen) IntroScreen(onAccept = vm::acceptDay, onBegin = { introSeen = true }, onClose = close) else SignInScreen()
             Destination.OFFLINE_SETUP -> OfflineSetup(onRetry = vm::reload)
             Destination.ONBOARDING -> OnboardingScreen()
             Destination.AWAKENING -> AwakeningScreen()
-            Destination.MAIN -> MainScaffold()
+            Destination.MAIN -> if (dayStartPending) BootScreen() else MainScaffold()
         }
-        celebration?.let { CelebrationOverlay(it, onDismiss = { vm.dismissCelebration(it.id) }, onEquipTitle = vm::equipTitle) }
+        // Home loads beneath the daily question, so Yes reveals it at once.
+        AnimatedVisibility(dayStartShown, enter = EnterTransition.None, exit = fadeOut(tween(DAY_START_FADE_MS))) {
+            DayStartPrompt(date = friendlyDate(day.toString()), onYes = vm::acceptDay, onClose = close)
+        }
+        if (!dayStartShown) celebration?.let { CelebrationOverlay(it, onDismiss = { vm.dismissCelebration(it.id) }, onEquipTitle = vm::equipTitle) }
     }
 }
+
+private const val DAY_START_FADE_MS = 200
 
 /** Shown while the session and profile load: the mark, a status readout and a scanning bar. */
 @Composable
