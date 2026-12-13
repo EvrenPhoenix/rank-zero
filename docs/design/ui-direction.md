@@ -90,6 +90,23 @@ Rank colours (F to S) are unchanged; they tint rank badges.
 - Progress fills ease out over 900 ms. The phone's remove-animations setting makes every
   transition instant.
 
+## System prompts (`feature/intro/`)
+
+The System speaks in one window at a time, centred on the backdrop, `emphasis` on (it is the
+only panel on screen). Every line is laid out from the start and types into its place behind a
+thin cyan caret, so nothing moves while it speaks; Yes / No are laid out too and fade up 6dp
+when the question is complete. A tap anywhere finishes the typing; remove-animations shows
+everything at once.
+
+| Prompt | Lines | Timing |
+|--------|-------|--------|
+| First launch (signed out) | Headline 26sp, then a muted line, a divider, the question in cyan; No (outline) / Yes (primary). | 450 ms of dark, the window eases in, headline 30 ms/char, body 14 ms/char, question 28 ms/char, 240 ms between lines; about 4 s, skippable. |
+| Daily | Date in the corner, a muted line, the question as the headline; No / Yes. | The window eases in (220 ms), the question types at 22 ms/char, choices 140 ms later: under a second. |
+
+Answers swap in place (220 ms cross-fade) inside a slot sized for the longest answer. Yes on the
+notice: "Accepted." and Begin Awakening. Yes on the daily question: the window fades out over
+Home (200 ms). No: a one-line goodbye types in muted text, holds 600 ms, then the app closes.
+
 ## Performance rules
 
 - Everything is plain fills, gradients and borders: no blur, `RenderEffect` or shaders, so

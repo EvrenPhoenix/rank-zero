@@ -28,6 +28,8 @@ import app.rankzero.android.feature.awakening.AwkUi
 import app.rankzero.android.feature.celebration.CelebrationOverlay
 import app.rankzero.android.feature.checkin.CheckinContent
 import app.rankzero.android.feature.exercise.ExerciseContent
+import app.rankzero.android.feature.intro.DayStartPrompt
+import app.rankzero.android.feature.intro.IntroPhase
 import app.rankzero.android.feature.intro.IntroScreen
 import app.rankzero.android.feature.onboarding.OnbStep
 import app.rankzero.android.feature.onboarding.OnbUi
@@ -94,7 +96,15 @@ open class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    @Test fun intro() = shot("01-intro") { IntroScreen(onBegin = {}) }
+    @Test fun intro() = shot("01-intro") { IntroScreen(onAccept = {}, onBegin = {}, onClose = {}) }
+
+    @Test fun introAccepted() = shot("41-intro-accepted") { IntroScreen(onAccept = {}, onBegin = {}, onClose = {}, initialPhase = IntroPhase.ACCEPTED) }
+
+    @Test fun introDeclined() = shot("42-intro-declined") { IntroScreen(onAccept = {}, onBegin = {}, onClose = {}, initialPhase = IntroPhase.DECLINED) }
+
+    @Test fun dayStart() = shot("43-day-start") { DayStartPrompt(date = "Sun, Dec 13", onYes = {}, onClose = {}) }
+
+    @Test fun dayStartDeclined() = shot("44-day-start-declined") { DayStartPrompt(date = "Sun, Dec 13", onYes = {}, onClose = {}, declined = true) }
 
     @Test fun todayFirstDay() = shot("02-today-first-day") { today(Samples.me(questsCompleted = 0), Samples.quest()) }
 
