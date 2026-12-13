@@ -162,7 +162,7 @@ internal fun SignInContent(
                 }
                 if (showDev) {
                     SystemWindow(emphasis = false) {
-                        SystemLabel(stringResource(R.string.signin_dev_header), color = RzColors.Violet)
+                        SystemLabel(stringResource(R.string.signin_dev_header), color = RzColors.Azure)
                         RzTextField(email, { email = it }, stringResource(R.string.signin_dev_email), Modifier.fillMaxWidth())
                         TextButton(onClick = { onDevSend(email) }, enabled = !ui.busy && email.contains("@")) { Text(stringResource(R.string.signin_dev_send)) }
                         if (ui.devLinkSent) {
@@ -187,9 +187,9 @@ private fun AppMark() {
     Box(
         Modifier
             .size(84.dp)
-            .dropShadow(shape, Shadow(radius = 28.dp, color = RzColors.Violet, alpha = 0.35f))
+            .dropShadow(shape, Shadow(radius = 28.dp, color = RzColors.Azure, alpha = 0.35f))
             .clip(shape)
-            .border(1.dp, Brush.linearGradient(listOf(RzColors.Cyan.copy(alpha = 0.6f), RzColors.Violet.copy(alpha = 0.6f))), shape),
+            .border(1.dp, Brush.linearGradient(listOf(RzColors.Cyan.copy(alpha = 0.6f), RzColors.Azure.copy(alpha = 0.6f))), shape),
         contentAlignment = Alignment.Center,
     ) {
         // Adaptive icon layers are 108dp with a 72dp visible zone: scale by 1.5 so the tile shows what a launcher shows.

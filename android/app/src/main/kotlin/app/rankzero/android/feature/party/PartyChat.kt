@@ -527,7 +527,7 @@ private fun TextBubble(text: String, mine: Boolean) {
 
 @Composable
 private fun SignalBubble(signal: String, mine: Boolean) {
-    val color = if (mine) RzColors.Cyan else RzColors.Violet
+    val color = if (mine) RzColors.Cyan else RzColors.Azure
     Row(
         Modifier.border(BorderStroke(1.dp, color.copy(alpha = 0.5f)), CircleShape).background(color.copy(alpha = 0.10f), CircleShape).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -594,7 +594,7 @@ private fun SignalChip(signal: String, onClick: () -> Unit) {
     Box(
         Modifier
             .defaultMinSize(minHeight = 44.dp)
-            .border(BorderStroke(1.dp, RzColors.Violet.copy(alpha = 0.6f)), CircleShape)
+            .border(BorderStroke(1.dp, RzColors.Azure.copy(alpha = 0.6f)), CircleShape)
             .background(Color.Transparent, CircleShape)
             .clickable(role = Role.Button) {
                 haptics.tick()

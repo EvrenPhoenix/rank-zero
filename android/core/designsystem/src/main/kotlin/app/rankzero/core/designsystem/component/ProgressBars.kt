@@ -36,10 +36,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rankzero.core.designsystem.theme.RzColors
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Progress bar in the "Halo" look: a rounded 6dp track with a violet-to-cyan fill and a soft
- * glow, like the S monogram's gradient. Pass [color] for a solid fill instead.
+ * Progress bar in the "Water" look (docs/design/water-ui.md): a rounded 6dp channel filled
+ * with water, azure into aqua, a soft glow and a highlight along the top of the water, like
+ * liquid in a glass tube. Pass [color] for a solid fill instead.
  * Short ladders ([segments] 2..12, e.g. "stage 3 of 5") show small gaps between steps.
  * Used for XP, quest progress, stats and stages.
  */
@@ -69,8 +73,9 @@ fun EnergyBar(
         val filled = anim.value * size.width
         // The gradient runs across the filled part, so even a short bar ends in bright cyan.
         val fill = color?.let { Brush.linearGradient(listOf(it, it)) }
-            ?: Brush.horizontalGradient(listOf(RzColors.Violet, RzColors.Cyan), startX = 0f, endX = filled.coerceAtLeast(h))
-        val glow = (color ?: RzColors.Cyan).copy(alpha = 0.22f)
+            ?: Brush.horizontalGradient(listOf(RzColors.Azure, RzColors.Cyan), startX = 0f, endX = filled.coerceAtLeast(h))
+        val glow = (color ?: RzColors.Cyan).copy(alpha = 0.18f)
+        val shine = Color.White.copy(alpha = 0.34f)
         val bloom = 2.dp.toPx()
         for (i in 0 until steps) {
             val x = i * (stepW + gap)
@@ -82,6 +87,8 @@ fun EnergyBar(
                 // would fill the gaps between steps and blur them into one bar.
                 if (steps == 1) drawRoundRect(glow, Offset(x - bloom, -bloom), Size(fw + bloom * 2, h + bloom * 2), CornerRadius(h, h))
                 drawRoundRect(fill, Offset(x, 0f), Size(fw, h), radius)
+                // The water's surface catches the light: a thin highlight along the top.
+                if (fw > h * 2f) drawRoundRect(shine, Offset(x + h / 2f, h * 0.16f), Size(fw - h, h * 0.26f), radius)
             }
         }
     }
@@ -115,8 +122,9 @@ fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Mod
 }
 
 /**
- * Round version of [EnergyBar] for a headline number, e.g. today's quest: a 6dp track with a
- * violet-to-cyan arc that starts at the top, and a soft glow. Pass [color] for a solid arc
+ * Round version of [EnergyBar] for a headline number, e.g. today's quest: a 6dp channel with
+ * an azure-to-aqua arc that starts at the top, a soft glow and a bright bead of light at its
+ * leading end. Pass [color] for a solid arc
  * (green once the quest is complete). [content] sits in the middle.
  */
 @Composable
@@ -149,10 +157,14 @@ fun ProgressRing(
             // The gradient runs along the filled part (like the bar), so the arc always ends in cyan.
             val end = (sweep / 360f).coerceAtLeast(0.02f)
             val fill = color?.let { Brush.linearGradient(listOf(it, it)) }
-                ?: Brush.sweepGradient(0f to RzColors.Violet, end to RzColors.Cyan, 1f to RzColors.Cyan)
+                ?: Brush.sweepGradient(0f to RzColors.Azure, end to RzColors.Cyan, 1f to RzColors.Cyan)
             rotate(-90f) {
                 drawArc(glow, 0f, sweep, false, topLeft, arcSize, style = Stroke(w + bloom * 2, cap = StrokeCap.Round))
                 drawArc(fill, 0f, sweep, false, topLeft, arcSize, style = Stroke(w, cap = StrokeCap.Round))
+                // A bead of light where the water has reached.
+                val r = arcSize.width / 2f
+                val a = sweep * (PI.toFloat() / 180f)
+                drawCircle(Color.White.copy(alpha = 0.85f), radius = w * 0.24f, center = center + Offset(r * cos(a), r * sin(a)))
             }
         }
         content()

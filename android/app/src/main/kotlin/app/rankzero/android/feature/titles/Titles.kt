@@ -71,7 +71,7 @@ class TitlesViewModel @Inject constructor(private val player: PlayerRepository) 
     fun equip(id: String?) = viewModelScope.launch { player.equipTitle(id) }
 }
 
-private val RARITY = mapOf("common" to RzColors.TextMuted, "rare" to RzColors.Cyan, "epic" to RzColors.Violet, "legendary" to RzColors.RankS)
+private val RARITY = mapOf("common" to RzColors.TextMuted, "rare" to RzColors.Cyan, "epic" to RzColors.Azure, "legendary" to RzColors.RankS)
 private val RARITY_LABEL = mapOf(
     "common" to R.string.titles_rarity_common,
     "rare" to R.string.titles_rarity_rare,

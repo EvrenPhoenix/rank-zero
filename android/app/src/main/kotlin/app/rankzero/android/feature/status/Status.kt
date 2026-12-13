@@ -114,7 +114,7 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
                 AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 64.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(p?.username ?: term("player"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Violet) }
+                    p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Azure) }
                 }
                 RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 56.dp, progress = xp)
             }
