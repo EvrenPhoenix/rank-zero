@@ -403,7 +403,8 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
         AvatarSigil(avatar, size = 44.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The tags stay whole: with large text they move below the name instead of splitting.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(m.username, color = RzColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
                 // "Leader", "You" or both: who runs the party, and which row is yours.
                 val tags = listOfNotNull(
@@ -411,8 +412,7 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                     stringResource(R.string.party_you).takeIf { isMe },
                 )
                 if (tags.isNotEmpty()) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(tags.joinToString(" · "), color = RzColors.Azure, style = MaterialTheme.typography.labelSmall)
+                    Text(tags.joinToString("\u00A0·\u00A0"), color = RzColors.Azure, style = MaterialTheme.typography.labelSmall)
                 }
             }
             Text(

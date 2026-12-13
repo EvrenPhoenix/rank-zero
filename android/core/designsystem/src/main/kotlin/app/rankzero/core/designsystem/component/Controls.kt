@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlin.math.cos
 import kotlin.math.sin
@@ -84,7 +86,15 @@ fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
             .padding(horizontal = if (compact) 2.dp else 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, maxLines = 1, style = MaterialTheme.typography.labelMedium, color = if (selected) RzColors.TextPrimary else RzColors.TextMuted)
+        Text(
+            text,
+            maxLines = 1,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) RzColors.TextPrimary else RzColors.TextMuted,
+            // A compact chip shares its row with others (the week's days): at large text sizes the
+            // label shrinks to fit rather than being cut off.
+            autoSize = if (compact) TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize) else null,
+        )
     }
 }
 

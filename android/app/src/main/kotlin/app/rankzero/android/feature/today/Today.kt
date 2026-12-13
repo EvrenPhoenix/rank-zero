@@ -273,7 +273,8 @@ private fun PlayerHud(s: StatusDto, takeXpGain: (Int) -> Int) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    term("rank") + " " + s.rank + " · " + stringResource(R.string.status_level, s.level),
+                    // No-break spaces keep "Rank E" and "Lv. 4" whole when large text wraps the line.
+                    term("rank") + "\u00A0" + s.rank + " · " + stringResource(R.string.status_level, s.level),
                     style = MaterialTheme.typography.labelLarge,
                     color = RzColors.TextPrimary,
                     modifier = Modifier.weight(1f).alignByBaseline(),
