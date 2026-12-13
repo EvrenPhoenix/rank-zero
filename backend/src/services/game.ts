@@ -42,6 +42,7 @@ import {
   getTracks,
   painDaysLast7,
   saveTrackStmt,
+  streakThrough,
   type PlayerSettings,
 } from "./player";
 
@@ -507,7 +508,7 @@ async function finalizeExercise(
 
   // streak (including this quest), level, titles, rank
   const historyNow = [...history, { date: quest.date, kind: quest.kind, completion, volume }];
-  stats.streak = currentStreak(ctx, historyNow, today);
+  stats.streak = await streakThrough(db, userId, ctx, historyNow, today);
   stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
   const level = levelForTotalXp(stats.xp, bundledProgression.levelCurve).level;
   if (level > stats.level) events.push({ type: "level_up", from: stats.level, to: level });

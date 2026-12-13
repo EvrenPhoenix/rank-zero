@@ -5622,6 +5622,207 @@
    ],
    "today": "2026-12-29",
    "expected": 0
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     3,
+     5
+    ],
+    "limitations": [],
+    "startDate": "2026-12-14"
+   },
+   "history": [
+    {
+     "date": "2026-12-20",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "rest",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "rest",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "rest",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "rest",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-01",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "light",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-03",
+   "expected": 14
+  },
+  {
+   "ctx": {
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "limitations": [],
+    "startDate": "2026-12-14"
+   },
+   "history": [
+    {
+     "date": "2026-12-20",
+     "kind": "rest",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-21",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-22",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-23",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-24",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-25",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-26",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-27",
+     "kind": "rest",
+     "completion": 0,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-28",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-29",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-30",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2026-12-31",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-01",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    },
+    {
+     "date": "2027-01-02",
+     "kind": "normal",
+     "completion": 100,
+     "volume": {}
+    }
+   ],
+   "today": "2027-01-03",
+   "expected": 15
   }
  ]
 }

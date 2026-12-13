@@ -3,10 +3,14 @@ import { addDays, daysBetween } from "./dates";
 import { dayType } from "./schedule";
 import type { DayRecord, PlayerContext } from "./types";
 
-/** A day keeps the streak if it's a scheduled rest day, a pain/mobility day, or the quest reached the threshold. */
+/**
+ * A day keeps the streak if it's a rest day (scheduled, or its rest quest), a pain/mobility day, or
+ * the quest reached the threshold. A rest quest has no exercises, so its completion stays 0: it is
+ * stored whenever the app asks for that day, and must keep the streak like a rest day without one.
+ */
 export function dayKept(cfg: GameConfig, ctx: PlayerContext, date: string, rec: DayRecord | undefined): boolean {
   if (daysBetween(ctx.startDate, date) < 0) return false;
-  if (rec?.kind === "mobility") return true;
+  if (rec?.kind === "mobility" || rec?.kind === "rest") return true;
   if (rec && rec.completion >= cfg.streakMinPercent) return true;
   return !rec && dayType(cfg, date, ctx.trainingDays) === "rest";
 }

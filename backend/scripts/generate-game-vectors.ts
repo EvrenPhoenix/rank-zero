@@ -195,6 +195,22 @@ for (let i = 0; i < 60; i++) {
   if (r() < 0.5) history.push({ date: today, kind: "normal", completion: pick([50, 75, 100]), volume: {} });
   streak.push({ ctx, history, today, expected: currentStreak(ctx, history, today) });
 }
+// rest days with their stored rest quest (no exercises, completion 0) keep the streak; fixed, no r()
+for (const trainingDays of [
+  [1, 3, 5],
+  [1, 2, 3, 4, 5, 6],
+]) {
+  const today = addDays(baseDate, 13);
+  const ctx = { trainingDays, limitations: [], startDate: addDays(today, -20) };
+  const history: DayRecord[] = [];
+  for (let i = 14; i >= 1; i--) {
+    const date = addDays(today, -i);
+    const type = dayType(cfg, date, trainingDays);
+    const kind: QuestKind = type === "training" ? "normal" : type;
+    history.push({ date, kind, completion: kind === "rest" ? 0 : 100, volume: {} });
+  }
+  streak.push({ ctx, history, today, expected: currentStreak(ctx, history, today) });
+}
 
 // ---------------------------------------------------------------- xp
 const xp: unknown[] = [];
