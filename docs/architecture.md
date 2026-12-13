@@ -35,7 +35,7 @@ Full contract: `shared/openapi/openapi.json` (also served at `/openapi.json`).
 |---|---|
 | System | `GET /health`, `GET /v1/config`, `GET /openapi.json` |
 | Auth (rate-limited) | `POST /v1/auth/google`, `/v1/auth/refresh`, `/v1/auth/logout`; dev/staging only: `/v1/auth/magic-link`, `/v1/auth/magic-link/verify` |
-| Me | `GET /v1/me`, `PUT /v1/me/profile`, `PUT /v1/me/settings`, `PUT /v1/me/title`, `GET /v1/me/export`, `DELETE /v1/me` |
+| Me | `GET /v1/me`, `PUT /v1/me/profile`, `PUT /v1/me/settings`, `PUT /v1/me/timezone`, `PUT /v1/me/title`, `GET /v1/me/export`, `DELETE /v1/me` |
 | Game | `POST /v1/awakening`, `GET /v1/status`, `GET /v1/quests`, `POST /v1/sync`, `GET /v1/titles` |
 
 ### AI-tuned quests (Phase 1.5, [ADR-0013](decisions/0013-ai-quests.md))

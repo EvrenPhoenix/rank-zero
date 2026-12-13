@@ -32,8 +32,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
+import app.rankzero.android.ui.Freshness
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.OnReturn
 import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleDesc
@@ -64,9 +66,21 @@ class TitlesViewModel @Inject constructor(private val player: PlayerRepository) 
     /** True when the last load failed and nothing is on screen yet. */
     val failed = _failed.asStateFlow()
     val me = player.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private val freshness = Freshness()
+
+    /** Opening Titles or coming back to it: load again on a new day or when the list is a few minutes old. */
+    fun loadIfStale() {
+        if (freshness.stale()) load()
+    }
+
     fun load() = viewModelScope.launch {
         _failed.value = false
-        player.titles().onSuccess { _titles.value = it }.onFailure { _failed.value = _titles.value.isEmpty() }
+        player.titles()
+            .onSuccess {
+                _titles.value = it
+                freshness.loaded()
+            }
+            .onFailure { _failed.value = _titles.value.isEmpty() }
     }
     fun equip(id: String?) = viewModelScope.launch { player.equipTitle(id) }
 }
@@ -84,7 +98,8 @@ fun TitlesScreen(vm: TitlesViewModel = hiltViewModel()) {
     val titles by vm.titles.collectAsStateWithLifecycle()
     val me by vm.me.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(Unit) { vm.loadIfStale() }
+    OnReturn(vm::loadIfStale)
     TitlesContent(titles, me?.profile?.equippedTitleId, failed, onRetry = { vm.load() }, onEquip = { vm.equip(it) })
 }
 

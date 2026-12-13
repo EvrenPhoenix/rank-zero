@@ -55,8 +55,10 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.feature.share.ShareCardData
 import app.rankzero.android.feature.share.ShareCardDialog
+import app.rankzero.android.ui.Freshness
 import app.rankzero.android.ui.Loading
 import app.rankzero.android.ui.NoSignal
+import app.rankzero.android.ui.OnReturn
 import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.android.ui.term
 import app.rankzero.android.ui.titleName
@@ -113,10 +115,18 @@ class PartyViewModel @Inject constructor(
     private val _ui = MutableStateFlow(PartyUi())
     val ui = _ui.asStateFlow()
 
+    private val freshness = Freshness()
+
+    /** Opening Party or coming back to it: load again when the data may be old, and always while looking for a match. */
+    fun refreshIfStale() {
+        if (freshness.stale() || _ui.value.matchingSince != null) refresh()
+    }
+
     fun refresh() = viewModelScope.launch {
         val me = player.cachedMe()?.userId
         parties.state()
             .onSuccess { s ->
+                freshness.loaded()
                 _ui.update { it.copy(loading = false, failed = false, party = s.party, matchingSince = s.matchingSince, myUserId = me) }
                 // Still waiting: look again (someone may have started looking since).
                 if (s.party == null && s.matchingSince != null) parties.findMatch().onSuccess(::onMatch)
@@ -157,7 +167,8 @@ class PartyViewModel @Inject constructor(
 fun PartyScreen(onOpenChat: () -> Unit = {}, vm: PartyViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(Unit) { vm.refresh() }
+    LaunchedEffect(Unit) { vm.refreshIfStale() }
+    OnReturn(vm::refreshIfStale)
     val shareText = ui.party?.inviteCode?.let { stringResource(R.string.party_share_text, it) }
     PartyContent(
         ui,

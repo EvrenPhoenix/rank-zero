@@ -23,6 +23,7 @@ interface RankZeroApi {
     @GET("v1/me") suspend fun me(): MeDto
     @PUT("v1/me/profile") suspend fun saveProfile(@Body body: ProfileRequest): ProfileDto
     @PUT("v1/me/settings") suspend fun saveSettings(@Body body: SettingsRequest): SettingsDto
+    @PUT("v1/me/timezone") suspend fun saveTimezone(@Body body: TimezoneRequest): TimezoneResponse
     @POST("v1/awakening") suspend fun awakening(@Body body: AwakeningRequest): AwakeningResultDto
     @GET("v1/status") suspend fun status(): StatusDto
     @GET("v1/quests") suspend fun quests(): QuestsDto
