@@ -40,9 +40,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -68,7 +75,8 @@ import app.rankzero.core.data.repository.isTooFast
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
-import app.rankzero.core.designsystem.component.GlowButton
+import app.rankzero.core.designsystem.component.RzIcon
+import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.StatusDot
 import app.rankzero.core.designsystem.component.SystemStatus
@@ -412,7 +420,7 @@ private fun Messages(
     LazyColumn(
         Modifier.fillMaxSize(),
         reverseLayout = true,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         // Few messages sit just above the composer, like any chat.
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
     ) {
@@ -532,7 +540,7 @@ private fun SignalBubble(signal: String, mine: Boolean) {
 
 @Composable
 private fun Composer(ui: ChatUi, onDraft: (String) -> Unit, onSend: () -> Unit, onSignal: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val message = ui.error ?: ui.notice?.let { stringResource(it) }
         message?.let { Text(it, color = if (ui.error != null) RzColors.Danger else RzColors.SoftCyan, style = MaterialTheme.typography.bodySmall) }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -556,9 +564,27 @@ private fun Composer(ui: ChatUi, onDraft: (String) -> Unit, onSend: () -> Unit, 
                     },
                 )
                 Spacer(Modifier.width(10.dp))
-                GlowButton(stringResource(R.string.chat_send), onSend, Modifier.width(96.dp), enabled = ui.draft.isNotBlank() && !over)
+                SendButton(enabled = ui.draft.isNotBlank() && !over, onSend)
             }
         }
+    }
+}
+
+/** Round gradient button with an up arrow; a dim disc until there's something to send. */
+@Composable
+private fun SendButton(enabled: Boolean, onSend: () -> Unit) {
+    val label = stringResource(R.string.chat_send)
+    Box(
+        Modifier
+            .size(52.dp)
+            .dropShadow(CircleShape, Shadow(radius = 14.dp, color = RzColors.Cyan, alpha = if (enabled) 0.3f else 0f))
+            .clip(CircleShape)
+            .background(if (enabled) Brush.linearGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd)) else SolidColor(RzColors.Track))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onSend)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        RzIconView(RzIcon.SEND, if (enabled) Color.White else RzColors.TextFaint, size = 22.dp)
     }
 }
 

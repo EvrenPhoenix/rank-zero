@@ -87,7 +87,10 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w400dp-h860dp-xhdpi")
-class ScreenshotTest {
+open class ScreenshotTest {
+    /** True in [FullPageShots]: save the whole length to `full/`, never compare or store. */
+    protected open val fullPage = false
+
     @get:Rule
     val compose = createComposeRule()
 
@@ -306,7 +309,7 @@ class ScreenshotTest {
         compose.waitForIdle()
 
         val image = if (save) compose.onRoot().captureToImage().asAndroidBitmap() else null
-        image?.let { save(it, File(OUT, "$name.png")) }
+        image?.let { save(it, File(if (fullPage) File(OUT, "full") else OUT, "$name.png")) }
 
         val texts = visibleText(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         assertWithMessage("$name shows nothing").that(texts).isNotEmpty()
@@ -314,7 +317,7 @@ class ScreenshotTest {
             .that(texts.filter { RAW_KEY.containsMatchIn(it) })
             .isEmpty()
 
-        image?.let { compareWithStored(name, it) }
+        if (!fullPage) image?.let { compareWithStored(name, it) }
     }
 
     /** Compares the shot at half size (one pixel per dp) with the stored one, or stores it when recording. */
@@ -390,4 +393,14 @@ class ScreenshotTest {
         /** A word joined by underscores (`daily_checkin`, `DAILY_QUEST`): text a person should never see. */
         val RAW_KEY = Regex("""[A-Za-z0-9]_[A-Za-z0-9]""")
     }
+}
+
+/**
+ * Every shot again at 2400dp tall, so what sits below the fold can be checked too. For review
+ * only (nothing is compared or stored): `./gradlew :app:testDebugUnitTest --tests '*FullPageShots*'
+ * -Pscreenshots.full=true`, then look in `app/build/outputs/screenshots/full/`.
+ */
+@Config(qualifiers = "w400dp-h2400dp-xhdpi")
+class FullPageShots : ScreenshotTest() {
+    override val fullPage = true
 }

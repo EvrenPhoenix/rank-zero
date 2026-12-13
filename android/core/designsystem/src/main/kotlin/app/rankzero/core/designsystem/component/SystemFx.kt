@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.delay
 
@@ -204,11 +205,12 @@ fun StatusDot(color: Color, pulsing: Boolean, modifier: Modifier = Modifier) {
 /** One-line HUD readout, e.g. "● SYSTEM ONLINE". */
 @Composable
 fun SystemStatus(text: String, color: Color, pulsing: Boolean, modifier: Modifier = Modifier) {
+    // Same geometry and type as SystemLabel (dot centred 6dp in, text 18dp in), so the two line up when stacked.
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        StatusDot(color, pulsing)
+        StatusDot(color, pulsing, Modifier.padding(start = 2.dp))
         Text(
             text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, letterSpacing = 1.4.sp),
             color = color,
             modifier = Modifier.padding(start = 8.dp),
         )

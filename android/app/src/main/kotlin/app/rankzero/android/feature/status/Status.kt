@@ -1,15 +1,21 @@
 package app.rankzero.android.feature.status
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,9 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,44 +108,61 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader(stringResource(R.string.tab_status))
         SystemWindow(label = stringResource(R.string.status_profile)) {
+            val xp = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 val avatar = gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: gameData.avatars.first()
-                AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 72.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(p?.username ?: term("player"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
+                AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 64.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(p?.username ?: term("player"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Violet) }
-                    Text(stringResource(R.string.status_level, s.level), style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
                 }
-                RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 64.dp, progress = if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
+                RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 56.dp, progress = xp)
             }
-            EnergyBar(if (s.xpForNextLevel == 0) 1f else s.xpIntoLevel / s.xpForNextLevel.toFloat())
-            Text(stringResource(R.string.status_xp, s.xpIntoLevel, s.xpForNextLevel), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
+            // Level and XP on one line above the bar, as on Today.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row {
+                    Text(stringResource(R.string.status_level, s.level), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.labelLarge, color = RzColors.Cyan)
+                    Text(stringResource(R.string.status_xp, s.xpIntoLevel, s.xpForNextLevel), Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
+                }
+                EnergyBar(xp)
+            }
+            Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(RzColors.Line))
             StatRow(term("stat_strength"), s.stats.strength, s.stats.strength / 100f)
             StatRow(term("stat_endurance"), s.stats.endurance, s.stats.endurance / 100f)
             StatRow(term("stat_agility"), s.stats.agility, s.stats.agility / 100f)
             StatRow(term("stat_vitality"), s.stats.vitality, s.stats.vitality / 100f)
         }
         s.nextRank?.let { n -> NextRankGoal(n, s.level, s.bestStreak, gameData) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(s.streak.toString(), stringResource(R.string.status_tile_streak), RzColors.Warning, Modifier.weight(1f), RzIcon.FLAME)
-            Tile(s.bestStreak.toString(), stringResource(R.string.status_tile_best), RzColors.TextPrimary, Modifier.weight(1f))
+        // Equal heights, so a two-line label doesn't leave its neighbour shorter.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(s.streak.toString(), stringResource(R.string.status_tile_streak), RzColors.Warning, Modifier.weight(1f).fillMaxHeight(), RzIcon.FLAME)
+            Tile(s.bestStreak.toString(), stringResource(R.string.status_tile_best), RzColors.TextPrimary, Modifier.weight(1f).fillMaxHeight())
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(s.questsCompleted.toString(), stringResource(R.string.status_tile_quests), RzColors.Cyan, Modifier.weight(1f))
-            Tile(s.restDaysLeftThisWeek.toString(), stringResource(R.string.status_tile_rest), RzColors.Success, Modifier.weight(1f))
+        // Equal heights, so a two-line label doesn't leave its neighbour shorter.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(s.questsCompleted.toString(), stringResource(R.string.status_tile_quests), RzColors.Cyan, Modifier.weight(1f).fillMaxHeight())
+            Tile(s.restDaysLeftThisWeek.toString(), stringResource(R.string.status_tile_rest), RzColors.Success, Modifier.weight(1f).fillMaxHeight())
         }
         if (s.dungeonsCleared > 0) Text(stringResource(R.string.status_dungeons, s.dungeonsCleared), color = RzColors.TextMuted)
         SystemWindow(label = stringResource(R.string.status_tracks), emphasis = false) {
             s.tracks.forEach { t ->
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                // Track in small caps over the current exercise, the stage on the same baseline, then the ladder.
+                Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row {
+                        Column(Modifier.weight(1f).alignBy(LastBaseline), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                term("track_${t.track}").uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                                color = RzColors.TextMuted,
+                            )
+                            Text(exerciseName(t.exerciseId), style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
+                        }
                         Text(
-                            "${term("track_${t.track}").uppercase()} · ${exerciseName(t.exerciseId)}",
+                            stringResource(R.string.status_stage, t.stage + 1, t.stageCount),
+                            Modifier.alignBy(LastBaseline),
                             style = MaterialTheme.typography.labelMedium,
-                            color = RzColors.TextPrimary,
-                            modifier = Modifier.weight(1f),
+                            color = RzColors.TextMuted,
                         )
-                        Text(stringResource(R.string.status_stage, t.stage + 1, t.stageCount), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
                     }
                     EnergyBar((t.stage + 1) / t.stageCount.toFloat(), segments = t.stageCount)
                 }
@@ -185,9 +212,9 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
             }
         }
         items.forEach { g ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (g.ok) RzIconView(RzIcon.CHECK, RzColors.Success, size = 18.dp) else Spacer(Modifier.size(18.dp))
-                Text(g.text, color = if (g.ok) RzColors.Success else RzColors.TextPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GoalMark(g.ok)
+                Text(g.text, color = if (g.ok) RzColors.TextMuted else RzColors.TextPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 if (!g.ok && g.now != null) Text(g.now, color = RzColors.TextMuted, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -196,14 +223,31 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
 
 private data class Goal(val ok: Boolean, val text: String, val now: String?)
 
+/** A checklist circle: empty while a goal is open, green with a tick once it's met. */
+@Composable
+private fun GoalMark(ok: Boolean) {
+    Box(
+        Modifier
+            .size(20.dp)
+            .clip(CircleShape)
+            .background(if (ok) RzColors.Success.copy(alpha = 0.14f) else Color.Transparent)
+            .border(1.5.dp, if (ok) RzColors.Success.copy(alpha = 0.7f) else RzColors.Hairline, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (ok) RzIconView(RzIcon.CHECK, RzColors.Success, size = 12.dp)
+    }
+}
+
 /** A big number with a small label. */
 @Composable
 private fun Tile(value: String, label: String, color: Color, modifier: Modifier = Modifier, icon: RzIcon? = null) {
-    SystemWindow(modifier = modifier, emphasis = false, contentPadding = 14.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            icon?.let { RzIconView(it, color, size = 20.dp) }
-            Text(value, style = MaterialTheme.typography.headlineSmall, color = color)
+    SystemWindow(modifier = modifier, emphasis = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(value, style = MaterialTheme.typography.headlineMedium, color = color)
+                icon?.let { RzIconView(it, color, size = 18.dp) }
+            }
+            Text(label, style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
         }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
     }
 }
