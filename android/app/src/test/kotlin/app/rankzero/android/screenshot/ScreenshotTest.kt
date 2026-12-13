@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -17,13 +18,19 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.rankzero.android.feature.auth.SignInContent
 import app.rankzero.android.feature.auth.SignInUi
@@ -183,6 +190,34 @@ open class ScreenshotTest {
         SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, signOutStep = SignOutStep.UNSAVED)
     }
 
+    // Dialogs (SystemDialog), opened the way a person opens them.
+    @Test fun settingsDelete() = shot("47-settings-delete", open = { tap(hasText("Delete my account")) }) {
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+    }
+
+    @Test fun settingsAiConsent() = shot("48-settings-ai-consent", open = { tap(hasContentDescription("System tuning")) }) {
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+    }
+
+    @Test fun partyLeave() = shot("49-party-leave", open = { tap(hasText("Leave party")) }) {
+        party(PartyUi(loading = false, party = Samples.party(), myUserId = Samples.MY_ID))
+    }
+
+    @Test fun exerciseAdjust() = shot("50-exercise-adjust", open = { tap(hasText("Adjust", substring = true)) }) {
+        exercise(Samples.exercise(doneSets = 3))
+    }
+
+    @Test fun partyChatReport() = shot(
+        "51-party-chat-report",
+        open = {
+            // Hold a message from someone else (a finger: with the shot's clock paused, a screen reader's hold
+            // is never recomposed), then pick Report from its menu.
+            compose.onAllNodes(hasText("The Rift is under half", substring = true))[0].performTouchInput { longClick() }
+            settle()
+            tap(hasText("Report"))
+        },
+    ) { chat(Samples.chat(mode = "text")) }
+
     @Test fun settingsSignOutSaving() = shot("46-settings-signout-saving") {
         SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, signOutStep = SignOutStep.SAVING)
     }
@@ -327,12 +362,14 @@ open class ScreenshotTest {
         onFinish = {},
     )
 
-    private fun shot(name: String, save: Boolean = true, content: @Composable () -> Unit) {
+    /** Draws [content]; [open] then does what a person does to open a dialog over it (tap, hold). */
+    private fun shot(name: String, save: Boolean = true, open: (() -> Unit)? = null, content: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false
         compose.setContent { RankZeroTheme { Box(Modifier.fillMaxSize().systemBackdrop()) { content() } } }
         // Let windows materialise, System lines finish typing and bars charge up.
-        compose.mainClock.advanceTimeBy(10_000)
-        compose.waitForIdle()
+        settle()
+        // A dialog's window composes a frame after the tap, so give it a second settle to ease into place.
+        open?.let { it(); settle(); settle() }
 
         val image = if (save) capture() else null
         image?.let { save(it, File(reviewDir?.let { dir -> File(OUT, dir) } ?: OUT, "$name.png")) }
@@ -345,6 +382,18 @@ open class ScreenshotTest {
 
         if (reviewDir == null) image?.let { compareWithStored(name, it) }
         checkScreenReader(name)
+    }
+
+    private fun settle() {
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.waitForIdle()
+    }
+
+    /** Taps the first control [matcher] finds (below the fold too, as a scroll would reach it). */
+    private fun tap(matcher: SemanticsMatcher) {
+        compose.onAllNodes(matcher)[0].performSemanticsAction(SemanticsActions.OnClick)
+        // With the clock paused nothing else tells composition that the tap changed state.
+        Snapshot.sendApplyNotifications()
     }
 
     /** The screen; with a dialog open (its own window), the dialog drawn over it behind a scrim, as on a phone. */
