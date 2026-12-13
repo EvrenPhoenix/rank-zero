@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,10 +60,9 @@ import app.rankzero.android.R
 import app.rankzero.core.designsystem.component.LocalOnScreen
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
-import app.rankzero.core.designsystem.component.glass
+import app.rankzero.core.designsystem.component.panel
 import app.rankzero.core.designsystem.component.reducedMotion
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
-import app.rankzero.core.designsystem.component.waterBubble
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlin.math.PI
 import kotlin.math.abs
@@ -85,11 +85,11 @@ internal val TABS = listOf(
 )
 
 /**
- * The motion: soft springs, so a section glides in, slows and settles like a bubble rather than
- * stopping dead. A tap slides across with the same feel as a swipe.
+ * The motion: smooth, critically damped springs, so a section glides in and settles without
+ * stopping dead or bouncing. A tap slides across with the same feel as a swipe.
  */
-private val PageSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 280f)
-private val SettleSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 320f)
+private val PageSpring = spring<Float>(dampingRatio = 1f, stiffness = 300f)
+private val SettleSpring = spring<Float>(dampingRatio = 1f, stiffness = 340f)
 
 /**
  * The five sections as pages: swipe sideways to move between them, or tap the dock. The dock's
@@ -191,10 +191,11 @@ internal fun TabsFrame(dock: @Composable () -> Unit, pages: @Composable () -> Un
 private val PillShape = RoundedCornerShape(percent = 50)
 
 /**
- * Deep-water glass ("Water" look, docs/design/water-ui.md): nearly opaque, since pages scroll
- * beneath it and nothing is blurred, with clear glass and its lit rim on top.
+ * The dock in the "Obsidian" look (docs/design/ui-direction.md): a matte panel, nearly opaque since
+ * pages scroll beneath it, with a crisp edge; the current section sits in a raised pill with an
+ * accent edge.
  */
-private val DockFill = Brush.verticalGradient(listOf(RzColors.PanelTop.copy(alpha = 0.94f), RzColors.PanelBottom.copy(alpha = 0.97f)))
+private val BubbleEdge = RzColors.Cyan.copy(alpha = 0.55f)
 private val DockShadow = Shadow(radius = 24.dp, color = Color.Black, offset = DpOffset(0.dp, 8.dp), alpha = 0.5f)
 
 private val IconSize = 22.dp
@@ -202,9 +203,9 @@ private val IconGap = 7.dp // between the bubble's icon and its label
 private val BubblePad = 16.dp // inside the bubble, either side of icon + label
 private val MinSlot = 40.dp // the narrowest a resting icon's slot may get (small phones, large text)
 
-/** While a finger holds the dock, the bubble swells a little, like a bubble being pressed. */
-private val HoldSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
-private const val HoldSwell = 0.06f
+/** While a finger holds the dock, the indicator lifts a touch, to show the dock is held. */
+private val HoldSpring = spring<Float>(dampingRatio = 1f, stiffness = 600f)
+private const val HoldSwell = 0.04f
 
 /**
  * Where everything sits in the dock for a position (the page plus how far a swipe has moved).
@@ -256,16 +257,16 @@ private class GeometryHolder {
 }
 
 /**
- * The tab dock: a floating dark-glass capsule. Resting sections show only their icon; the
- * current one sits in a glowing gradient bubble that opens to show its name beside the icon.
- * The bubble follows [position] (the pager's page plus how far a swipe has moved) while it
- * happens: it slides along, stretches a little in between like a bubble, and the names cross-fade.
+ * The tab dock: a floating dark capsule. Resting sections show only their icon; the current one
+ * sits in a raised pill with an accent edge (the "bubble" in the code) that opens to show its
+ * name beside the icon. The pill follows [position] (the pager's page plus how far a swipe has
+ * moved) while it happens: it slides along, stretches slightly in between, and the names cross-fade.
  * [position] is read only while laying out and drawing, so a swipe never recomposes the dock.
  * [selected] is the page that is (or is about to be) on screen.
  *
  * A finger can also slide along the dock: [onScrubStart], [onScrub] and [onScrubEnd] report the
  * position under it (in pages), with a light tick as it crosses into each section, and the
- * bubble swells a little while held.
+ * pill lifts a touch while held.
  */
 @Composable
 internal fun TabDock(
@@ -305,8 +306,9 @@ internal fun TabDock(
                         scaleX = swell
                         scaleY = swell
                     }
-                    // A clear water bubble. No shadow: it moves, and a moving shadow is re-rendered every frame.
-                    .waterBubble(),
+                    // No shadow: it moves, and a moving shadow is re-rendered every frame.
+                    .background(RzColors.PanelHigh, PillShape)
+                    .border(1.dp, BubbleEdge, PillShape),
             )
             TABS.forEachIndexed { i, tab ->
                 val on = i == current
@@ -331,8 +333,7 @@ internal fun TabDock(
             .height(64.dp)
             .dropShadow(PillShape, DockShadow)
             .clip(PillShape)
-            .background(DockFill)
-            .glass(PillShape)
+            .panel(PillShape)
             .padding(8.dp)
             .selectableGroup() // screen readers say "tab, selected, 1 of 5"
             .testTag("tab_dock")
@@ -383,8 +384,8 @@ internal fun TabDock(
         val f = p - from
         val travel = sin(PI.toFloat() * f)
         val centre = geometry.centre(p, edges)
-        val bubbleW = (lerp(geometry.full(from), geometry.full(to), f) * (1f + 0.28f * travel)).roundToInt()
-        val bubbleH = (height * (1f - 0.08f * travel)).roundToInt()
+        val bubbleW = (lerp(geometry.full(from), geometry.full(to), f) * (1f + 0.16f * travel)).roundToInt()
+        val bubbleH = (height * (1f - 0.04f * travel)).roundToInt()
         val bubble = measurables[0].measure(Constraints.fixed(bubbleW, bubbleH))
         val items = List(n) { k -> measurables[k + 1].measure(Constraints.fixed(x[k + 1] - x[k], height)) }
         layout(width.roundToInt(), height) {

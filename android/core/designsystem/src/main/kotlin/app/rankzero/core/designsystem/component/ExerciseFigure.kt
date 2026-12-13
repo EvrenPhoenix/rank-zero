@@ -173,37 +173,17 @@ private fun jog() = ExerciseAnim(
 
 fun hasIllustration(exerciseId: String) = exerciseId in ANIMS
 
-/** The disc is a clear bubble: deep water inside, lit from the top left. */
-private val DiscFill = listOf(Color(0xFF16364F), Color(0xFF0A1A2C))
-
+/** The disc: a matte round surface with a crisp edge, quiet so the figure leads. */
 private val drawDisc: CacheDrawScope.() -> DrawResult = {
     val side = minOf(size.width, size.height)
     val c = Offset(size.width / 2f, size.height / 2f)
     val r = side / 2f
-    val fill = Brush.radialGradient(DiscFill, c + Offset(-r * 0.25f, -r * 0.3f), r * 1.25f)
-    val rimWidth = 1.dp.toPx()
-    val rim = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.45f),
-        0.45f to Color.White.copy(alpha = 0.08f),
-        1f to RzColors.Cyan.copy(alpha = 0.38f),
-        startY = c.y - r,
-        endY = c.y + r,
-    )
-    val glintInset = r * 0.16f
-    val glint = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
+    val fill = Brush.verticalGradient(listOf(RzColors.PanelHigh, RzColors.Panel), startY = c.y - r, endY = c.y + r)
+    val edgeWidth = 1.dp.toPx()
+    val edge = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.12f), 0.35f to RzColors.Line, 1f to RzColors.Line, startY = c.y - r, endY = c.y + r)
     onDrawBehind {
         drawCircle(fill, r, c)
-        drawCircle(rim, r - rimWidth / 2f, c, style = Stroke(rimWidth))
-        // The bubble's glint: a short curve of light inside the top-left rim.
-        drawArc(
-            Color.White.copy(alpha = 0.32f),
-            startAngle = 200f,
-            sweepAngle = 48f,
-            useCenter = false,
-            topLeft = Offset(c.x - r + glintInset, c.y - r + glintInset),
-            size = Size((r - glintInset) * 2f, (r - glintInset) * 2f),
-            style = glint,
-        )
+        drawCircle(edge, r - edgeWidth / 2f, c, style = Stroke(edgeWidth))
     }
 }
 

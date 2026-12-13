@@ -1,29 +1,24 @@
 package app.rankzero.core.designsystem.theme
 
-import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 
 /**
- * Motion in the "Water" look (docs/design/water-ui.md): physics springs after Material 3
- * Expressive. Spatial springs (position, size, scale) may overshoot a little; effects
- * springs (alpha, colour) never do.
+ * Motion in the "Obsidian" look (docs/design/ui-direction.md): quick, precise and purposeful.
+ * Things ease into place without overshoot; nothing bounces or loops on everyday screens.
  */
-object WaterMotion {
-    /** Panels and notices rising into place. */
-    val rise: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 200f)
+object RzMotion {
+    /** Panels and notices appearing: fade in and move up a few dp. */
+    val enter: AnimationSpec<Float> = tween(durationMillis = 220, easing = FastOutSlowInEasing)
 
-    /** Position and size changes: bubbles, selections. */
-    val settle: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 380f)
+    /** Pressing a control in. */
+    val press: AnimationSpec<Float> = tween(durationMillis = 90)
 
-    /** Release after a press: one small wobble back. */
-    val wobble: SpringSpec<Float> = spring(dampingRatio = 0.55f, stiffness = 800f)
+    /** Letting go: straight back, no overshoot. */
+    val release: AnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 900f)
 
-    /** Squish on press, no overshoot. */
-    val press: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 1600f)
-
-    /** Alpha and colour. */
-    val fade: SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = 1600f)
-
-    /** How far a pressed control squishes. */
-    const val PRESS_SCALE = 0.96f
+    /** How far a pressed button sinks. */
+    const val PRESS_SCALE = 0.98f
 }
