@@ -283,6 +283,11 @@ describe("streak", () => {
     expect(currentStreak(ctx, [done(MON, 75)], MON)).toBe(1);
     expect(currentStreak({ ...ctx, startDate: addDays(MON, 1) }, [], addDays(MON, 1))).toBe(1); // Tue is a rest day
   });
+  it("a stored rest quest (no exercises, completion 0) keeps it like a rest day without one", () => {
+    const history = [done(MON), done(addDays(MON, 1), 0, "rest"), done(addDays(MON, 2))];
+    expect(currentStreak(ctx, history, addDays(MON, 2))).toBe(3); // Mon, Tue(rest quest), Wed
+    expect(currentStreak(ctx, [done(addDays(MON, 1), 0, "rest")], addDays(MON, 1))).toBe(1); // Mon was missed; today's rest counts
+  });
 });
 
 describe("XP", () => {

@@ -143,9 +143,10 @@ class GameEngine(private val cfg: GameConfig) {
     }
 
     // ------------------------------------------------------------ streak
+    /** A rest quest has no exercises (completion 0) but keeps the streak like a rest day without one. */
     fun dayKept(ctx: PlayerContext, day: String, rec: DayRecord?): Boolean {
         if (daysBetween(ctx.startDate, day) < 0) return false
-        if (rec?.kind == QuestKind.MOBILITY) return true
+        if (rec?.kind == QuestKind.MOBILITY || rec?.kind == QuestKind.REST) return true
         if (rec != null && rec.completion >= cfg.streakMinPercent) return true
         return rec == null && dayType(day, ctx.trainingDays) == DayType.REST
     }
