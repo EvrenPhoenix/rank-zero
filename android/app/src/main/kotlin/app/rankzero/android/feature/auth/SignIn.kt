@@ -5,11 +5,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -133,37 +135,42 @@ internal fun SignInContent(
     onDevVerify: () -> Unit,
 ) {
     var email by remember { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Spacer(Modifier.height(40.dp))
-        // Who you're signing in to: the app's own icon, the name and the promise.
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppMark()
-            Text(
-                term("app_name").uppercase(),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 6.sp),
-                color = RzColors.TextPrimary,
-            )
-            Text(term("tagline"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-        }
-        Spacer(Modifier.height(8.dp))
-        SystemWindow(label = stringResource(R.string.signin_title)) {
-            Text(stringResource(R.string.signin_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-            GlowButton(stringResource(R.string.signin_google), onClick = onGoogle, loading = ui.busy, modifier = Modifier.fillMaxWidth())
-            ui.error?.let { Text(it, color = RzColors.Warning, style = MaterialTheme.typography.bodyMedium) }
-        }
-        if (showDev) {
-            SystemWindow(emphasis = false) {
-                SystemLabel(stringResource(R.string.signin_dev_header), color = RzColors.Violet)
-                RzTextField(email, { email = it }, stringResource(R.string.signin_dev_email), Modifier.fillMaxWidth())
-                TextButton(onClick = { onDevSend(email) }, enabled = !ui.busy && email.contains("@")) { Text(stringResource(R.string.signin_dev_send)) }
-                if (ui.devLinkSent) {
-                    Text(stringResource(R.string.signin_dev_sent), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-                    RzTextField(ui.devToken, onDevToken, stringResource(R.string.signin_dev_token), Modifier.fillMaxWidth())
-                    TextButton(onClick = onDevVerify, enabled = !ui.busy && ui.devToken.length > 20) { Text(stringResource(R.string.signin_dev_verify)) }
+    // The brand floats in the space above, the sign-in sits at the bottom within thumb reach;
+    // on a short screen (or with the test sign-in open) it all scrolls.
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Spacer(Modifier.height(0.dp))
+            // Who you're signing in to: the app's own icon, the name and the promise.
+            Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppMark()
+                Text(
+                    term("app_name").uppercase(),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 6.sp),
+                    color = RzColors.TextPrimary,
+                )
+                Text(term("tagline"), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                SystemWindow(label = stringResource(R.string.signin_title)) {
+                    Text(stringResource(R.string.signin_privacy), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+                    GlowButton(stringResource(R.string.signin_google), onClick = onGoogle, loading = ui.busy, modifier = Modifier.fillMaxWidth())
+                    ui.error?.let { Text(it, color = RzColors.Warning, style = MaterialTheme.typography.bodyMedium) }
+                }
+                if (showDev) {
+                    SystemWindow(emphasis = false) {
+                        SystemLabel(stringResource(R.string.signin_dev_header), color = RzColors.Violet)
+                        RzTextField(email, { email = it }, stringResource(R.string.signin_dev_email), Modifier.fillMaxWidth())
+                        TextButton(onClick = { onDevSend(email) }, enabled = !ui.busy && email.contains("@")) { Text(stringResource(R.string.signin_dev_send)) }
+                        if (ui.devLinkSent) {
+                            Text(stringResource(R.string.signin_dev_sent), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
+                            RzTextField(ui.devToken, onDevToken, stringResource(R.string.signin_dev_token), Modifier.fillMaxWidth())
+                            TextButton(onClick = onDevVerify, enabled = !ui.busy && ui.devToken.length > 20) { Text(stringResource(R.string.signin_dev_verify)) }
+                        }
+                    }
                 }
             }
         }

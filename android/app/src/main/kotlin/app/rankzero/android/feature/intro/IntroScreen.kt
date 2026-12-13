@@ -90,7 +90,7 @@ fun IntroScreen(onBegin: () -> Unit, modifier: Modifier = Modifier) {
             .testTag("intro")
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { skipped = true }
             .safeDrawingPadding()
-            .padding(24.dp),
+            .padding(20.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (windowVisible) {
@@ -127,8 +127,8 @@ fun IntroScreen(onBegin: () -> Unit, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AnimatedVisibility(visible = showButton, enter = fadeIn(tween(600))) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    GlowButton(text = stringResource(DsR.string.system_intro_begin), onClick = onBegin)
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    GlowButton(text = stringResource(DsR.string.system_intro_begin), onClick = onBegin, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(16.dp))
                     Text(
                         stringResource(DsR.string.term_tagline),
