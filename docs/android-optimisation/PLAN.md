@@ -51,6 +51,7 @@ cloud session), **done** (moved to Done).
 | #99 | Tooling: `scripts/apk-breakdown.py`, `-PcomposeReports=true`, this folder. | Repeatable measurements for any agent. |
 | #100 | `RootViewModel` no longer schedules reminders (duplicate of the app's startup call). | No WorkManager call, and no wait on WorkManager's init lock, on the main thread at launch. |
 | #101 | Water look: glass and bubbles drawn with cached brushes (no blur, `RenderEffect` or shaders); panels without glow; no shadow on anything that moves. | Fewer shadows to draw: Today with the dock goes from 9 `dropShadow`s to 4, and none of them moves, so a swipe re-renders no shadow. |
+| #101 | Water look per screen (same PR). New costs, all bounded: `RisingBubbles` (18 circles, 3.6 s, only on level-up, title and rank-up, skipped with animations off); screen transitions add a short slide and scale (about 250 ms). The chat send button's glow shows only when it can send. | No new loops; nothing drawn after the effects end. |
 
 ## Next
 

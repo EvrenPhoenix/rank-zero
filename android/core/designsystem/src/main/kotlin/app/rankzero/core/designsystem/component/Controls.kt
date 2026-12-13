@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -273,6 +273,13 @@ fun TimerRing(fraction: Float, label: String, modifier: Modifier = Modifier, siz
                 -90f, 360f * fraction.coerceIn(0f, 1f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w),
                 style = Stroke(w, cap = StrokeCap.Round),
             )
+            // A bead of light where the time has reached, as on ProgressRing.
+            val sweep = 360f * fraction.coerceIn(0f, 1f)
+            if (sweep > 0f) {
+                val r = (this.size.width - w) / 2f
+                val a = (sweep - 90f) * (PI.toFloat() / 180f)
+                drawCircle(Color.White.copy(alpha = 0.85f), radius = w * 0.24f, center = center + Offset(r * cos(a), r * sin(a)))
+            }
         }
         Text(label, style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
     }
