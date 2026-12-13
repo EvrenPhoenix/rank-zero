@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -69,7 +70,7 @@ fun RzSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mod
 
 /** Selectable chip (multi- or single-select). 48dp min height for touch. */
 @Composable
-fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, role: Role = Role.Checkbox) {
+fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, role: Role = Role.Checkbox, compact: Boolean = false) {
     val haptics = rememberSystemHaptics()
     Box(
         modifier
@@ -83,27 +84,28 @@ fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
                 onClick()
             }
             .then(if (role == Role.Button) Modifier else Modifier.semantics { this.selected = selected })
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = if (compact) 2.dp else 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = if (selected) RzColors.TextPrimary else RzColors.TextMuted)
+        Text(text, maxLines = 1, style = MaterialTheme.typography.labelMedium, color = if (selected) RzColors.TextPrimary else RzColors.TextMuted)
     }
 }
 
 /**
  * − value + control for counting reps/minutes; big targets for sweaty thumbs.
  * [compact] is the small version for a settings row (44dp buttons, smaller number).
+ * [wide] spans the full width: buttons at the edges, the number centred between them.
  */
 @Composable
-fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, min: Int = 0, max: Int = 999, step: Int = 1, suffix: String = "", compact: Boolean = false) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
+fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, min: Int = 0, max: Int = 999, step: Int = 1, suffix: String = "", compact: Boolean = false, wide: Boolean = false) {
+    Row(if (wide) modifier.fillMaxWidth() else modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
         StepButton("−", "Decrease", enabled = value > min, compact) { onChange((value - step).coerceAtLeast(min)) }
         Text(
             "$value$suffix",
             style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
             color = RzColors.TextPrimary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.defaultMinSize(minWidth = if (compact) 64.dp else 96.dp),
+            modifier = if (wide) Modifier.weight(1f) else Modifier.defaultMinSize(minWidth = if (compact) 64.dp else 96.dp),
         )
         StepButton("+", "Increase", enabled = value < max, compact) { onChange((value + step).coerceAtMost(max)) }
     }

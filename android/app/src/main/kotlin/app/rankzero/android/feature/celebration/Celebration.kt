@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -32,6 +31,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.rankzero.android.R
 import app.rankzero.android.ui.exerciseName
@@ -45,6 +50,7 @@ import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
+import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.launch
@@ -102,7 +108,7 @@ private fun Notice(label: String, title: String, body: String?, onDismiss: () ->
             .background(RzColors.Void.copy(alpha = 0.88f))
             .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss)
             .safeDrawingPadding()
-            .padding(24.dp),
+            .padding(20.dp),
         contentAlignment = Alignment.Center,
     ) {
         SystemWindow(
@@ -136,34 +142,46 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
     val layer = rememberGraphicsLayer()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize().background(RzColors.Void.copy(alpha = 0.96f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    // Full screen and solid, so the card that gets shared is exactly what's on screen.
+    Box(Modifier.fillMaxSize().background(RzColors.Void).safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // The captured card keeps the screen's 20dp margins, so the shared image has its own frame.
             Column(
-                Modifier.drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }.background(RzColors.Void).padding(16.dp),
+                Modifier.fillMaxWidth().drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }.background(RzColors.Void).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(term("rank_up").uppercase(), style = MaterialTheme.typography.labelLarge, color = RzColors.Violet)
+                SystemLabel(term("rank_up"), color = RzColors.Violet)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     RankBadge(from, size = 64.dp, modifier = Modifier.graphicsLayer { alpha = 1f - reveal.value * 0.6f })
                     Text("→", style = MaterialTheme.typography.displaySmall, color = RzColors.TextMuted)
                     RankBadge(to, size = 110.dp, modifier = Modifier.graphicsLayer { scaleX = 0.5f + reveal.value / 2; scaleY = 0.5f + reveal.value / 2; alpha = reveal.value })
                 }
-                Text(systemLine("rank_up_line"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary)
+                Text(systemLine("rank_up_line"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary, textAlign = TextAlign.Center)
                 if (before != null && after != null) {
                     SystemWindow(modifier = Modifier.fillMaxWidth()) {
                         listOf("strength", "endurance", "agility", "vitality", "level").forEach { k ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(if (k == "level") term("level") else term("stat_$k"), color = RzColors.TextMuted)
-                                Text("${before.int(k)} → ${after.int(k)}", color = RzColors.Cyan, style = MaterialTheme.typography.labelLarge)
+                            // The old value quiet, the new one bright: the change reads at a glance.
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (k == "level") term("level") else term("stat_$k"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = RzColors.TextMuted)
+                                Text(
+                                    buildAnnotatedString {
+                                        withStyle(SpanStyle(color = RzColors.TextMuted)) { append("${before.int(k)}") }
+                                        withStyle(SpanStyle(color = RzColors.TextFaint, baselineShift = BaselineShift(0.12f))) { append("  →  ") }
+                                        withStyle(SpanStyle(color = RzColors.Cyan, fontWeight = FontWeight.SemiBold)) { append("${after.int(k)}") }
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
                             }
                         }
                     }
                 }
                 Text(term("app_name") + " · " + term("tagline"), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
             }
-            GlowButton(stringResource(R.string.action_share), onClick = { scope.launch { shareImage(context, layer.toImageBitmap().asAndroidBitmap(), "rank-up.png") } }, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_continue)) }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlowButton(stringResource(R.string.action_share), onClick = { scope.launch { shareImage(context, layer.toImageBitmap().asAndroidBitmap(), "rank-up.png") } }, modifier = Modifier.fillMaxWidth())
+                LineButton(stringResource(R.string.action_continue), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }

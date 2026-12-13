@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.rankzero.core.designsystem.theme.RzColors
 
 /**
@@ -86,6 +88,22 @@ fun EnergyBar(
 }
 
 /** "Strength ▬▬▬▬ 12": a stat on one line, its bar between the name and the number. */
+/**
+ * Where you are in a multi-step flow (onboarding, Awakening): a small-caps line over a
+ * segmented bar, one segment per step.
+ */
+@Composable
+fun StepProgress(label: String, step: Int, total: Int, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            label.uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, letterSpacing = 1.4.sp),
+            color = RzColors.TextMuted,
+        )
+        EnergyBar(step / total.toFloat(), segments = total)
+    }
+}
+
 @Composable
 fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Modifier) {
     // One line: name, bar, number. The name and number columns have fixed widths so the bars line up.
