@@ -7,11 +7,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rankzero.core.designsystem.theme.RzColors
@@ -75,23 +76,23 @@ fun EnergyBar(
             val w = (filled - x).coerceIn(0f, stepW)
             if (w > 0f) {
                 val fw = w.coerceAtLeast(h)
-                // Soft glow: a slightly larger, faint copy behind the fill.
-                drawRoundRect(glow, Offset(x - bloom, -bloom), Size(fw + bloom * 2, h + bloom * 2), CornerRadius(h, h))
+                // Soft glow: a slightly larger, faint copy behind the fill. Not on ladders: there it
+                // would fill the gaps between steps and blur them into one bar.
+                if (steps == 1) drawRoundRect(glow, Offset(x - bloom, -bloom), Size(fw + bloom * 2, h + bloom * 2), CornerRadius(h, h))
                 drawRoundRect(fill, Offset(x, 0f), Size(fw, h), radius)
             }
         }
     }
 }
 
-/** "Strength  12" row with a bar. */
+/** "Strength ▬▬▬▬ 12": a stat on one line, its bar between the name and the number. */
 @Composable
 fun StatRow(label: String, value: Int, fraction: Float, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-            Text(value.toString(), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary)
-        }
-        EnergyBar(fraction)
+    // One line: name, bar, number. The name and number columns have fixed widths so the bars line up.
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.width(80.dp), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted, maxLines = 1)
+        EnergyBar(fraction, Modifier.weight(1f))
+        Text(value.toString(), Modifier.width(28.dp), style = MaterialTheme.typography.labelLarge, color = RzColors.TextPrimary, textAlign = TextAlign.End)
     }
 }
 
