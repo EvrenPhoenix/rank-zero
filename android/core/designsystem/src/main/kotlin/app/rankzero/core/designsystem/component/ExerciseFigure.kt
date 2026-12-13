@@ -173,17 +173,37 @@ private fun jog() = ExerciseAnim(
 
 fun hasIllustration(exerciseId: String) = exerciseId in ANIMS
 
-private val DiscFill = listOf(Color(0xFF1B2656), Color(0xFF111938))
+/** The disc is a clear bubble: deep water inside, lit from the top left. */
+private val DiscFill = listOf(Color(0xFF16364F), Color(0xFF0A1A2C))
 
 private val drawDisc: CacheDrawScope.() -> DrawResult = {
     val side = minOf(size.width, size.height)
     val c = Offset(size.width / 2f, size.height / 2f)
-    val fill = Brush.radialGradient(DiscFill, c, side / 2f)
-    val edge = Stroke(1.dp.toPx())
-    val edgeRadius = side / 2f - 0.5.dp.toPx()
+    val r = side / 2f
+    val fill = Brush.radialGradient(DiscFill, c + Offset(-r * 0.25f, -r * 0.3f), r * 1.25f)
+    val rimWidth = 1.dp.toPx()
+    val rim = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.45f),
+        0.45f to Color.White.copy(alpha = 0.08f),
+        1f to RzColors.Cyan.copy(alpha = 0.38f),
+        startY = c.y - r,
+        endY = c.y + r,
+    )
+    val glintInset = r * 0.16f
+    val glint = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
     onDrawBehind {
-        drawCircle(fill, side / 2f, c)
-        drawCircle(RzColors.Cyan.copy(alpha = 0.25f), edgeRadius, c, style = edge)
+        drawCircle(fill, r, c)
+        drawCircle(rim, r - rimWidth / 2f, c, style = Stroke(rimWidth))
+        // The bubble's glint: a short curve of light inside the top-left rim.
+        drawArc(
+            Color.White.copy(alpha = 0.32f),
+            startAngle = 200f,
+            sweepAngle = 48f,
+            useCenter = false,
+            topLeft = Offset(c.x - r + glintInset, c.y - r + glintInset),
+            size = Size((r - glintInset) * 2f, (r - glintInset) * 2f),
+            style = glint,
+        )
     }
 }
 
@@ -235,7 +255,7 @@ private fun DrawScope.drawProp(prop: Prop, p: (Offset) -> Offset, scale: Float, 
 }
 
 private fun DrawScope.drawFigure(f: Pose, p: (Offset) -> Offset, scale: Float) {
-    val brush = Brush.linearGradient(listOf(RzColors.Cyan, RzColors.Violet), p(f.head), p(f.foot))
+    val brush = Brush.linearGradient(listOf(RzColors.Cyan, RzColors.Azure), p(f.head), p(f.foot))
     val w = 4f * scale
     fun bone(a: Offset, b: Offset, alpha: Float = 1f) = drawLine(brush, p(a), p(b), w, StrokeCap.Round, alpha = alpha)
     // far-side limbs first, dimmer

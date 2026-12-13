@@ -373,7 +373,7 @@ private fun RiftWindow(party: PartyDto, onShare: (() -> Unit)?) {
         )
         // HP drains in violet; once sealed the bar fills with the cyan-to-violet seal.
         if (cleared) EnergyBar(1f, Modifier.fillMaxWidth())
-        else EnergyBar(if (r.hp == 0) 0f else left / r.hp.toFloat(), Modifier.fillMaxWidth(), color = RzColors.Violet)
+        else EnergyBar(if (r.hp == 0) 0f else left / r.hp.toFloat(), Modifier.fillMaxWidth(), color = RzColors.Azure)
         Text(
             stringResource(if (cleared) R.string.party_rift_cleared else R.string.party_rift_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -401,7 +401,7 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                 )
                 if (tags.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
-                    Text(tags.joinToString(" · "), color = RzColors.Violet, style = MaterialTheme.typography.labelSmall)
+                    Text(tags.joinToString(" · "), color = RzColors.Azure, style = MaterialTheme.typography.labelSmall)
                 }
             }
             Text(

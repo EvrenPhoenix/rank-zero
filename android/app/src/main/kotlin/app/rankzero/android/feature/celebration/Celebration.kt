@@ -114,6 +114,7 @@ private fun Notice(label: String, title: String, body: String?, onDismiss: () ->
         SystemWindow(
             label = label,
             emphasis = true,
+            solid = true,
             // Taps on the window itself don't fall through to the dimmed backdrop.
             modifier = Modifier.fillMaxWidth().clickable(interactionSource = noRipple, indication = null) {},
         ) {
@@ -151,7 +152,7 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                SystemLabel(term("rank_up"), color = RzColors.Violet)
+                SystemLabel(term("rank_up"), color = RzColors.Azure)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     RankBadge(from, size = 64.dp, modifier = Modifier.graphicsLayer { alpha = 1f - reveal.value * 0.6f })
                     Text("→", style = MaterialTheme.typography.displaySmall, color = RzColors.TextMuted)

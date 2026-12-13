@@ -10,8 +10,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 
 private val RzColorScheme = darkColorScheme(
     primary = RzColors.Cyan,
-    onPrimary = RzColors.Void,
-    secondary = RzColors.Violet,
+    onPrimary = RzColors.OnWater,
+    secondary = RzColors.Azure,
     onSecondary = RzColors.TextPrimary,
     tertiary = RzColors.Magenta,
     background = RzColors.Void,
