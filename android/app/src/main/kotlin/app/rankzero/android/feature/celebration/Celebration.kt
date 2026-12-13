@@ -1,8 +1,12 @@
 package app.rankzero.android.feature.celebration
 
+import android.graphics.Bitmap
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,6 +31,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -50,8 +55,10 @@ import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.Rank
 import app.rankzero.core.designsystem.component.RankBadge
+import app.rankzero.core.designsystem.component.RisingBubbles
 import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.systemBackdrop
 import app.rankzero.core.designsystem.theme.RzColors
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -111,6 +118,7 @@ private fun Notice(label: String, title: String, body: String?, onDismiss: () ->
             .padding(20.dp),
         contentAlignment = Alignment.Center,
     ) {
+        RisingBubbles()
         SystemWindow(
             label = label,
             emphasis = true,
@@ -139,24 +147,26 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
     val before = data["statsBefore"]?.jsonObject
     val after = data["statsAfter"]?.jsonObject
     val reveal = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { reveal.animateTo(1f, tween(1400)) }
+    // The new badge surfaces like a bubble: it swells past full size once and settles.
+    LaunchedEffect(Unit) { reveal.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 120f)) }
     val layer = rememberGraphicsLayer()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Full screen and solid, so the card that gets shared is exactly what's on screen.
-    Box(Modifier.fillMaxSize().background(RzColors.Void).safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    // Full screen deep water; the shared card is what's on screen, put on its own deep water (onWater).
+    Box(Modifier.fillMaxSize().systemBackdrop().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        RisingBubbles()
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The captured card keeps the screen's 20dp margins, so the shared image has its own frame.
             Column(
-                Modifier.fillMaxWidth().drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }.background(RzColors.Void).padding(20.dp),
+                Modifier.fillMaxWidth().drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }.padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 SystemLabel(term("rank_up"), color = RzColors.Azure)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    RankBadge(from, size = 64.dp, modifier = Modifier.graphicsLayer { alpha = 1f - reveal.value * 0.6f })
+                    RankBadge(from, size = 64.dp, modifier = Modifier.graphicsLayer { alpha = 1f - reveal.value.coerceIn(0f, 1f) * 0.6f })
                     Text("→", style = MaterialTheme.typography.displaySmall, color = RzColors.TextMuted)
-                    RankBadge(to, size = 110.dp, modifier = Modifier.graphicsLayer { scaleX = 0.5f + reveal.value / 2; scaleY = 0.5f + reveal.value / 2; alpha = reveal.value })
+                    RankBadge(to, size = 110.dp, modifier = Modifier.graphicsLayer { scaleX = 0.5f + reveal.value / 2; scaleY = 0.5f + reveal.value / 2; alpha = reveal.value.coerceIn(0f, 1f) })
                 }
                 Text(systemLine("rank_up_line"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary, textAlign = TextAlign.Center)
                 if (before != null && after != null) {
@@ -180,9 +190,31 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
                 Text(term("app_name") + " · " + term("tagline"), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlowButton(stringResource(R.string.action_share), onClick = { scope.launch { shareImage(context, layer.toImageBitmap().asAndroidBitmap(), "rank-up.png") } }, modifier = Modifier.fillMaxWidth())
+                GlowButton(stringResource(R.string.action_share), onClick = { scope.launch { shareImage(context, onWater(layer.toImageBitmap().asAndroidBitmap()), "rank-up.png") } }, modifier = Modifier.fillMaxWidth())
                 LineButton(stringResource(R.string.action_continue), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
             }
         }
     }
+}
+
+/** The shared card on its own deep water (on screen it floats on the screen's backdrop, so it is captured clear). */
+private fun onWater(card: Bitmap): Bitmap {
+    // A hardware bitmap can't be drawn on a software canvas: copy it first.
+    val source = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && card.config == Bitmap.Config.HARDWARE) card.copy(Bitmap.Config.ARGB_8888, false) else card
+    val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(out)
+    val water = android.graphics.Paint().apply {
+        shader = LinearGradient(
+            0f,
+            0f,
+            0f,
+            out.height.toFloat(),
+            intArrayOf(0xFF0B2B40.toInt(), 0xFF061A2C.toInt(), RzColors.Void.toArgb()),
+            floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+    canvas.drawRect(0f, 0f, out.width.toFloat(), out.height.toFloat(), water)
+    canvas.drawBitmap(source, 0f, 0f, null)
+    return out
 }

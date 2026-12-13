@@ -98,6 +98,8 @@ Glass (all white or aqua over the backdrop, so it adapts to what is behind it):
 - Progress fills keep a 900 ms ease-out (overshoot would misstate progress).
 - The tab bubble follows the finger with an exponential glide, stretches 28% along its travel
   and flattens 8% (it keeps its volume), then settles.
+- Screens opened on top: fade in and rise a fourteenth of the screen (spring damping 0.85,
+  stiffness 500); the screen beneath fades and eases back to 97%. Back reverses it.
 - What stays still: text and icons inside a surface, the backdrop, the dock itself.
 - The phone's remove-animations setting makes every transition instant. Celebration bubbles
   check `loopsAllowed()` and end on their own within about 4 s.
@@ -116,5 +118,8 @@ Glass (all white or aqua over the backdrop, so it adapts to what is behind it):
 
 1. Design system and tab dock: colours, glass panels, droplet and glass buttons, bubble tab,
    bars, rings, badges, chips, switch, stepper, backdrop, rise-in. This changes every screen at once.
-2. Per-screen details: screen transitions (rise in, sink out), celebrations with rising
-   bubbles, and anything a screen draws itself.
+2. Per-screen details (#101): screens opened on top rise in and sink away on Back, with the
+   screen beneath easing back to 97%; level-up, title and rank-up notices release a short rise
+   of bubbles (`RisingBubbles`); the rank-up badge surfaces with a bubble's swell; chat bubbles,
+   title pills and medallions, the share card, the send button and the rest timer use glass,
+   bubbles and droplets (`Modifier.droplet`).

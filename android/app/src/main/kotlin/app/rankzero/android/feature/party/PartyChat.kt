@@ -1,10 +1,8 @@
 package app.rankzero.android.feature.party
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -41,11 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -80,7 +74,10 @@ import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.StatusDot
 import app.rankzero.core.designsystem.component.SystemStatus
+import app.rankzero.core.designsystem.component.droplet
+import app.rankzero.core.designsystem.component.glass
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
+import app.rankzero.core.designsystem.component.waterBubble
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
@@ -511,15 +508,19 @@ private fun MessageRow(
     }
 }
 
-private val BubbleShape = RoundedCornerShape(16.dp)
+private val BubbleShape = RoundedCornerShape(18.dp)
+private val MineTint = Brush.verticalGradient(listOf(RzColors.Cyan.copy(alpha = 0.14f), RzColors.Azure.copy(alpha = 0.08f)))
 
 @Composable
 private fun TextBubble(text: String, mine: Boolean) {
-    val edge = if (mine) RzColors.Cyan.copy(alpha = 0.45f) else RzColors.Hairline
-    val fill = if (mine) RzColors.Cyan.copy(alpha = 0.10f) else RzColors.Panel
+    // Water look: everyone's messages are clear glass; mine hold a little aqua water.
     Text(
         text,
-        Modifier.widthIn(max = 280.dp).border(BorderStroke(1.dp, edge), BubbleShape).background(fill, BubbleShape).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier
+            .widthIn(max = 280.dp)
+            .then(if (mine) Modifier.background(MineTint, BubbleShape) else Modifier)
+            .glass(BubbleShape, emphasis = mine)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         color = RzColors.TextPrimary,
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -529,7 +530,7 @@ private fun TextBubble(text: String, mine: Boolean) {
 private fun SignalBubble(signal: String, mine: Boolean) {
     val color = if (mine) RzColors.Cyan else RzColors.Azure
     Row(
-        Modifier.border(BorderStroke(1.dp, color.copy(alpha = 0.5f)), CircleShape).background(color.copy(alpha = 0.10f), CircleShape).padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.waterBubble(tint = color).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatusDot(color, pulsing = false)
@@ -570,21 +571,20 @@ private fun Composer(ui: ChatUi, onDraft: (String) -> Unit, onSend: () -> Unit, 
     }
 }
 
-/** Round gradient button with an up arrow; a dim disc until there's something to send. */
+/** A round droplet with an up arrow; a clear glass bubble until there's something to send. */
 @Composable
 private fun SendButton(enabled: Boolean, onSend: () -> Unit) {
     val label = stringResource(R.string.chat_send)
     Box(
         Modifier
             .size(52.dp)
-            .dropShadow(CircleShape, Shadow(radius = 14.dp, color = RzColors.Cyan, alpha = if (enabled) 0.3f else 0f))
+            .then(if (enabled) Modifier.droplet(CircleShape) else Modifier.glass(CircleShape))
             .clip(CircleShape)
-            .background(if (enabled) Brush.linearGradient(listOf(RzColors.ButtonStart, RzColors.ButtonEnd)) else SolidColor(RzColors.Track))
             .clickable(enabled = enabled, role = Role.Button, onClick = onSend)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        RzIconView(RzIcon.SEND, if (enabled) Color.White else RzColors.TextFaint, size = 22.dp)
+        RzIconView(RzIcon.SEND, if (enabled) RzColors.OnWater else RzColors.TextFaint, size = 22.dp)
     }
 }
 
@@ -594,8 +594,8 @@ private fun SignalChip(signal: String, onClick: () -> Unit) {
     Box(
         Modifier
             .defaultMinSize(minHeight = 44.dp)
-            .border(BorderStroke(1.dp, RzColors.Azure.copy(alpha = 0.6f)), CircleShape)
-            .background(Color.Transparent, CircleShape)
+            .glass(CircleShape)
+            .clip(CircleShape)
             .clickable(role = Role.Button) {
                 haptics.tick()
                 onClick()
