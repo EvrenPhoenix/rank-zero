@@ -85,7 +85,9 @@ android {
             initWith(getByName("staging"))
             versionNameSuffix = "-e2e"
             matchingFallbacks += listOf("staging", "release")
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8787/\"")
+            // The phone's own port 8787, which `adb reverse` carries to the computer's Worker: no
+            // network between them needed (an emulator's can fail to come up).
+            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8787/\"")
             buildConfigField("boolean", "DEV_SIGN_IN", "true")
         }
     }

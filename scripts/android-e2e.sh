@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Signs in to the optimised e2e build (build type "e2e": R8 like staging, talks to a local Worker
-# at 10.0.2.2:8787, the emulator's name for the computer it runs on) and walks the app the way a
+# at 127.0.0.1:8787 on the phone, which `adb reverse` carries to the computer's port) and walks the app the way a
 # Challenger's first day goes, failing on a crash, an ANR or a screen that never shows:
 #   1. makes a Challenger on the local Worker (profile, schedule with today a training day, the
 #      Awakening), so the app opens on Home;
@@ -107,6 +107,10 @@ for scale in window_animation_scale transition_animation_scale animator_duration
 done
 adb uninstall "$pkg" > /dev/null 2>&1 || true
 adb install -g "$apk" > /dev/null || fail "the APK did not install"
+# The app's 127.0.0.1:8787 goes over adb to the Worker's port here, emulator network or not.
+port=${api%/}
+port=${port##*:}
+adb reverse tcp:8787 "tcp:$port" > /dev/null || fail "adb reverse to the Worker failed"
 adb logcat -c
 
 # 2. Intro, then the test sign-in.
