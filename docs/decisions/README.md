@@ -18,3 +18,4 @@ One file per decision: context → decision → consequences. Never rewrite an a
 | [0012](0012-android-auth-and-offline.md) | Android sign-in, sessions and offline-first sync |
 | [0013](0013-ai-quests.md) | AI-tuned quests: a closed menu of safe adjustments to the rule quest |
 | [0014](0014-parties-and-rifts.md) | Phase 2: parties, weekly Rift, party chat, nudges, share cards, matchmaking |
+| [0015](0015-rank-milestones-reachable.md) | Rank milestones stay reachable past their stage and with limitations |

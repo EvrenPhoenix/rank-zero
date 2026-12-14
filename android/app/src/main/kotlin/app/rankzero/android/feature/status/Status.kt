@@ -219,8 +219,9 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
             add(Goal(bestStreak >= n.minBestStreak, stringResource(R.string.status_need_streak, n.minBestStreak), stringResource(R.string.status_need_now, bestStreak.coerceAtMost(n.minBestStreak), n.minBestStreak)))
         }
         n.bests.forEach { b ->
-            val ex = gameData.config.stage(Track.valueOf(b.track.uppercase()), b.minStage)
-            add(Goal(b.met, stringResource(R.string.status_need_best, exerciseName(ex.id), amountText(b.minAmount, ex.unit.name.lowercase(), ex.perSide)), null))
+            // As this Challenger can meet it: past the milestone's exercise, or the last one their limitations allow.
+            val ex = gameData.config.stage(Track.valueOf(b.track.uppercase()), b.stage ?: b.minStage)
+            add(Goal(b.met, stringResource(R.string.status_need_best, exerciseName(ex.id), amountText(b.amount ?: b.minAmount, ex.unit.name.lowercase(), ex.perSide)), null))
         }
     }
     val met = items.count { it.ok }
