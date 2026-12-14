@@ -61,12 +61,29 @@ describe("deployed config keeps AI off", () => {
         vars: Record<string, string>;
         ratelimits?: unknown[];
         queues?: { producers?: { binding: string; queue: string }[] };
+        durable_objects?: { bindings: { name: string; class_name: string }[] };
       }
     >;
   };
 
   it.each(["staging", "production"])("%s has rate limits", (name) => {
     expect(config.env[name]!.ratelimits?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each(["staging", "production"])(
+    "%s binds the party chat room (Durable Object bindings aren't inherited)",
+    (name) => {
+      expect(config.env[name]!.durable_objects?.bindings).toContainEqual({
+        name: "PARTY_ROOM",
+        class_name: "PartyRoom",
+      });
+    },
+  );
+
+  it("production keeps magic-link sign-in off (its tokens go to the logs) and never hands tokens back", () => {
+    expect(config.env.production!.vars.MAGIC_LINKS_ENABLED).toBe("false");
+    expect(config.env.production!.vars.APP_ENV).toBe("production");
+    expect(config.env.staging!.vars.APP_ENV).not.toBe("dev");
   });
 
   it("production keeps AI off", () => {
