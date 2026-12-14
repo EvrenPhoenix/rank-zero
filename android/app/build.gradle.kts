@@ -136,5 +136,6 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.room.runtime) // WriteTransactionTest opens an in-memory database
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
