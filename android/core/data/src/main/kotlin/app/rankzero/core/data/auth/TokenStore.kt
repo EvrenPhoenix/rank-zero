@@ -6,7 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import app.rankzero.core.data.system.safePreferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.security.KeyStore
@@ -17,7 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.sessionStore by preferencesDataStore(name = "session")
+private val Context.sessionStore by safePreferencesDataStore(name = "session")
 
 /** Persists the refresh token, encrypted with a non-exportable AES-GCM key in the Android Keystore. */
 interface TokenStore {
