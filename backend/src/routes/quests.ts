@@ -6,11 +6,11 @@ import { AppError, ErrorResponseSchema } from "../lib/errors";
 import { localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
-import { applyOps, ensureQuest, type StoredQuest } from "../services/game";
+import { applyOps, ensureQuest, type StoredQuest, type SyncOp } from "../services/game";
 import { getBests, getOwnedTitles, getSettings, getStats, getTimezone, getTracks } from "../services/player";
 import { recordRiftHits } from "../services/rift";
 import { buildStatus } from "../services/status";
-import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema } from "./schemas";
+import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema, UnreadableOpSchema } from "./schemas";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const errors = {
@@ -56,7 +56,7 @@ questRoutes.openapi(
     tags: ["game"],
     security,
     summary: "Apply offline actions (idempotent by opId) and get results",
-    request: { body: json(z.object({ ops: z.array(SyncOpSchema).max(200) })) },
+    request: { body: json(z.object({ ops: z.array(z.union([SyncOpSchema, UnreadableOpSchema])).max(200) })) },
     responses: {
       200: {
         description: "Applied",
@@ -76,7 +76,15 @@ questRoutes.openapi(
   async (c) => {
     const userId = c.get("userId");
     const today = localDate(await getTimezone(c.env.DB, userId));
-    const { ops } = c.req.valid("json");
+    // Each op is read on its own: one the server can't read is skipped, so the phone drops it.
+    // Failing the whole batch would block every action after it for good (the phone retries it).
+    const ops: SyncOp[] = [];
+    const unreadable: { opId: string; reason: string }[] = [];
+    for (const op of c.req.valid("json").ops) {
+      const read = SyncOpSchema.safeParse(op);
+      if (read.success) ops.push(read.data);
+      else unreadable.push({ opId: op.opId, reason: "The server can't read this action." });
+    }
     const r = await applyOps(c.env.DB, userId, ops, today);
     // Party Rift: synced quests hit this week's boss (and may clear it, adding XP before status is built).
     await recordRiftHits(c.env.DB, userId, r.dates);
@@ -102,7 +110,7 @@ questRoutes.openapi(
     return c.json(
       {
         applied: r.applied,
-        skipped: r.skipped,
+        skipped: [...unreadable, ...r.skipped],
         events: r.events,
         quests: quests.map(view),
         status: await buildStatus(c.env.DB, userId, today),

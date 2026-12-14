@@ -244,6 +244,22 @@ describe("daily quests", () => {
     expect(todayOf(o.body!, before.date).exercises[0]!.amounts).toEqual(before.exercises[0]!.amounts.map((a) => a + 1));
   });
 
+  it("an action the server can't read is skipped, and the rest of the batch still applies", async () => {
+    const u = await awakenedUser();
+    const q = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const [first, ...rest] = completeOps(q);
+    // Out of range (a 2.5-hour set), and a kind of action from a newer app.
+    const tooLong = { opId: opId(), type: "set_done", date: q.date, position: 0, setIndex: 0, amount: 9000 };
+    const newer = { opId: opId(), type: "photo_added", date: q.date };
+    const r = await call("/v1/sync", { token: u.accessToken, body: { ops: [first, tooLong, newer, ...rest] } });
+    expect(r.status).toBe(200);
+    expect(r.body!.skipped).toEqual([
+      { opId: tooLong.opId, reason: "The server can't read this action." },
+      { opId: newer.opId, reason: "The server can't read this action." },
+    ]);
+    expect(r.body!.applied).toEqual([first!, ...rest].map((o) => o.opId));
+  });
+
   it("implausible numbers are capped and flagged (no XP farming)", async () => {
     const u = await awakenedUser();
     const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;

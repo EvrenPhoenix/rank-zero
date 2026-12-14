@@ -284,7 +284,7 @@ internal fun ExerciseContent(
                     { value = it },
                     less = if (timed) stringResource(R.string.a11y_less_time) else fewerOf(R.string.a11y_reps_unit),
                     more = if (timed) stringResource(R.string.a11y_more_time) else moreOf(R.string.a11y_reps_unit),
-                    max = e.amounts[i] * 3,
+                    max = adjustMax(e.amounts[i], timed),
                     // A walk or jog moves by the minute (as its ladder does), a hold by 5 seconds, reps one at a time.
                     step = if (!timed) 1 else if (e.amounts[i] >= 120) 60 else 5,
                     text = if (timed) clockText(value) else value.toString(),
@@ -294,6 +294,13 @@ internal fun ExerciseContent(
         }
     }
 }
+
+/**
+ * The most a set can be adjusted to: 3× its prescription (the server's plausibility check), and
+ * never past what the server accepts for one set (200 reps, 2 hours): an action it can't read
+ * is dropped.
+ */
+internal fun adjustMax(amount: Int, timed: Boolean) = minOf(amount * 3, if (timed) 7200 else 200)
 
 /**
  * The finish moment: XP pops in, then one button to keep the run going (straight into the next
