@@ -1258,7 +1258,8 @@
                 "properties": {
                   "idToken": {
                     "type": "string",
-                    "minLength": 20
+                    "minLength": 20,
+                    "maxLength": 8192
                   }
                 },
                 "required": [
@@ -1498,7 +1499,8 @@
                 "properties": {
                   "refreshToken": {
                     "type": "string",
-                    "minLength": 20
+                    "minLength": 20,
+                    "maxLength": 200
                   }
                 },
                 "required": [
@@ -1566,7 +1568,8 @@
                 "properties": {
                   "refreshToken": {
                     "type": "string",
-                    "minLength": 20
+                    "minLength": 20,
+                    "maxLength": 200
                   }
                 },
                 "required": [
@@ -1732,7 +1735,8 @@
                 "type": "object",
                 "properties": {
                   "username": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 20
                   },
                   "avatarId": {
                     "type": "string",
@@ -1879,7 +1883,8 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 7
-                    }
+                    },
+                    "maxItems": 7
                   },
                   "reminderTime": {
                     "type": [
@@ -2052,7 +2057,7 @@
             "bearer": []
           }
         ],
-        "summary": "Submit the Awakening test: sets starting stages, stats and Rank E",
+        "summary": "Submit the Awakening test: sets starting stages, stats and Rank F",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2222,7 +2227,8 @@
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "maxLength": 64
                   }
                 },
                 "required": [

@@ -129,7 +129,7 @@ meRoutes.openapi(
     request: {
       body: json(
         z.object({
-          username: z.string(),
+          username: z.string().max(20),
           avatarId: z.enum(AVATAR_IDS),
           visibility: z.enum(["public", "friends", "private"]).default("friends"),
           birthYear: z.number().int().min(1900).max(2100),
@@ -185,7 +185,7 @@ meRoutes.openapi(
           goals: z.array(z.enum(GOALS)).max(6),
           limitations: z.array(LimitationEnum).max(6),
           limitationsNote: z.string().max(200).nullable().optional(),
-          trainingDays: z.array(z.number().int().min(1).max(7)),
+          trainingDays: z.array(z.number().int().min(1).max(7)).max(7),
           reminderTime: z
             .string()
             .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
@@ -302,7 +302,7 @@ meRoutes.openapi(
     path: "/v1/awakening",
     tags: ["game"],
     security,
-    summary: "Submit the Awakening test: sets starting stages, stats and Rank E",
+    summary: "Submit the Awakening test: sets starting stages, stats and Rank F",
     request: {
       body: json(
         z.object({
@@ -406,7 +406,7 @@ meRoutes.openapi(
     tags: ["me"],
     security,
     summary: "Equip an unlocked title (or null to clear)",
-    request: { body: json(z.object({ titleId: z.string().nullable() })) },
+    request: { body: json(z.object({ titleId: z.string().max(64).nullable() })) },
     responses: {
       200: { description: "Equipped", ...json(z.object({ equippedTitleId: z.string().nullable() })) },
       ...errors,

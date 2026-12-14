@@ -22,6 +22,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 - AI quest tuning (ADR-0013): only via the hourly cron and check-ins, through a queue; nothing is queued or called unless AI is enabled **and** a queue is bound. Caps: 2 attempts per player per day, `AI_DAILY_CAP` per day overall, 20 s timeout, 1 retry. Every attempt is logged in `ai_generations` (status, model, latency, tokens; never the prompt or answer), kept 30 days.
 - The model can only pick from a closed menu (keep / ease 70-90% / light day) and a whitelisted reason line; validation rejects anything else and the rule quest stays. It can never add volume or progression, and no model text reaches the player.
 - All routes have a per-IP limit (`RL_PUBLIC`, 120/min, returns 429 + `Retry-After`).
+- Every text field and list a client can send has a size limit in its schema (`test/request-bounds.test.ts` checks the whole API), so a request can't make the Worker hash, check or store more than it needs.
 
 ## Accounts and sessions
 - Google ID tokens are verified server-side (signature, issuer, audience = our Web client ID, verified email). Magic links are dev/staging only, single-use, 15 minutes, 3 per email per 15 minutes; never emailed in Phase 1 (logged).
