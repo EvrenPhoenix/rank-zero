@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.rankzero.android.R
+import java.util.Locale
 
 /**
  * Game wording by key (generated from shared/game-config/game-strings.en.json
@@ -38,6 +39,26 @@ private fun game(prefix: String, key: String): String = LocalResources.current.g
 @Composable fun titleName(id: String) = game("title_", "${id}_name")
 @Composable fun titleDesc(id: String) = game("title_", "${id}_desc")
 @Composable fun term(key: String) = game("term_", key)
+
+/** A stepper's − and + buttons as a screen reader names them: "Fewer push-ups", "More push-ups". */
+@Composable fun fewerOf(thing: Int) = stringResource(R.string.a11y_fewer, stringResource(thing))
+
+@Composable fun moreOf(thing: Int) = stringResource(R.string.a11y_more, stringResource(thing))
+
+/** A timed amount as shown: "45s" under two minutes, "7:17" from two minutes up (the hold timer counts the same way). */
+fun clockText(seconds: Int): String = if (seconds >= 120) "${seconds / 60}:%02d".format(Locale.ROOT, seconds % 60) else "${seconds}s"
+
+/** A timed amount as a screen reader says it: "45 seconds", "25 minutes", "7 minutes 17 seconds". */
+@Composable
+fun spokenDuration(seconds: Int): String {
+    val m = seconds / 60
+    val s = seconds % 60
+    return when {
+        seconds < 120 -> pluralStringResource(R.plurals.a11y_seconds, seconds, seconds)
+        s == 0 -> pluralStringResource(R.plurals.a11y_minutes, m, m)
+        else -> stringResource(R.string.a11y_minutes_seconds, pluralStringResource(R.plurals.a11y_minutes, m, m), pluralStringResource(R.plurals.a11y_seconds, s, s))
+    }
+}
 
 /** "6 reps", "6 each side", "45s", "10 min". */
 @Composable

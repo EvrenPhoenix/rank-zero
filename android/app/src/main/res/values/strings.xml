@@ -332,6 +332,24 @@
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
     </plurals>
+    <!-- A stepper's − and + buttons: "Fewer push-ups", "More push-ups" -->
+    <string name="a11y_fewer">Fewer %1$s</string>
+    <string name="a11y_more">More %1$s</string>
+    <string name="a11y_pushups">push-ups</string>
+    <string name="a11y_squats">squats</string>
+    <string name="a11y_crunches">crunches</string>
+    <string name="a11y_minutes_unit">minutes</string>
+    <string name="a11y_reps_unit">reps</string>
+    <string name="a11y_less_time">Less time</string>
+    <string name="a11y_more_time">More time</string>
+    <string name="a11y_hour_earlier">An hour earlier</string>
+    <string name="a11y_hour_later">An hour later</string>
+    <plurals name="a11y_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <!-- "7 minutes 17 seconds" -->
+    <string name="a11y_minutes_seconds">%1$s %2$s</string>
     <string name="a11y_report_or_block">Report or block</string>
     <string name="a11y_retry">Send again</string>
     <string name="a11y_take_off">take it off</string>

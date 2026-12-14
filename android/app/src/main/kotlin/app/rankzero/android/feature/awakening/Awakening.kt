@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +40,8 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.ui.amountText
 import app.rankzero.android.ui.exerciseName
+import app.rankzero.android.ui.fewerOf
+import app.rankzero.android.ui.moreOf
 import app.rankzero.android.ui.systemLine
 import app.rankzero.android.ui.term
 import app.rankzero.core.data.network.AwakeningRequest
@@ -136,24 +139,33 @@ internal fun AwakeningContent(
         }
         when (ui.step) {
             AwkStep.PUSH -> TestStep(R.string.awk_pushups_title, R.string.awk_pushups_help, "full_pushup") {
-                Stepper(ui.pushups, { v -> onEdit { it.copy(pushups = v, partial = false) } }, max = 200, wide = true)
+                Stepper(ui.pushups, { v -> onEdit { it.copy(pushups = v, partial = false) } }, fewerOf(R.string.a11y_pushups), moreOf(R.string.a11y_pushups), max = 200, wide = true)
                 Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RzChip(stringResource(R.string.awk_pushups_zero), ui.pushups == 0 && !ui.partial, { onEdit { it.copy(pushups = 0, partial = false) } }, Modifier.weight(1f), role = Role.RadioButton)
                     RzChip(stringResource(R.string.awk_pushups_partial), ui.partial, { onEdit { it.copy(pushups = 0, partial = true) } }, Modifier.weight(1f), role = Role.RadioButton)
                 }
             }
             AwkStep.LEGS -> TestStep(R.string.awk_squats_title, R.string.awk_squats_help, "bodyweight_squat") {
-                Stepper(ui.squats, { v -> onEdit { it.copy(squats = v) } }, max = 300, wide = true)
+                Stepper(ui.squats, { v -> onEdit { it.copy(squats = v) } }, fewerOf(R.string.a11y_squats), moreOf(R.string.a11y_squats), max = 300, wide = true)
             }
             AwkStep.CORE -> TestStep(R.string.awk_core_title, R.string.awk_core_help, "crunch") {
-                Stepper(ui.core, { v -> onEdit { it.copy(core = v) } }, max = 300, wide = true)
+                Stepper(ui.core, { v -> onEdit { it.copy(core = v) } }, fewerOf(R.string.a11y_crunches), moreOf(R.string.a11y_crunches), max = 300, wide = true)
             }
             AwkStep.CARDIO -> TestStep(R.string.awk_cardio_title, R.string.awk_cardio_help, if (ui.jog) "easy_jog" else "easy_walk") {
                 Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RzChip(stringResource(R.string.awk_walk), !ui.jog, { onEdit { it.copy(jog = false) } }, Modifier.weight(1f), role = Role.RadioButton)
                     RzChip(stringResource(R.string.awk_jog), ui.jog, { onEdit { it.copy(jog = true) } }, Modifier.weight(1f), role = Role.RadioButton)
                 }
-                Stepper(ui.cardioMinutes, { v -> onEdit { it.copy(cardioMinutes = v) } }, max = 180, step = 1, suffix = " min", wide = true)
+                Stepper(
+                    ui.cardioMinutes,
+                    { v -> onEdit { it.copy(cardioMinutes = v) } },
+                    fewerOf(R.string.a11y_minutes_unit),
+                    moreOf(R.string.a11y_minutes_unit),
+                    max = 180,
+                    text = stringResource(R.string.amount_minutes, ui.cardioMinutes),
+                    spoken = pluralStringResource(R.plurals.a11y_minutes, ui.cardioMinutes, ui.cardioMinutes),
+                    wide = true,
+                )
             }
             AwkStep.RESULT -> ui.result?.let { AwakeningResult(it, busy = ui.busy, unitOf = unitOf, onBegin = onFinish) }
         }
