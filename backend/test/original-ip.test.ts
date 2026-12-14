@@ -11,7 +11,9 @@ describe("original IP guard", () => {
     ...Object.entries(gameStrings.exercises),
     ...Object.entries(gameStrings.titles),
     // The app's plain UI text (buttons, settings, errors) reads the same way.
-    ...[...appStrings.matchAll(/<string name="([^"]+)"[^>]*>([\s\S]*?)<\/string>/g)].map(([, k, v]) => [`app:${k}`, v ?? ""] as const),
+    ...[...appStrings.matchAll(/<string name="([^"]+)"[^>]*>([\s\S]*?)<\/string>/g)].map(
+      ([, k, v]) => [`app:${k}`, v ?? ""] as const,
+    ),
   ];
 
   it.each(banned.terms)("game wording never uses %j", (term) => {
