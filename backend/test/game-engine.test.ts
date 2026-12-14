@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_SET } from "../src/services/game";
 import {
   addDays,
   applySession,
@@ -9,7 +10,12 @@ import {
   gameConfig as cfg,
   generateQuest,
   isoWeekday,
+  LIMITATIONS,
+  milestoneAmount,
+  milestoneNow,
   newTitles,
+  stageDef,
+  topStage,
   titleProgress,
   placeAwakening,
   questBonusXp,
@@ -319,6 +325,88 @@ describe("ranks and titles", () => {
       evaluateRank({ level: 3, bests: [{ track: "push", stage: 5, amount: 1 }], bestStreak: 0, currentRank: "E" }),
     ).toBe("D");
     expect(evaluateRank({ level: 1, bests: [], bestStreak: 0, currentRank: "C" })).toBe("C");
+  });
+  it("a milestone counts past its stage: the same amount in the same unit, else the same share of the target", () => {
+    const plank = { track: "core" as const, minStage: 3, minAmount: 120 }; // rank A: Plank 2:00
+    expect(milestoneAmount(plank, 2, [])).toBeNull(); // before its stage: no
+    expect(milestoneAmount(plank, 3, [])).toBe(120);
+    expect(milestoneAmount(plank, 4, [])).toBe(30); // sit-ups: twice the 15 target
+    expect(milestoneAmount(plank, 5, [])).toBe(60); // hollow hold: twice the 30 s target
+    expect(milestoneAmount(plank, 6, [])).toBe(24); // V-ups: twice the 12 target
+    const fullPushups = { track: "push" as const, minStage: 5, minAmount: 25 }; // rank B: 25 of a 12 target
+    expect(milestoneAmount(fullPushups, 6, [])).toBe(21); // diamond: the same share of a 10 target
+    const easyJog = { track: "cardio" as const, minStage: 3, minAmount: 2700 }; // rank A: 45 min
+    expect(milestoneAmount(easyJog, 4, [])).toBe(2700); // a harder run: the same 45 min, not 67
+    // Rank A once past planks: the old rule compared 60 s of hollow hold with 120 s of plank.
+    const a = {
+      level: 35,
+      bestStreak: 30,
+      currentRank: "B" as const,
+      bests: [
+        { track: "push" as const, stage: 6, amount: 15 },
+        { track: "legs" as const, stage: 5, amount: 10 },
+        { track: "core" as const, stage: 5, amount: 60 },
+        { track: "cardio" as const, stage: 4, amount: 2700 },
+      ],
+    };
+    expect(evaluateRank(a)).toBe("A");
+    expect(evaluateRank({ ...a, bests: a.bests.map((b) => (b.track === "core" ? { ...b, amount: 59 } : b)) })).toBe(
+      "B",
+    );
+  });
+  it("when limitations stop the ladder before a milestone, its last allowed stage counts", () => {
+    const jog = { track: "cardio" as const, minStage: 3, minAmount: 1200 }; // rank C: Easy jog 20:00
+    expect(topStage(cfg, "cardio", ["knees"])).toBe(1); // brisk walk
+    expect(milestoneAmount(jog, 1, ["knees"])).toBe(1500); // 1x the brisk walk's 25 min target
+    expect(milestoneAmount(jog, 0, ["knees"])).toBeNull(); // only the last stage they reach
+    expect(milestoneAmount(jog, 1, [])).toBeNull(); // without limitations, the jog it is
+    const c = {
+      level: 10,
+      bestStreak: 0,
+      currentRank: "D" as const,
+      bests: [
+        { track: "push" as const, stage: 5, amount: 10 },
+        { track: "cardio" as const, stage: 1, amount: 1500 },
+      ],
+    };
+    expect(evaluateRank({ ...c, limitations: ["knees"] })).toBe("C");
+    expect(evaluateRank(c)).toBe("D");
+  });
+  it("every rank and title milestone can be met on the last stage any limitations allow, within one set", () => {
+    const milestones = [
+      ...cfg.ranks.flatMap((r) => r.bests),
+      ...cfg.titles.flatMap((t) => (t.condition.type === "best" ? [t.condition] : [])),
+    ];
+    for (let mask = 0; mask < 1 << LIMITATIONS.length; mask++) {
+      const limitations = LIMITATIONS.filter((_, i) => mask & (1 << i));
+      for (const m of milestones) {
+        // the last stage they reach, and on the way there every stage from the milestone's own
+        const top = topStage(cfg, m.track, limitations);
+        for (let stage = Math.min(m.minStage, top); stage <= top; stage++) {
+          const def = stageDef(cfg, m.track, stage);
+          const need = milestoneAmount(m, stage, limitations);
+          const what = `${m.track} ${m.minStage}/${m.minAmount} on stage ${stage} with ${limitations.join("+")}`;
+          expect(need, what).not.toBeNull();
+          expect(need!, what).toBeLessThanOrEqual(Math.min(3 * def.target.amount, MAX_SET[def.unit]));
+        }
+      }
+    }
+  });
+  it("shows the milestone as the Challenger meets it or works toward it now", () => {
+    const plank = { track: "core" as const, minStage: 3, minAmount: 120 };
+    expect(milestoneNow(plank, { stage: 1, bests: [], limitations: [] })).toEqual({ stage: 3, amount: 120 });
+    expect(milestoneNow(plank, { stage: 6, bests: [], limitations: [] })).toEqual({ stage: 6, amount: 24 });
+    // a later stage that limitations rule out trains on the last allowed one
+    expect(milestoneNow(plank, { stage: 6, bests: [], limitations: ["lower_back"] })).toEqual({
+      stage: 3,
+      amount: 120,
+    });
+    const jog = { track: "cardio" as const, minStage: 3, minAmount: 1200 };
+    expect(milestoneNow(jog, { stage: 0, bests: [], limitations: ["ankles"] })).toEqual({ stage: 1, amount: 1500 });
+    const met = [{ track: "push" as const, stage: 5, amount: 25 }];
+    const full = { track: "push" as const, minStage: 5, minAmount: 25 };
+    expect(milestoneNow(full, { stage: 6, bests: met, limitations: [] })).toEqual({ stage: 5, amount: 25 });
+    expect(milestoneNow(full, { stage: 6, bests: [], limitations: [] })).toEqual({ stage: 6, amount: 21 });
   });
   it("awards titles once", () => {
     const facts = {

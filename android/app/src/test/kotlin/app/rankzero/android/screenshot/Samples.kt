@@ -113,6 +113,28 @@ internal object Samples {
         exercises = emptyList(),
     )
 
+    /**
+     * Rank D, working toward C with bad knees and past full push-ups: the push-up milestone is
+     * counted on diamond push-ups, and the easy jog became the brisk walk their ladder stops at.
+     */
+    fun meAtRankD() = me().let { m ->
+        m.copy(
+            status = m.status!!.copy(
+                level = 7,
+                rank = "D",
+                nextRank = NextRankDto(
+                    rank = "C",
+                    minLevel = 10,
+                    minBestStreak = 0,
+                    bests = listOf(
+                        RankBestDto("push", minStage = 5, minAmount = 10, met = false, stage = 6, amount = 9),
+                        RankBestDto("cardio", minStage = 3, minAmount = 1200, met = true, stage = 1, amount = 1500),
+                    ),
+                ),
+            ),
+        )
+    }
+
     /** The Challenger after 9 quests (Lv. 4, Rank E); with no quests done, a true first day (Lv. 1, Rank F). */
     fun me(questsCompleted: Int = 9) = if (questsCompleted == 0) firstDay() else MeDto(
         userId = "u1",
