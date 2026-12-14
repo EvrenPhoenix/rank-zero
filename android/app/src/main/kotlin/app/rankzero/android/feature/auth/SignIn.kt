@@ -116,7 +116,7 @@ fun SignInScreen(vm: SignInViewModel = hiltViewModel()) {
     val setup = stringResource(R.string.signin_google_setup)
     SignInContent(
         ui,
-        showDev = BuildConfig.DEBUG,
+        showDev = BuildConfig.DEV_SIGN_IN,
         onGoogle = { vm.google(context, setup) },
         onDevSend = { vm.devSend(it) },
         onDevToken = { vm.devToken(it) },
