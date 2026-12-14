@@ -38,6 +38,7 @@ import app.rankzero.android.ui.BackHeader
 import app.rankzero.android.ui.systemLine
 import app.rankzero.android.ui.term
 import app.rankzero.core.data.network.QuestCheckinDto
+import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.designsystem.component.GlowButton
 import app.rankzero.core.designsystem.component.RzChip
@@ -53,7 +54,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class CheckinViewModel @Inject constructor(private val quests: QuestRepository) : ViewModel() {
+class CheckinViewModel @Inject constructor(
+    private val quests: QuestRepository,
+    private val player: PlayerRepository,
+) : ViewModel() {
     private val _saving = MutableStateFlow(false)
     val saving: StateFlow<Boolean> = _saving.asStateFlow()
 
@@ -80,7 +84,7 @@ class CheckinViewModel @Inject constructor(private val quests: QuestRepository) 
         _saving.value = true
         viewModelScope.launch {
             try {
-                quests.checkin(date, energy, soreness, sleep, pain, area.takeIf { it.isNotBlank() })
+                quests.checkin(date, energy, soreness, sleep, pain, area.takeIf { it.isNotBlank() }, player.cachedMe())
                 then()
             } finally {
                 _saving.value = false
