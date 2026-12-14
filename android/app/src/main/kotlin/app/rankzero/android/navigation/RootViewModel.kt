@@ -2,6 +2,7 @@ package app.rankzero.android.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.rankzero.android.notifications.ReminderScheduler
 import app.rankzero.core.data.auth.SessionManager
 import app.rankzero.core.data.auth.SessionState
 import app.rankzero.core.data.repository.Celebration
@@ -10,6 +11,7 @@ import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.data.system.DayStartStore
 import app.rankzero.core.data.system.needsDayStart
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,7 @@ class RootViewModel @Inject constructor(
     private val player: PlayerRepository,
     private val quests: QuestRepository,
     private val dayStart: DayStartStore,
+    private val reminders: ReminderScheduler,
 ) : ViewModel() {
     private val loadFailed = MutableStateFlow(false)
 
@@ -66,7 +69,7 @@ class RootViewModel @Inject constructor(
         viewModelScope.launch {
             session.restore()
             if (session.state.value == SessionState.SIGNED_IN) reload()
-            // Reminders are rescheduled from the same cache by RankZeroApplication, off the main thread.
+            // At start, reminders are rescheduled from the same cache by RankZeroApplication, off the main thread.
         }
         // Someone who has just finished onboarding or Awakening has started their day: don't ask
         // them "Ready for the new day?" the moment they arrive on Home.
@@ -74,6 +77,10 @@ class RootViewModel @Inject constructor(
             var previous = Destination.LOADING
             destination.collect { d ->
                 if (d == Destination.MAIN && (previous == Destination.ONBOARDING || previous == Destination.AWAKENING)) acceptDay()
+                // Reminders exist while a Challenger is signed in: armed on arriving Home from signing in
+                // or setting up in this run, cancelled on signing out (or when the session ran out).
+                if (d == Destination.MAIN && previous != Destination.LOADING && previous != Destination.MAIN) launch(Dispatchers.IO) { reminders.reschedule() }
+                if (d == Destination.SIGNED_OUT) launch(Dispatchers.IO) { reminders.cancel() }
                 if (d != Destination.LOADING) previous = d
             }
         }
