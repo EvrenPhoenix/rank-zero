@@ -2,24 +2,29 @@ import { bundledProgression } from "../config/game-config";
 import { levelForTotalXp } from "../domain/leveling";
 import { gameConfig as cfg, milestoneMet, milestoneNow, RANKS, restDays } from "../domain/game";
 import { restDaysLeftThisWeek } from "./game";
-import { getBests, getHistory, getSettings, getStats, getTracks, streakThrough } from "./player";
+import { bestsRead, historyRead, readTogether, settingsRead, statsRead, streakThrough, tracksRead } from "./player";
 
 /** The Status window, computed fresh (streak is recomputed so a missed yesterday shows today). */
 export async function buildStatus(db: D1Database, userId: string, today: string) {
-  const stats = await getStats(db, userId);
-  const settings = await getSettings(db, userId);
+  // None of these reads needs another's answer: one round trip.
+  const [stats, settings, tracks, history, todayRow, bests] = await readTogether(db, [
+    statsRead(db, userId),
+    settingsRead(db, userId),
+    tracksRead(db, userId),
+    historyRead(db, userId, today),
+    {
+      stmt: db
+        .prepare("SELECT kind, completion FROM daily_quests WHERE user_id = ? AND local_date = ?")
+        .bind(userId, today),
+      parse: (rows) => rows[0] as { kind: "normal"; completion: number } | undefined,
+    },
+    bestsRead(db, userId),
+  ]);
   if (!stats || !settings?.startDate) return null;
-  const tracks = await getTracks(db, userId);
-  const history = await getHistory(db, userId, today);
-  const todayRow = await db
-    .prepare("SELECT kind, completion, volume_json FROM daily_quests WHERE user_id = ? AND local_date = ?")
-    .bind(userId, today)
-    .first<{ kind: "normal"; completion: number; volume_json: string }>();
   if (todayRow) history.push({ date: today, kind: todayRow.kind, completion: todayRow.completion, volume: {} });
   const ctx = { trainingDays: settings.trainingDays, limitations: settings.limitations, startDate: settings.startDate };
   const streak = await streakThrough(db, userId, ctx, history, today);
   const lp = levelForTotalXp(stats.xp, bundledProgression.levelCurve);
-  const bests = await getBests(db, userId);
   const next = cfg.ranks.find((r) => RANKS.indexOf(r.rank) === RANKS.indexOf(stats.rank) + 1);
   return {
     level: lp.level,

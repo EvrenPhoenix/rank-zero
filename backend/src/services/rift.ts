@@ -87,11 +87,12 @@ export async function onMemberJoined(db: D1Database, partyId: string, userId: st
  * XP and titles, in the same transaction) happens once, guarded by `cleared_at IS NULL`.
  */
 export async function recordRiftHits(db: D1Database, userId: string, dates: readonly string[]): Promise<void> {
+  if (dates.length === 0) return;
   const m = await db
     .prepare("SELECT party_id AS partyId, joined_at AS joinedAt FROM party_members WHERE user_id = ?")
     .bind(userId)
     .first<{ partyId: string; joinedAt: number }>();
-  if (!m || dates.length === 0) return;
+  if (!m) return;
   const { today, joined } = await memberDates(db, userId, m.joinedAt);
   const week = weekStartOf(today);
   const counted = [...new Set(dates)].filter((d) => d <= today && d >= joined && weekStartOf(d) === week);
