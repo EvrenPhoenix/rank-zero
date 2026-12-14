@@ -10,7 +10,7 @@
 ## Staging
 - URL: **https://rank-zero-api-staging.assistant-service.workers.dev** (`/health`, `/v1/config`, `/openapi.json`)
 - Resources (free plan, test data only): D1 `rank-zero-staging` (`93f4f19e-…`), KV `rank-zero-config-staging`. IDs are in `backend/wrangler.jsonc`.
-- AI is **off** (`AI_ENABLED="false"`, no `NVIDIA_API_KEY` secret). Every route is rate-limited per IP (120/min).
+- AI is **on** for Challengers who opt in (`AI_ENABLED="true"`, `AI_DAILY_CAP="50"`, the `NVIDIA_API_KEY` secret set by Evren; `/health` says `"ai": true`). See "Switching AI on". Every route is rate-limited per IP (120/min).
 - Deploys on every merge to `main` once the `CLOUDFLARE_API_TOKEN` secret exists; the workflow migrates D1, deploys, then smoke-tests `/health`.
 
 ### Cloudflare API token (for CI)
