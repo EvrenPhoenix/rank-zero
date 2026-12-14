@@ -1,25 +1,25 @@
 # Android optimisation plan (living)
 
 Read [`README.md`](README.md) for how to use and update this file.
-**Last updated:** 2026-12-13, PR #101 (Claude Code).
+**Last updated:** 2026-12-14, PR #126 (Claude Code).
 
 ## Baseline
 
 Optimised `staging` build (R8 + resource shrinking), measured in a cloud session with
 [`scripts/apk-breakdown.py`](../../scripts/apk-breakdown.py) unless noted.
 
-| Metric | Before #99 | After #99 | Notes |
-|--------|-----------|-----------|-------|
-| APK file | 2,712 KB | **2,327 KB (−14%)** | Unsigned staging APK. |
-| dex (stored / raw) | 1,982 / 3,905 KB | 1,981 / 3,905 KB | 4,689 classes, 24.9k method refs. Compose, OkHttp/Retrofit, Room, WorkManager, Hilt, Credentials. |
-| resources.arsc | 461 KB (97 configurations) | **77 KB (12)** | Library strings in ~80 languages removed (see Decisions). |
-| assets | 49 KB stored / 156 KB raw | same | OkHttp's `PublicSuffixDatabase.list` (130 KB raw), game config (13 KB). |
-| native libs | 64 KB | same | `androidx.graphics.path`, DataStore shared counter (arm64, x86, x86_64). |
-| Baseline profile | libraries only (8,145 rules, 0 for app code) | **+ all app code** (6,672 app rules after wildcard expansion) | Hand-written, `app/src/main/baseline-prof.txt`. |
-| Main thread in `Application.onCreate` | WorkManager start + network/database graph (via `ReminderScheduler`) | **notification channel only** | The rest runs on the `rz-startup` thread. |
-| HTTP connection pools | 2 (plain + authed client) | **1** | The authed client is built from the plain one. |
-| Compose | Strong skipping and pausable composition on | same | 370 composables in `app`; every named restartable one is skippable (`-PcomposeReports=true`). |
-| Cold start, jank, memory (device) | not measured yet | not measured yet | Needs a phone: [`MEASURE.md`](MEASURE.md). |
+| Metric | Before #99 | After #99 | Now (#126) | Notes |
+|--------|-----------|-----------|------------|-------|
+| APK file | 2,712 KB | **2,327 KB (−14%)** | **2,320 KB** | Unsigned staging APK. The UI work from #101 to #125 added 35 KB (2,362 KB); #126 took 42 KB off. |
+| dex (stored / raw) | 1,982 / 3,905 KB | 1,981 / 3,905 KB | 2,008 / 3,950 KB | Now 4,733 classes, 25.1k method refs. Compose, OkHttp/Retrofit, Room, WorkManager, Hilt, Credentials. |
+| resources.arsc | 461 KB (97 configurations) | **77 KB (12)** | 79 KB | Library strings in ~80 languages removed (see Decisions). |
+| assets (stored / raw) | 49 / 156 KB | same | **8 / 27 KB** | Game config (13 KB raw) and the baseline profile. OkHttp's `PublicSuffixDatabase.list` (130 KB raw) left out since #126. |
+| native libs | 64 KB | same | same | `androidx.graphics.path`, DataStore shared counter (arm64, x86, x86_64). |
+| Baseline profile | libraries only (8,145 rules, 0 for app code) | **+ all app code** (6,672 app rules after wildcard expansion) | same | Hand-written, `app/src/main/baseline-prof.txt`. |
+| Main thread in `Application.onCreate` | WorkManager start + network/database graph (via `ReminderScheduler`) | **notification channel only** | same | The rest runs on the `rz-startup` thread. |
+| HTTP connection pools | 2 (plain + authed client) | **1** | same | The authed client is built from the plain one. |
+| Compose | Strong skipping and pausable composition on | same | every restartable composable skippable | Now `app` 107 composables (94 restartable, all skippable), `core:designsystem` 34 (29, all skippable). Count from a full compile: an incremental build reports only the files it recompiled (`MEASURE.md`). |
+| Cold start, jank, memory (device) | not measured yet | not measured yet | not measured yet | Needs a phone: [`MEASURE.md`](MEASURE.md). |
 
 ## Opportunities
 
@@ -33,7 +33,7 @@ cloud session), **done** (moved to Done).
 | 3 | Low-end, older Android | `dropShadow` on Android 8–11, where blur has no `RenderEffect`. Now only on the emphasised panel, primary buttons, rank badges, the sign-in mark and the dock (5 code sites, was 15; normal panels have none): still check frame times on an old phone. | Medium | Low | needs device |
 | 4 | Startup | `RootViewModel` enqueued the reminder on the main thread during the first composition, repeating what `RankZeroApplication` already does from the same cache on `rz-startup`. | Low | Low | done #100 |
 | 5 | Size | R8 `-repackageclasses` (a few % of dex). Library consumer rules keep the names Room, WorkManager and serialization look up, but a mistake only shows as a crash in the R8 build, which no cloud test runs: try it only with a phone run of the staging APK (sign in, Today, Exercise, check-in, Party). | Low | Low | needs device |
-| 6 | Size | OkHttp's `PublicSuffixDatabase.list` (~40 KB stored) is only used for cookies, which the app doesn't use; exclude it only with a test proving nothing loads it. | Low | Low | open |
+| 6 | Size | OkHttp's `PublicSuffixDatabase.list` (~40 KB stored) is only used for cookies, which the app doesn't use; exclude it only with a test proving nothing loads it. | Low | Low | done #126 |
 | 7 | Memory | Rank-up and share-card bitmaps: check they are released after sharing (`dumpsys meminfo` after several shares). | Low | Low | needs device |
 | 8 | Battery | Confirm with `dumpsys jobscheduler` that sync jobs keep their network constraint and the outbox replay doesn't wake the phone more than needed. | Low | Low | needs device |
 | 9 | Rendering | `ExerciseFigure` still allocates small closures per animation frame; only act if traces show GC during Exercise. | Low | Low | open |
@@ -60,6 +60,9 @@ cloud session), **done** (moved to Done).
 | #109 | Offline training kept. Sign-out first runs one sync (`PlayerRepository.saveBeforeSignOut`, at most 12 s, only when the person taps Sign out) and shows a saving line meanwhile; sign-in decodes the access token's payload once (`auth/AccessToken.kt`, a Base64 and JSON read) to compare accounts. No new animation, library or background job. | Nothing at launch or while using the app; sign-out can take up to 12 s offline, and the question that follows is the point. |
 | #110 | Dialogs in the System look: `SystemDialog` keeps Material's dialog window (`BasicAlertDialog`, `usePlatformDefaultWidth = false`) and draws a `solid` `SystemWindow` with its own margins; the window eases in with `materialize` (220 ms, as notices do), and a primary action keeps its halo. No new library or background work. | One short fade when a dialog opens; nothing at launch or while scrolling. |
 | #114 | Reminders follow the streak rules. When the midnight job didn't run, the reminder job builds today's quest before deciding (`QuestRepository.ensureLocalQuest`: the same Room read of past quests and engine run as the midnight job); otherwise it reads one quest, as before. The game config it reads is the app's singleton, already loaded. No new job, library or animation. | Background only, once a day at the reminder time; nothing at launch or in the UI. |
+| #117 | Offline days in a row match the server. When the phone builds a quest itself (only when the server has none for the phone's date), it first moves the server's tracks on by the exercises finished offline before that day (`QuestRepository.tracksFor`: one Room read of those sessions and the engine's `applySession` per exercise, the same pure code the quest already runs). | Only on offline days, once per quest built; nothing at launch or in the UI. |
+| #119 | Reminders only while signed in. Each reminder job first reads whether a Challenger is signed in (`SessionManager.signedIn()`, one stored-token read); arming or cancelling them after sign-in, setup or sign-out runs on `Dispatchers.IO` from `RootViewModel`, never at a normal launch (the app's `rz-startup` thread does that). | Background only; nothing new on the main thread. |
+| #126 | OkHttp's public suffix list left out of the APK (`androidResources.ignoreAssetsPatterns` in `app/build.gradle.kts`, which repeats AGP's default patterns because setting any replaces them). OkHttp reads the list only for cookies and `HttpUrl.topPrivateDomain()`; `HttpClientTest` (core/data) checks both clients keep no cookies. Re-measured the APK and Compose (Baseline, "Now"). | APK 2,362 → 2,320 KB (−42 KB); assets 49 → 8 KB stored. |
 
 ## Next
 
