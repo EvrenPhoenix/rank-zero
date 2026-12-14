@@ -38,7 +38,7 @@ Emulator times only compare builds with each other: the GPU is software and the 
 
 The same job then signs in (#145): the `e2e` build type is the staging build (R8, not debuggable)
 with the test sign-in, talking to a local `wrangler dev` (`scripts/ci-start-worker.sh`) that the
-emulator reaches at `10.0.2.2:8787`. [`scripts/android-e2e.sh`](../../scripts/android-e2e.sh) sets
+app reaches at `127.0.0.1:8787` through `adb reverse` (no emulator network needed). [`scripts/android-e2e.sh`](../../scripts/android-e2e.sh) sets
 up a Challenger there (`scripts/e2e-challenger.sh`), signs in, does today's first exercise and the
 check-in, opens every tab and checks the Worker got them. Its screenshots are in the same artifact.
 
