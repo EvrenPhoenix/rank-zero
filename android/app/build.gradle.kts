@@ -83,6 +83,14 @@ android {
     // (most of resources.arsc). docs/android-optimisation/PLAN.md, "Decisions".
     androidResources {
         localeFilters += "en"
+        // Setting asset patterns replaces AGP's default list, so it is repeated here first. The
+        // last one leaves out OkHttp's public suffix list (130 KB, ~40 KB in the APK): OkHttp
+        // reads it only for cookies and HttpUrl.topPrivateDomain(), which the app never uses
+        // (core/data HttpClientTest checks the clients keep no cookies). PLAN.md item 6.
+        ignoreAssetsPatterns += listOf(
+            "!.svn", "!.git", "!.ds_store", "!*.scc", ".*", "<dir>_*", "!CVS", "!thumbs.db", "!picasa.ini", "!*~",
+            "!PublicSuffixDatabase.list",
+        )
     }
 
     packaging {
