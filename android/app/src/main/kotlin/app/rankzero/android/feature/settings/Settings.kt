@@ -153,7 +153,9 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
-    fun delete() = viewModelScope.launch { player.deleteAccount().onFailure { _message.value = it.userMessage() } }
+    fun delete() = viewModelScope.launch {
+        player.deleteAccount().onSuccess { reminders.cancel() }.onFailure { _message.value = it.userMessage() }
+    }
 
     private val _signOut = MutableStateFlow(SignOutStep.IDLE)
     val signOutStep = _signOut.asStateFlow()
@@ -167,7 +169,7 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         _signOut.value = SignOutStep.SAVING
         viewModelScope.launch {
             if (dropUnsaved || player.saveBeforeSignOut()) {
-                reminders.schedule(null)
+                reminders.cancel()
                 player.signOut()
             } else {
                 _signOut.value = SignOutStep.UNSAVED

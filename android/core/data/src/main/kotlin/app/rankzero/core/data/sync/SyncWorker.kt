@@ -14,7 +14,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.rankzero.core.data.auth.SessionManager
-import app.rankzero.core.data.auth.SessionState
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
 import app.rankzero.core.data.repository.SyncScheduler
@@ -35,8 +34,7 @@ class SyncWorker @AssistedInject constructor(
     private val player: PlayerRepository,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        if (session.state.value == SessionState.UNKNOWN) session.restore()
-        if (session.state.value != SessionState.SIGNED_IN) return Result.success()
+        if (!session.signedIn()) return Result.success()
         val pushed = quests.refresh()
         player.refreshMe()
         return if (pushed.isSuccess) Result.success() else Result.retry()
