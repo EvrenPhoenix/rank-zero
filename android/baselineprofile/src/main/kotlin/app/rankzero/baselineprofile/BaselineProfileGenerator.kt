@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 /**
  * Records what a Challenger's first minutes run (the baseline profile): launch, the intro and the test sign-in (first
  * pass only), Today, an exercise, the check-in and every tab. Runs on the e2e build, which talks
- * to a local Worker at 10.0.2.2:8787 and has the test sign-in; the email of a Challenger already
+ * to a local Worker at 127.0.0.1:8787 (`adb reverse`) and has the test sign-in; the email of a Challenger already
  * set up there comes in as the instrumentation argument `email` (the CI workflow makes one with
  * scripts/android-e2e.sh's first step). Finds controls by the texts and names the e2e script uses.
  */
