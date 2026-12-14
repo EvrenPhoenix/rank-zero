@@ -21,64 +21,9 @@ pkg=app.rankzero.android.debug
 activity=$pkg/app.rankzero.android.MainActivity
 mkdir -p "$out"
 
-shot() { adb exec-out screencap -p > "$out/$1.png" 2>/dev/null || true; }
-
-# On stderr, so it shows even from inside $(...); exits the script (or the $(...), which set -e
-# then turns into the script's exit).
-fail() {
-  echo "::error::$1" >&2
-  adb logcat -d -b crash > "$out/crash.txt" 2>/dev/null || true
-  adb logcat -d > "$out/logcat.txt" 2>/dev/null || true
-  shot failure
-  sed -n 1,60p "$out/crash.txt" >&2 2>/dev/null || true
-  exit 1
-}
-
-alive() {
-  [ -n "$(adb shell pidof "$pkg" | tr -d '\r')" ] || fail "Rank Zero is not running after: $1"
-}
-
-# Prints "x y", the centre of the first node on screen whose text or description is exactly $1.
-find_text() {
-  adb shell uiautomator dump /sdcard/rz-ui.xml > /dev/null 2>&1 || return 0
-  adb exec-out cat /sdcard/rz-ui.xml 2> /dev/null | python3 -c '
-import re, sys
-import xml.etree.ElementTree as ET
-want = sys.argv[1]
-try:
-    root = ET.fromstring(sys.stdin.read())
-except ET.ParseError:
-    sys.exit(0)
-for node in root.iter("node"):
-    if want in (node.get("text"), node.get("content-desc")):
-        x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.get("bounds", "")))
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
-' "$1"
-}
-
-# Waits up to $2 seconds (default 40) for the text $1 and prints its centre.
-wait_for() {
-  local text=$1 seconds=${2:-40} xy=""
-  for _ in $(seq "$seconds"); do
-    xy=$(find_text "$text")
-    if [ -n "$xy" ]; then
-      echo "$xy"
-      return 0
-    fi
-    alive "waiting for \"$text\""
-    sleep 1
-  done
-  fail "\"$text\" never appeared on screen"
-}
-
-tap() {
-  local xy
-  xy=$(wait_for "$1" "${2:-40}")
-  sleep 1 # let it settle into place
-  # shellcheck disable=SC2086 # "x y" splits into two arguments on purpose
-  adb shell input tap $xy
-}
+# shot, fail, alive, find_text, wait_for, tap (they use $out and $pkg).
+# shellcheck source=scripts/android-adb.sh
+. "$(dirname "$0")/android-adb.sh"
 
 # Cold-starts the app 5 times and prints the median time to the first frame, in ms.
 median_cold_start() {

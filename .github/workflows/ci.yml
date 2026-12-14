@@ -123,10 +123,11 @@ jobs:
   android-device:
     # The optimised (R8) build on a real Android system: catches what unit tests can't, such as a
     # class R8 removed that is only looked up at run time, and times cold starts
-    # (scripts/android-smoke.sh; the numbers land in the job summary).
+    # (scripts/android-smoke.sh; the numbers land in the job summary). Then the e2e build signs
+    # in against a local Worker and walks a first day and every tab (scripts/android-e2e.sh).
     name: Android (optimised build on an emulator)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: android
@@ -140,7 +141,9 @@ jobs:
         # A pull request that touches nothing the app is built from skips the emulator.
         run: |
           if [ "${{ github.event_name }}" != pull_request ] \
-            || ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- android shared/game-config scripts/android-smoke.sh .github/workflows/ci.yml; then
+            || ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- android shared/game-config backend/src backend/migrations backend/wrangler.jsonc \
+              backend/package-lock.json scripts/android-smoke.sh scripts/android-e2e.sh scripts/android-adb.sh \
+              .github/workflows/ci.yml; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "Nothing the app is built from changed: no emulator run."
@@ -152,9 +155,9 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         if: steps.changed.outputs.run == 'true'
-      - name: Build the optimised APK
+      - name: Build the optimised APKs (staging, and e2e for the local Worker)
         if: steps.changed.outputs.run == 'true'
-        run: ./gradlew :app:assembleStaging --console=plain
+        run: ./gradlew :app:assembleStaging :app:assembleE2e --console=plain
         env:
           RZ_API_BASE_URL: https://rank-zero-api-staging.assistant-service.workers.dev/ # as the phone test build
       - name: Sign it with a throwaway key
@@ -164,9 +167,28 @@ jobs:
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/smoke.jks" -storepass "$pw" -keypass "$pw" \
             -alias smoke -keyalg RSA -keysize 2048 -validity 2 -dname CN=rank-zero-smoke
           bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$bt/apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass "pass:$pw" \
-            --out "$RUNNER_TEMP/rank-zero-staging.apk" app/build/outputs/apk/staging/app-staging-unsigned.apk
+          for type in staging e2e; do
+            "$bt/apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass "pass:$pw" \
+              --out "$RUNNER_TEMP/rank-zero-$type.apk" "app/build/outputs/apk/$type/app-$type-unsigned.apk"
+          done
           rm "$RUNNER_TEMP/smoke.jks"
+      - uses: actions/setup-node@v7
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Start a local Worker for the e2e build
+        if: steps.changed.outputs.run == 'true'
+        working-directory: backend
+        # The dev env (wrangler.jsonc top level): AI off, sign-in links hand back their token. Its
+        # signing secret is made here and thrown away with the runner.
+        run: |
+          npm ci
+          printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > "$RUNNER_TEMP/e2e.vars"
+          npx wrangler d1 migrations apply DB --local --persist-to "$RUNNER_TEMP/wrangler-state" > /dev/null
+          nohup npx wrangler dev --env-file "$RUNNER_TEMP/e2e.vars" --persist-to "$RUNNER_TEMP/wrangler-state" \
+            --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
       - name: Start an emulator
         if: steps.changed.outputs.run == 'true'
         run: |
@@ -209,6 +231,11 @@ jobs:
         run: |
           ../scripts/android-smoke.sh "$RUNNER_TEMP/rank-zero-staging.apk" "$RUNNER_TEMP/android-smoke"
           cat "$RUNNER_TEMP/android-smoke/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sign in and walk a first day (e2e build, local Worker)
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          ../scripts/android-e2e.sh "$RUNNER_TEMP/rank-zero-e2e.apk" "$RUNNER_TEMP/android-e2e" http://127.0.0.1:8787
+          cat "$RUNNER_TEMP/android-e2e/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload what the emulator showed
         if: always() && steps.changed.outputs.run == 'true'
         uses: actions/upload-artifact@v7
@@ -217,6 +244,8 @@ jobs:
           # Screenshots of each step, logcat, the numbers (summary.md) and the emulator's own log.
           path: |
             ${{ runner.temp }}/android-smoke/
+            ${{ runner.temp }}/android-e2e/
             ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/wrangler.log
           if-no-files-found: warn
           retention-days: 14
