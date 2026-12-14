@@ -206,3 +206,9 @@ export const SyncOpSchema = z
     }),
   ])
   .openapi("SyncOp");
+
+/** An op this server can't read (a value out of range, or one from a newer app): skipped by its id. */
+export const UnreadableOpSchema = z
+  .object({ opId: z.string().min(1).max(64) })
+  .passthrough()
+  .openapi("UnreadableOp");
