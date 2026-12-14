@@ -24,6 +24,12 @@ private val PanelFill = Brush.verticalGradient(listOf(RzColors.Panel.copy(alpha 
 /** The edge: a faint light along the top, then a quiet line. */
 private val Edge = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.12f), 0.3f to RzColors.Line, 1f to RzColors.Line)
 
+/**
+ * The edge of a raised surface ([RzColors.PanelHigh], a menu over panels): the same light along the
+ * top, then a line a step brighter than a panel's, so it stays crisp against the lighter fill.
+ */
+internal val RaisedEdge = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.3f to RzColors.Hairline, 1f to RzColors.Hairline)
+
 /** The emphasised edge: lit in the accent from the top left, settling into the quiet line. */
 private val EdgeLit = Brush.linearGradient(0f to RzColors.Cyan.copy(alpha = 0.7f), 0.4f to RzColors.Cyan.copy(alpha = 0.18f), 0.75f to RzColors.Line, 1f to RzColors.Line)
 
