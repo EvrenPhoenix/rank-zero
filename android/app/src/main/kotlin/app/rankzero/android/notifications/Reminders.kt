@@ -19,6 +19,7 @@ import app.rankzero.android.MainActivity
 import app.rankzero.android.R
 import app.rankzero.core.data.network.QuestDto
 import app.rankzero.core.data.repository.GameData
+import app.rankzero.core.data.auth.SessionManager
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
 import dagger.assisted.Assisted
@@ -61,6 +62,13 @@ class ReminderScheduler @Inject constructor(
         }
         val midnight = delayUntil(LocalTime.of(0, 1), ZonedDateTime.now()).toMillis()
         wm.enqueueUniqueWork(MIDNIGHT, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<MidnightWorker>().setInitialDelay(midnight, TimeUnit.MILLISECONDS).build())
+    }
+
+    /** Cancels both jobs: no Challenger is signed in on this phone any more. */
+    fun cancel() {
+        val wm = WorkManager.getInstance(context)
+        wm.cancelUniqueWork(REMINDER)
+        wm.cancelUniqueWork(MIDNIGHT)
     }
 
     /** Re-arms both jobs from the saved settings, for the phone's current time zone. */
@@ -107,8 +115,12 @@ class ReminderWorker @AssistedInject constructor(
     private val player: PlayerRepository,
     private val gameData: GameData,
     private val scheduler: ReminderScheduler,
+    private val session: SessionManager,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // Signed out, or the account deleted: nothing to remind of, and nothing to re-arm
+        // (signing in arms the jobs again).
+        if (!session.signedIn()) return Result.success()
         val today = LocalDate.now().toString()
         // The midnight job builds today's quest. When it couldn't run (the phone was off, or the system
         // held it back), build it now, so a rest or pain day is known as one before anything is sent.
@@ -142,8 +154,10 @@ class MidnightWorker @AssistedInject constructor(
     private val quests: QuestRepository,
     private val player: PlayerRepository,
     private val scheduler: ReminderScheduler,
+    private val session: SessionManager,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        if (!session.signedIn()) return Result.success()
         // A new day: make sure the server counts the same day as the phone, then have its quest ready
         // (built on the phone when offline, or when the server's day hasn't turned yet).
         player.syncTimezone()
