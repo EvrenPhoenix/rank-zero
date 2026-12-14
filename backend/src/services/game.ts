@@ -329,6 +329,12 @@ export type SyncOp =
       painArea?: string;
     };
 
+/** What an op changes, written by the caller together with the op's receipt, and the events it brings. */
+interface OpResult {
+  writes: D1PreparedStatement[];
+  events: GameEvent[];
+}
+
 export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], today: string) {
   const applied: string[] = [];
   const skipped: { opId: string; reason: string }[] = [];
@@ -349,22 +355,28 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
     }
     try {
       dates.add(op.date);
-      let opEvents: GameEvent[] = [];
-      if (op.type === "checkin") await applyCheckin(db, userId, op, today);
+      let result: OpResult;
+      if (op.type === "checkin") result = { writes: await checkinWrites(db, userId, op, today), events: [] };
       else {
         const quest = await ensureQuest(db, userId, op.date, today, op.questId);
         const ex = quest.exercises.find((e) => e.position === op.position);
         if (!ex) throw new AppError("bad_request", "No such exercise");
-        if (op.type === "set_done") await applySetDone(db, quest, ex, op.setIndex, op.amount);
-        else opEvents = await finalizeExercise(db, userId, quest, ex, op.rating, today, op.at);
+        result =
+          op.type === "set_done"
+            ? { writes: setDoneWrites(db, quest, ex, op.setIndex, op.amount), events: [] }
+            : await finalizeExercise(db, userId, quest, ex, op.rating, today, op.at);
       }
-      events.push(...opEvents);
-      await db
-        .prepare(
-          "INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at, events_json) VALUES (?, ?, ?, ?, ?)",
-        )
-        .bind(op.opId, userId, op.type, Date.now(), opEvents.length > 0 ? JSON.stringify(opEvents) : null)
-        .run();
+      // The op and its receipt are one batch, so one transaction: a sync cut off midway (the phone
+      // disconnected, which cancels the request) leaves every op applied in full or not at all.
+      await db.batch([
+        ...result.writes,
+        db
+          .prepare(
+            "INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at, events_json) VALUES (?, ?, ?, ?, ?)",
+          )
+          .bind(op.opId, userId, op.type, Date.now(), result.events.length > 0 ? JSON.stringify(result.events) : null),
+      ]);
+      events.push(...result.events);
       applied.push(op.opId);
     } catch (e) {
       if (!(e instanceof AppError)) throw e;
@@ -374,7 +386,12 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
   return { applied, skipped, events, dates: [...dates] };
 }
 
-async function applyCheckin(db: D1Database, userId: string, op: Extract<SyncOp, { type: "checkin" }>, today: string) {
+async function checkinWrites(
+  db: D1Database,
+  userId: string,
+  op: Extract<SyncOp, { type: "checkin" }>,
+  today: string,
+): Promise<D1PreparedStatement[]> {
   // The same days as quests: a check-in saved offline arrives with the training it came with,
   // days later, and its day must still turn into the same quest the phone showed.
   const off = daysBetween(today, op.date);
@@ -382,38 +399,47 @@ async function applyCheckin(db: D1Database, userId: string, op: Extract<SyncOp, 
   const { settings } = await requireReady(db, userId);
   if (daysBetween(settings.startDate, op.date) < 0)
     throw new AppError("bad_request", "That day is before your Awakening.");
-  await db
-    .prepare(
-      `INSERT INTO checkins (user_id, local_date, energy, soreness, sleep, pain, pain_area, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  const writes = [
+    db
+      .prepare(
+        `INSERT INTO checkins (user_id, local_date, energy, soreness, sleep, pain, pain_area, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (user_id, local_date) DO UPDATE SET energy = excluded.energy, soreness = excluded.soreness, sleep = excluded.sleep,
          pain = excluded.pain, pain_area = excluded.pain_area`,
-    )
-    .bind(
-      userId,
-      op.date,
-      op.energy ?? null,
-      op.soreness ?? null,
-      op.sleep ?? null,
-      op.pain ? 1 : 0,
-      op.pain ? (op.painArea ?? null) : null,
-      Date.now(),
-    )
-    .run();
+      )
+      .bind(
+        userId,
+        op.date,
+        op.energy ?? null,
+        op.soreness ?? null,
+        op.sleep ?? null,
+        op.pain ? 1 : 0,
+        op.pain ? (op.painArea ?? null) : null,
+        Date.now(),
+      ),
+  ];
   // Pain changes the day: an untouched quest is regenerated (pain -> gentle mobility only).
   const quest = await loadQuest(db, userId, op.date);
-  if (quest && !touched(quest)) await db.prepare("DELETE FROM daily_quests WHERE id = ?").bind(quest.id).run();
+  if (quest && !touched(quest)) writes.push(db.prepare("DELETE FROM daily_quests WHERE id = ?").bind(quest.id));
+  return writes;
 }
 
-async function applySetDone(db: D1Database, quest: StoredQuest, ex: StoredExercise, setIndex: number, amount: number) {
+function setDoneWrites(
+  db: D1Database,
+  quest: StoredQuest,
+  ex: StoredExercise,
+  setIndex: number,
+  amount: number,
+): D1PreparedStatement[] {
   if (ex.finalized) throw new AppError("conflict", "Exercise already finished");
   if (setIndex < 0 || setIndex >= ex.amounts.length) throw new AppError("bad_request", "No such set");
   const done = [...ex.done];
   done[setIndex] = amount;
-  await db
-    .prepare("UPDATE quest_exercises SET done_json = ? WHERE quest_id = ? AND position = ?")
-    .bind(JSON.stringify(done), quest.id, ex.position)
-    .run();
   ex.done = done;
+  return [
+    db
+      .prepare("UPDATE quest_exercises SET done_json = ? WHERE quest_id = ? AND position = ?")
+      .bind(JSON.stringify(done), quest.id, ex.position),
+  ];
 }
 
 /** Plausibility: a set can't exceed 3x its prescription or the absolute maximum; clamp and flag. */
@@ -436,8 +462,8 @@ async function finalizeExercise(
   rating: Rating,
   today: string,
   at?: number,
-): Promise<GameEvent[]> {
-  if (ex.finalized) return [];
+): Promise<OpResult> {
+  if (ex.finalized) return { writes: [], events: [] };
   const events: GameEvent[] = [];
   const { settings, tracks } = await requireReady(db, userId);
   const stats = (await getStats(db, userId))!;
@@ -448,6 +474,8 @@ async function finalizeExercise(
   const ctx = { trainingDays: settings.trainingDays, limitations: settings.limitations, startDate: settings.startDate };
   const streakBefore = currentStreak(ctx, history, addDays(quest.date, -1));
   const stmts: D1PreparedStatement[] = [];
+  let best = 0; // this exercise's best set, for personal bests
+  let moved: TrackState | undefined; // its track after this session
 
   // progression (normal quests only; the engine enforces that)
   if (ex.track !== "mobility") {
@@ -460,6 +488,7 @@ async function finalizeExercise(
     if (r.state !== st) {
       stmts.push(saveTrackStmt(db, userId, r.state));
       stats.stateVersion++;
+      moved = r.state;
     }
     if (r.stageUp) {
       events.push({
@@ -470,7 +499,7 @@ async function finalizeExercise(
         exerciseId: cfg.ladders.tracks[ex.track][r.state.stage]!.id,
       });
     }
-    const best = Math.max(0, ...done);
+    best = Math.max(0, ...done);
     if (best > 0) {
       stmts.push(
         db
@@ -553,12 +582,15 @@ async function finalizeExercise(
   if (level > stats.level) events.push({ type: "level_up", from: stats.level, to: level });
   stats.level = level;
 
-  await db.batch(stmts);
-  const bests = await getBests(db, userId);
-  const trackStages = Object.fromEntries((await getTracks(db, userId)).map((t) => [t.track, t.stage])) as Record<
-    Track,
-    number
-  >;
+  // Titles and rank count this exercise: personal bests and stages as they are once the writes are stored.
+  const bests = (await getBests(db, userId)).map((b) =>
+    b.track === ex.track && b.stage === ex.stage ? { ...b, amount: Math.max(b.amount, best) } : b,
+  );
+  if (ex.track !== "mobility" && best > 0 && !bests.some((b) => b.track === ex.track && b.stage === ex.stage))
+    bests.push({ track: ex.track, stage: ex.stage, amount: best });
+  const trackStages = Object.fromEntries(
+    tracks.map((t) => [t.track, t.track === moved?.track ? moved.stage : t.stage]),
+  ) as Record<Track, number>;
   const tz = await getTimezone(db, userId);
   const titles = newTitles(
     {
@@ -642,8 +674,7 @@ async function finalizeExercise(
         userId,
       ),
   );
-  await db.batch(after);
-  return events;
+  return { writes: [...stmts, ...after], events };
 }
 
 /** Scheduled rest days left in the current ISO week, counting today. */
