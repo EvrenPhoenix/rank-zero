@@ -115,7 +115,7 @@ class QuestRepository @Inject constructor(
                 trainingDays = settings.trainingDays,
                 limitations = limitations,
                 tracks = tracksFor(date, status.tracks, ops, limitations),
-                history = before.map { it.toDayRecord() },
+                history = before.mapNotNull { it.toDayRecord() },
                 painToday = pain,
                 painDaysLast7 = painBefore + if (pain) 1 else 0,
             ),
@@ -140,7 +140,8 @@ class QuestRepository @Inject constructor(
      * the outbox arrives. Several days trained offline then get the same quests on both sides.
      */
     private suspend fun tracksFor(date: String, server: List<TrackProgressDto>, ops: List<SyncOpDto>, limitations: List<Limitation>): List<TrackState> {
-        val tracks = server.map { TrackState(Track.valueOf(it.track.uppercase()), it.stage, it.amounts, it.hits, it.hardStreak) }.toMutableList()
+        // A track or kind a newer server added is left out: this version's engine can't move it.
+        val tracks = server.mapNotNull { s -> Track.of(s.track)?.let { TrackState(it, s.stage, s.amounts, s.hits, s.hardStreak) } }.toMutableList()
         val finished = mutableSetOf<Pair<String, Int?>>()
         for (op in ops) {
             if (op.type != "exercise_rated" || op.date >= date || !finished.add(op.date to op.position)) continue
@@ -149,7 +150,11 @@ class QuestRepository @Inject constructor(
             val e = q.exercises.firstOrNull { it.position == op.position } ?: continue
             val i = tracks.indexOfFirst { it.track.key == e.track }
             if (i < 0) continue // gentle mobility moves no track
-            val session = SessionResult(QuestKind.valueOf(q.kind.uppercase()), e.stage, e.amounts, e.done.map { it ?: 0 }, rating, e.adapted)
+            // On a stage a newer server added past this version's ladder the engine can't move the
+            // track: keep the server's word (the quest then uses the last stage this version knows).
+            if (gameData.config.stageOrNull(tracks[i].track, tracks[i].stage) == null) continue
+            val kind = QuestKind.of(q.kind) ?: continue
+            val session = SessionResult(kind, e.stage, e.amounts, e.done.map { it ?: 0 }, rating, e.adapted)
             tracks[i] = gameData.engine.applySession(tracks[i], session, limitations).state
         }
         return tracks
@@ -236,12 +241,14 @@ class QuestRepository @Inject constructor(
         dao.clearQuests(); dao.clearOps(); dao.clearCelebrations()
     }
 
-    private fun QuestDto.toDayRecord(): DayRecord {
+    /** Null for a quest of a kind a newer server added, which this version's engine can't weigh. */
+    private fun QuestDto.toDayRecord(): DayRecord? {
+        val questKind = QuestKind.of(kind) ?: return null
         val volume = mutableMapOf<String, Int>()
         exercises.filter { it.track != "mobility" }.forEach { e ->
             volume[e.track] = (volume[e.track] ?: 0) + e.done.sumOf { it ?: 0 } * (gameData.config.rules.progression.stageWeightQuarters + e.stage)
         }
-        return DayRecord(date, QuestKind.valueOf(kind.uppercase()), completion, volume)
+        return DayRecord(date, questKind, completion, volume)
     }
 
     private companion object {
