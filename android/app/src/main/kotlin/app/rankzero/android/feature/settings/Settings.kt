@@ -58,6 +58,7 @@ import app.rankzero.android.BuildConfig
 import app.rankzero.android.R
 import app.rankzero.android.notifications.ReminderScheduler
 import app.rankzero.android.ui.ScreenHeader
+import app.rankzero.core.data.files.SharedFiles
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.SettingsRequest
 import app.rankzero.core.data.repository.PlayerRepository
@@ -71,7 +72,6 @@ import app.rankzero.core.designsystem.component.SystemDialog
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.File
 import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
@@ -117,8 +117,7 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     fun export(context: Context) = viewModelScope.launch {
         player.exportData()
             .onSuccess { json ->
-                val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-                val file = File(dir, "rank-zero-export.json").apply { writeText(json) }
+                val file = SharedFiles.of(context).write("rank-zero-export.json") { it.write(json.toByteArray()) }
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
             }

@@ -4,6 +4,7 @@ import app.rankzero.core.data.auth.SessionManager
 import app.rankzero.core.data.auth.accountOf
 import app.rankzero.core.data.database.GameDao
 import app.rankzero.core.data.database.SnapshotEntity
+import app.rankzero.core.data.files.SharedFiles
 import app.rankzero.core.data.network.AiTuningRequest
 import app.rankzero.core.data.network.AwakeningRequest
 import app.rankzero.core.data.network.AwakeningResultDto
@@ -49,6 +50,7 @@ class PlayerRepository @Inject constructor(
     private val session: SessionManager,
     private val quests: QuestRepository,
     private val clock: Clock,
+    private val shared: SharedFiles,
 ) {
     val me: Flow<MeDto?> = dao.observeSnapshot().map { s -> s?.let { json.decodeFromString(MeDto.serializer(), it.meJson) } }
 
@@ -148,10 +150,11 @@ class PlayerRepository @Inject constructor(
         clearData()
     }
 
-    /** All this phone keeps of one Challenger: quests, training waiting to sync, notices, profile. */
+    /** All this phone keeps of one Challenger: quests, training waiting to sync, notices, profile, shared files. */
     private suspend fun clearData() {
         quests.clearAll()
         dao.clearSnapshot()
+        shared.clear()
     }
 
     private companion object {
