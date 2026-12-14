@@ -84,7 +84,7 @@ export async function onMemberJoined(db: D1Database, partyId: string, userId: st
 /**
  * Records the Rift hits for quests just synced (`dates`), then clears the Rift if
  * its HP is gone. Safe to repeat: a day keeps its best hit, and the clear (with its
- * XP) happens once, guarded by `cleared_at IS NULL`.
+ * XP and titles, in the same transaction) happens once, guarded by `cleared_at IS NULL`.
  */
 export async function recordRiftHits(db: D1Database, userId: string, dates: readonly string[]): Promise<void> {
   const m = await db
@@ -129,47 +129,64 @@ export async function recordRiftHits(db: D1Database, userId: string, dates: read
 }
 
 /** Marks the Rift cleared (once) and rewards everyone who hit it this week. */
+/**
+ * Clears a beaten Rift and rewards everyone who hit it, in one batch (one transaction): a request
+ * cut off midway clears nothing, and the next sync of that week clears it with its rewards. Each
+ * reward checks the claim id (`cleared_by`), so only the request whose claim took adds them.
+ */
 async function clearIfBeaten(db: D1Database, partyId: string, week: string): Promise<void> {
-  const now = Date.now();
-  const won = await db
-    .prepare(
-      "UPDATE rifts SET cleared_at = ? WHERE party_id = ? AND week_start = ? AND cleared_at IS NULL AND damage >= hp_max",
-    )
-    .bind(now, partyId, week)
-    .run();
-  if (!won.meta.changes) return;
+  const rift = await db
+    .prepare("SELECT damage, hp_max AS hp, cleared_at AS clearedAt FROM rifts WHERE party_id = ? AND week_start = ?")
+    .bind(partyId, week)
+    .first<{ damage: number; hp: number; clearedAt: number | null }>();
+  if (!rift || rift.clearedAt !== null || rift.damage < rift.hp) return;
+  // Everyone who hit it this week, with the Rifts each has cleared before (this one is not cleared yet).
   const heroes = (
     await db
-      .prepare("SELECT DISTINCT user_id AS userId FROM rift_hits WHERE party_id = ? AND week_start = ?")
+      .prepare(
+        `SELECT h.user_id AS userId,
+                (SELECT COUNT(DISTINCT r.party_id || ':' || r.week_start) FROM rifts r
+                 JOIN rift_hits x ON x.party_id = r.party_id AND x.week_start = r.week_start
+                 WHERE x.user_id = h.user_id AND r.cleared_at IS NOT NULL) AS clearedBefore
+         FROM rift_hits h WHERE h.party_id = ? AND h.week_start = ? GROUP BY h.user_id`,
+      )
       .bind(partyId, week)
-      .all<{ userId: string }>()
+      .all<{ userId: string; clearedBefore: number }>()
   ).results;
+  const now = Date.now();
+  const claim = uuid();
+  const claimed = "EXISTS (SELECT 1 FROM rifts WHERE party_id = ? AND week_start = ? AND cleared_by = ?)";
   const riftTitles = cfg.titles.filter((t) => t.condition.type === "riftCleared");
-  const stmts: D1PreparedStatement[] = [];
-  for (const { userId } of heroes) {
+  const stmts: D1PreparedStatement[] = [
+    db
+      .prepare(
+        "UPDATE rifts SET cleared_at = ?, cleared_by = ? WHERE party_id = ? AND week_start = ? AND cleared_at IS NULL AND damage >= hp_max",
+      )
+      .bind(now, claim, partyId, week),
+  ];
+  for (const { userId, clearedBefore } of heroes) {
     stmts.push(
       db
         .prepare(
-          "INSERT INTO xp_events (id, user_id, source, source_id, amount, multiplier, created_at) VALUES (?, ?, 'rift_clear', ?, ?, 1, ?)",
+          `INSERT INTO xp_events (id, user_id, source, source_id, amount, multiplier, created_at)
+           SELECT ?, ?, 'rift_clear', ?, ?, 1, ? WHERE ${claimed}`,
         )
-        .bind(uuid(), userId, `${partyId}:${week}`, CLEAR_XP, now),
-      db.prepare("UPDATE player_stats SET xp = xp + ?, updated_at = ? WHERE user_id = ?").bind(CLEAR_XP, now, userId),
+        .bind(uuid(), userId, `${partyId}:${week}`, CLEAR_XP, now, partyId, week, claim),
+      db
+        .prepare(`UPDATE player_stats SET xp = xp + ?, updated_at = ? WHERE user_id = ? AND ${claimed}`)
+        .bind(CLEAR_XP, now, userId, partyId, week, claim),
     );
-    const cleared = await db
-      .prepare(
-        "SELECT COUNT(DISTINCT r.party_id || r.week_start) AS n FROM rifts r JOIN rift_hits h ON h.party_id = r.party_id AND h.week_start = r.week_start WHERE h.user_id = ? AND r.cleared_at IS NOT NULL",
-      )
-      .bind(userId)
-      .first<{ n: number }>();
     for (const t of riftTitles)
-      if (t.condition.type === "riftCleared" && (cleared?.n ?? 0) >= t.condition.min)
+      if (t.condition.type === "riftCleared" && clearedBefore + 1 >= t.condition.min)
         stmts.push(
           db
-            .prepare("INSERT OR IGNORE INTO player_titles (user_id, title_id, unlocked_at) VALUES (?, ?, ?)")
-            .bind(userId, t.id, now),
+            .prepare(
+              `INSERT OR IGNORE INTO player_titles (user_id, title_id, unlocked_at) SELECT ?, ?, ? WHERE ${claimed}`,
+            )
+            .bind(userId, t.id, now, partyId, week, claim),
         );
   }
-  if (stmts.length) await db.batch(stmts);
+  await db.batch(stmts);
 }
 
 /** This week's Rift as `viewerId` sees it (their local week), created if needed. */
