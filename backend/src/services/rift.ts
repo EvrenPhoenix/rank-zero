@@ -11,7 +11,7 @@
 import { addDays, gameConfig as cfg, isoWeekday } from "../domain/game";
 import { uuid } from "../lib/auth/crypto";
 import { localDate } from "../lib/time";
-import { getSettings, getTimezone, readTogether, type Row } from "./player";
+import { getSettings, getTimezone, readTogether, type Read, type Row } from "./player";
 
 export const HP_PER_DAY = 70;
 export const MIN_HP = 140;
@@ -65,15 +65,27 @@ export async function ensureRift(db: D1Database, partyId: string, weekStart: str
         })),
     },
   ]);
-  if (exists) return;
+  if (!exists) await insertRift(db, partyId, weekStart, riftHp(members, weekStart));
+}
+
+/** A Rift's HP for the week of [weekStart]: its members' planned training days from when each joined. */
+export function riftHp(
+  members: readonly { tz: string; joinedAt: number; trainingDays: readonly number[] }[],
+  weekStart: string,
+): number {
   let days = 0;
   for (const m of members) {
     const joined = localDate(m.tz, m.joinedAt);
     days += plannedDays(m.trainingDays, weekStart, joined > weekStart ? joined : weekStart);
   }
+  return Math.max(MIN_HP, HP_PER_DAY * days);
+}
+
+/** Creates the week's Rift unless a request just did (with the same HP: the same members' plans). */
+export async function insertRift(db: D1Database, partyId: string, weekStart: string, hp: number): Promise<void> {
   await db
     .prepare("INSERT OR IGNORE INTO rifts (party_id, week_start, hp_max, created_at) VALUES (?, ?, ?, ?)")
-    .bind(partyId, weekStart, Math.max(MIN_HP, HP_PER_DAY * days), Date.now())
+    .bind(partyId, weekStart, hp, Date.now())
     .run();
 }
 
@@ -222,27 +234,33 @@ async function clearIfBeaten(
   await db.batch(stmts);
 }
 
-/** This week's Rift as `viewerId` sees it (their local week), created if needed. */
-export async function riftView(db: D1Database, partyId: string, viewerId: string): Promise<RiftView> {
-  const week = weekStartOf(localDate(await getTimezone(db, viewerId)));
-  await ensureRift(db, partyId, week);
-  const r = await db
-    .prepare("SELECT hp_max AS hp, damage, cleared_at AS clearedAt FROM rifts WHERE party_id = ? AND week_start = ?")
-    .bind(partyId, week)
-    .first<{ hp: number; damage: number; clearedAt: number | null }>();
-  const hits = (
-    await db
-      .prepare(
-        "SELECT user_id AS userId, SUM(damage) AS damage FROM rift_hits WHERE party_id = ? AND week_start = ? GROUP BY user_id ORDER BY damage DESC, user_id",
-      )
-      .bind(partyId, week)
-      .all<{ userId: string; damage: number }>()
-  ).results;
+/**
+ * The week's Rift as a party's window shows it (null if not created yet), in one read: the Rift and
+ * each member's damage, most first.
+ */
+export function riftViewRead(db: D1Database, partyId: string, week: string): Read<RiftView | null> {
   return {
-    weekStart: week,
-    hp: r!.hp,
-    damage: Math.min(r!.damage, r!.hp),
-    clearedAt: r!.clearedAt ? new Date(r!.clearedAt).toISOString() : null,
-    hits,
+    stmt: db
+      .prepare(
+        `SELECT r.hp_max AS hp, r.damage, r.cleared_at AS clearedAt,
+                (SELECT json_group_array(json_object('userId', userId, 'damage', damage)) FROM (
+                   SELECT user_id AS userId, SUM(damage) AS damage FROM rift_hits
+                   WHERE party_id = r.party_id AND week_start = r.week_start GROUP BY user_id)) AS hits
+         FROM rifts r WHERE r.party_id = ? AND r.week_start = ?`,
+      )
+      .bind(partyId, week),
+    parse: (rows) => {
+      const r = rows[0] as { hp: number; damage: number; clearedAt: number | null; hits: string } | undefined;
+      if (!r) return null;
+      return {
+        weekStart: week,
+        hp: r.hp,
+        damage: Math.min(r.damage, r.hp),
+        clearedAt: r.clearedAt ? new Date(r.clearedAt).toISOString() : null,
+        hits: (JSON.parse(r.hits) as { userId: string; damage: number }[]).sort(
+          (a, b) => b.damage - a.damage || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0),
+        ),
+      };
+    },
   };
 }
