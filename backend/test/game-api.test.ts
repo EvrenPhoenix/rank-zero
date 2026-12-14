@@ -16,7 +16,7 @@ type Quest = {
     pain: boolean;
     painArea: string | null;
   } | null;
-  exercises: { position: number; exerciseId: string; amounts: number[]; finalized: boolean }[];
+  exercises: { position: number; exerciseId: string; track: string; amounts: number[]; finalized: boolean }[];
 };
 let opCounter = 0;
 const opId = () => `op-${Date.now()}-${opCounter++}-${crypto.randomUUID().slice(0, 6)}`;
@@ -346,6 +346,58 @@ describe("streak", () => {
     for (const titleId of ["week_warden", "iron_habit", "unbroken"]) {
       expect(r.body!.events).toContainEqual(expect.objectContaining({ type: "title_unlocked", titleId }));
     }
+  });
+});
+
+describe("one action, one transaction", () => {
+  it("titles count the stage-up and personal best of the exercise that earns them", async () => {
+    for (const [stage, amounts, titleId] of [
+      [0, [12, 12, 12], "wall_breaker"], // its second hit at the target moves push to stage 1
+      [5, [3, 3], "floor_is_mine"], // its first full push-up set is a best at stage 5
+    ] as const) {
+      const u = await awakenedUser();
+      const me = (await call("/v1/me", { token: u.accessToken })).body!;
+      await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE track_progress SET stage = ?, amounts_json = ?, hits = 1 WHERE user_id = ? AND track = 'push'",
+        ).bind(stage, JSON.stringify(amounts), me.userId),
+        env.DB.prepare("UPDATE player_stats SET state_version = state_version + 1 WHERE user_id = ?").bind(me.userId),
+      ]);
+      const quest = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+      expect(quest.exercises.find((e) => e.track === "push")!.amounts).toEqual(amounts);
+      const r = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(quest) } });
+      expect(r.body!.events).toContainEqual(expect.objectContaining({ type: "title_unlocked", titleId }));
+    }
+  });
+
+  it("an action whose writes fail leaves none of them behind", async () => {
+    const u = await awakenedUser();
+    const other = (await call("/v1/me", { token: (await awakenedUser()).accessToken })).body!;
+    const quest = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const first = completeOps(quest).filter((o) => o.position === quest.exercises[0]!.position);
+    const rated = first.at(-1)!;
+    // The rating's receipt can't be stored (its op id is taken), so its batch fails as a whole,
+    // as it would if the request were cancelled before the batch.
+    await env.DB.prepare(
+      "INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at) VALUES (?, ?, 'exercise_rated', 0)",
+    )
+      .bind(rated.opId, other.userId)
+      .run();
+    const xpBefore = (await call("/v1/status", { token: u.accessToken })).body!.xp;
+    expect((await call("/v1/sync", { token: u.accessToken, body: { ops: first } })).status).toBe(500);
+
+    const after = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    expect(after.exercises[0]).toMatchObject({ finalized: false, done: quest.exercises[0]!.amounts }); // sets kept
+    expect((await call("/v1/status", { token: u.accessToken })).body!.xp).toBe(xpBefore);
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const xpRows = await env.DB.prepare("SELECT COUNT(*) AS n FROM xp_events WHERE user_id = ?")
+      .bind(me.userId)
+      .first<{ n: number }>();
+    expect(xpRows!.n).toBe(0);
+
+    const again = await call("/v1/sync", { token: u.accessToken, body: { ops: [{ ...rated, opId: opId() }] } });
+    expect(again.body!.applied).toHaveLength(1);
+    expect(again.body!.status.xp).toBeGreaterThan(xpBefore);
   });
 });
 
