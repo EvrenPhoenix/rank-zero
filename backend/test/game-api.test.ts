@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyCleanup, PURGE_AFTER_MS } from "../src/jobs/cleanup";
+import { dailyCleanup, PURGE_AFTER_MS, SYNC_RECEIPT_MS } from "../src/jobs/cleanup";
 import { awakenedUser, call, env, signIn, todayUtc } from "./helpers";
 import { localDate } from "../src/lib/time";
 import { addDays, dayType, gameConfig } from "../src/domain/game";
@@ -137,15 +137,30 @@ describe("daily quests", () => {
     expect(r.body!.status.tracks[0].amounts).toEqual([6, 5]);
   });
 
-  it("replaying the same ops is a no-op (offline sync is idempotent)", async () => {
+  it("replaying the same ops changes nothing, and brings back the reply the phone never got", async () => {
     const u = await awakenedUser();
     const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
     const ops = completeOps(today);
     const first = await call("/v1/sync", { token: u.accessToken, body: { ops } });
+    expect(first.body!.events.map((e: { type: string }) => e.type)).toContain("quest_completed");
     const again = await call("/v1/sync", { token: u.accessToken, body: { ops } });
     expect(again.body!.applied).toEqual(ops.map((o) => o.opId));
-    expect(again.body!.events).toEqual([]);
-    expect(again.body!.status.xp).toBe(first.body!.status.xp);
+    expect(again.body!.events).toEqual(first.body!.events); // celebrations are not lost with the reply
+    expect(again.body!.status.xp).toBe(first.body!.status.xp); // and nothing counts twice
+    expect(again.body!.quests).toEqual(first.body!.quests);
+  });
+
+  it("sync receipts go after 30 days", async () => {
+    const u = await awakenedUser();
+    const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(today) } });
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const receipts = () =>
+      env.DB.prepare("SELECT COUNT(*) AS n FROM sync_ops WHERE user_id = ?").bind(me.userId).first<{ n: number }>();
+    await dailyCleanup(env, Date.now() + SYNC_RECEIPT_MS - 60_000);
+    expect((await receipts())!.n).toBeGreaterThan(0);
+    await dailyCleanup(env, Date.now() + SYNC_RECEIPT_MS + 1000);
+    expect((await receipts())!.n).toBe(0);
   });
 
   it("reporting pain before starting turns the day into gentle mobility, with no progression", async () => {

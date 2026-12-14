@@ -17,7 +17,7 @@ Android app (Compose, offline-first)          Cloudflare
 - **Server is the source of truth** for XP, stats, ranks (anti-cheat). The app computes the same values locally for instant feedback and offline play.
 - **Same logic, two languages, one set of tests**: progression rules exist in TypeScript (`backend/src/domain`) and Kotlin (`android/core/domain`). Both run the golden vectors in `shared/test-vectors/`, so any drift fails CI. ([ADR-0002](decisions/0002-shared-golden-vectors.md))
 - **Config over code**: numbers live in `shared/game-config/progression.json`, served by `GET /v1/config`, overridable in KV without a release.
-- **Offline-first**: the app reads from Room; network refreshes write through. A failed refresh never clears the cache. Client writes (Phase 1) carry client-generated op ids so replays are idempotent (`sync_ops` table).
+- **Offline-first**: the app reads from Room; network refreshes write through. A failed refresh never clears the cache. Client writes (Phase 1) carry client-generated op ids so replays are idempotent (`sync_ops` table, which keeps each op's game events for 30 days so a replay after a lost reply brings back the same celebrations).
 - **Secrets never reach the app**: only the Worker talks to the AI provider.
 - **Protected by default**: per-IP rate limit on every route; AI routes need AI enabled + auth + per-user limit (`requireAi`).
 

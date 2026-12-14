@@ -336,26 +336,34 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
   const dates = new Set<string>();
   for (const op of ops) {
     const seen = await db
-      .prepare("SELECT 1 FROM sync_ops WHERE client_op_id = ? AND user_id = ?")
+      .prepare("SELECT events_json AS eventsJson FROM sync_ops WHERE client_op_id = ? AND user_id = ?")
       .bind(op.opId, userId)
-      .first();
+      .first<{ eventsJson: string | null }>();
     if (seen) {
-      applied.push(op.opId); // already applied earlier: idempotent replay
+      // Already applied: an idempotent replay. The phone sends an op again only when it never got
+      // the reply, so the reply says the same again: its day and its celebrations.
+      applied.push(op.opId);
+      dates.add(op.date);
+      if (seen.eventsJson) events.push(...(JSON.parse(seen.eventsJson) as GameEvent[]));
       continue;
     }
     try {
       dates.add(op.date);
+      let opEvents: GameEvent[] = [];
       if (op.type === "checkin") await applyCheckin(db, userId, op, today);
       else {
         const quest = await ensureQuest(db, userId, op.date, today, op.questId);
         const ex = quest.exercises.find((e) => e.position === op.position);
         if (!ex) throw new AppError("bad_request", "No such exercise");
         if (op.type === "set_done") await applySetDone(db, quest, ex, op.setIndex, op.amount);
-        else events.push(...(await finalizeExercise(db, userId, quest, ex, op.rating, today, op.at)));
+        else opEvents = await finalizeExercise(db, userId, quest, ex, op.rating, today, op.at);
       }
+      events.push(...opEvents);
       await db
-        .prepare("INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at) VALUES (?, ?, ?, ?)")
-        .bind(op.opId, userId, op.type, Date.now())
+        .prepare(
+          "INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at, events_json) VALUES (?, ?, ?, ?, ?)",
+        )
+        .bind(op.opId, userId, op.type, Date.now(), opEvents.length > 0 ? JSON.stringify(opEvents) : null)
         .run();
       applied.push(op.opId);
     } catch (e) {
