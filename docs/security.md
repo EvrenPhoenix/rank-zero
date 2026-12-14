@@ -14,6 +14,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 - `.gitignore` covers `.dev.vars`, `.env`, keystores, `secrets/`, and any `*prompt*.md`.
 - `scripts/check-secrets.sh` runs on every commit (`./scripts/install-hooks.sh`) and in CI, blocking `nvapi-…`, private keys, GitHub/Google tokens and keystore files.
 - CI also runs gitleaks with a custom NVIDIA rule (`.gitleaks.toml`).
+- Actions from outside GitHub (`gradle/actions/setup-gradle`, `gitleaks/gitleaks-action`) are pinned to a commit, with the version in a comment, because Gradle's runs inside the build that holds the signing key and a tag can be moved. To update one, look up the new tag's commit (`git ls-remote https://github.com/gradle/actions 'refs/tags/v6.6.0^{}'`) and replace both.
 - Before each commit we also check `git diff --cached` for `nvapi-`.
 
 ## AI cost/abuse protection
