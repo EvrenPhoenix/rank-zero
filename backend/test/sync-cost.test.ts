@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { addDays } from "../src/domain/game";
+import { addDays, dayType, gameConfig } from "../src/domain/game";
 import { D1_CALLS_PER_REQUEST } from "../src/lib/d1-count";
 import { loadQuest, type StoredQuest } from "../src/services/game";
 import { requestWith, spyD1 } from "./d1-spy";
@@ -65,6 +65,62 @@ describe("sync cost", () => {
     expect(status.trips).toBeLessThanOrEqual(2);
     expect(me.trips).toBeLessThanOrEqual(3);
     expect(empty.trips).toBeLessThanOrEqual(3);
+  });
+
+  it("a party's window takes the same few round trips however many members, each card as their Status", async () => {
+    // Each card used to read its member's whole Status, time zone twice and plan: 26 for three members,
+    // 39 for five, and the fifth joining took 47 of D1's 50.
+    const { users: four, partyId } = await partyOf(4);
+    const fifth = await awakenedUser();
+    const code = (await call("/v1/party", { token: four[0]!.accessToken })).body!.party.inviteCode as string;
+    const join = await counted("/v1/party/join", fifth.accessToken, { code });
+    expect(join.status).toBe(200);
+    expect(join.trips).toBeLessThanOrEqual(14);
+    const users = [...four, fifth];
+    const ids = await Promise.all(
+      users.map(async (u) => (await call("/v1/me", { token: u.accessToken })).body!.userId as string),
+    );
+    // One member trained today; another kept every day for 40 days (a streak read further back).
+    const trained = users[1]!;
+    const quest = ((await call("/v1/quests", { token: trained.accessToken })).body!.quests as Quest[])[0]!;
+    expect((await call("/v1/sync", { token: trained.accessToken, body: { ops: dayOps(quest) } })).status).toBe(200);
+    const keptId = ids[2]!;
+    const trainingDays = (await call("/v1/me", { token: users[2]!.accessToken })).body!.settings
+      .trainingDays as number[];
+    const today = todayUtc();
+    const kept = [
+      env.DB.prepare("UPDATE player_settings SET start_date = ? WHERE user_id = ?").bind(addDays(today, -40), keptId),
+    ];
+    for (let i = 1; i <= 40; i++) {
+      const date = addDays(today, -i);
+      const type = dayType(gameConfig, date, trainingDays);
+      const kind = type === "training" ? "normal" : type;
+      kept.push(
+        env.DB.prepare(
+          `INSERT INTO daily_quests (id, user_id, local_date, kind, day_type, source, message_key, state_version, completion, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 'rules', 'quest_normal', 0, ?, 0, 0)`,
+        ).bind(crypto.randomUUID(), keptId, date, kind, type, kind === "rest" ? 0 : 100),
+      );
+    }
+    await env.DB.batch(kept);
+    await env.DB.prepare("DELETE FROM rifts WHERE party_id = ?").bind(partyId).run();
+
+    const first = await counted("/v1/party", users[0]!.accessToken); // the week's first look creates its Rift
+    const again = await counted("/v1/party", users[0]!.accessToken);
+    expect(first.status).toBe(200);
+    expect(again.body).toEqual(first.body);
+    // Sign-in, membership, the party with its cards, the Rift with recent days; + the long streak.
+    expect(again.trips).toBeLessThanOrEqual(5);
+    expect(first.trips).toBeLessThanOrEqual(7); // + creating the Rift and reading it back
+    type Card = { userId: string; rank: string; level: number; streak: number; today: string };
+    const cards = (again.body.party as { members: Card[] }).members;
+    for (const [i, u] of users.entries()) {
+      const card = cards.find((c) => c.userId === ids[i])!;
+      const status = (await call("/v1/status", { token: u.accessToken })).body!;
+      expect([card.rank, card.level, card.streak]).toEqual([status.rank, status.level, status.streak]);
+    }
+    expect(cards.find((c) => c.userId === ids[1])!.today).toBe("done");
+    expect(cards.find((c) => c.userId === keptId)!.streak).toBeGreaterThan(30);
   });
 
   it("a quest built in a request answers exactly as it was stored", async () => {
