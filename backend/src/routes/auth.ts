@@ -85,7 +85,7 @@ const refresh = createRoute({
   method: "post",
   path: "/v1/auth/refresh",
   tags: ["auth"],
-  summary: "Rotate a refresh token (each works once; reuse revokes the session)",
+  summary: "Rotate a refresh token (each works once; reuse revokes the session, unless the reply was lost)",
   request: { body: json(z.object({ refreshToken: z.string().min(20) })) },
   responses: { 200: { description: "New tokens", ...json(TokenPairSchema) }, ...errors },
 });

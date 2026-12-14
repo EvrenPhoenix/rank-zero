@@ -1489,7 +1489,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Rotate a refresh token (each works once; reuse revokes the session)",
+        "summary": "Rotate a refresh token (each works once; reuse revokes the session, unless the reply was lost)",
         "requestBody": {
           "content": {
             "application/json": {
