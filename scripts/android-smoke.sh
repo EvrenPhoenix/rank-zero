@@ -129,11 +129,28 @@ adb shell settings put system user_rotation 0
 sleep 3
 alive "turning the screen back"
 adb shell input keyevent KEYCODE_HOME
-sleep 2
-adb shell am kill "$pkg"
+sleep 3
+pid=$(adb shell pidof "$pkg" | tr -d '\r')
+gone() { [ -z "$(adb shell pidof "$pkg" | tr -d '\r')" ]; }
+adb shell am kill "$pkg" # stops it only once Android counts it as cached
+sleep 1
+# Otherwise what the low-memory killer does: kill the process (an emulator image allows root).
+if ! gone && adb root > /dev/null 2>&1 && adb wait-for-device && [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then
+  adb shell kill -9 "$pid"
+  sleep 1
+fi
+stopped="and after Android stopped the app"
+if ! gone; then
+  # A phone lets adb stop only a cached app, and has no root; an emulator always can.
+  [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ] || fail "the app could not be stopped in the background"
+  echo "This phone would not let adb stop the app in the background: that check was skipped." >&2
+  stopped="(this phone would not let adb stop it in the background, so that was skipped)"
+  pid=""
+fi
 adb shell am start -n "$activity" > /dev/null
 sleep 5
 alive "coming back after Android stopped the app"
+[ -z "$pid" ] || [ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$pid" ] || fail "the app was not started again"
 shot 5-reopened
 
 # 4. Cold starts without and with the baseline profile.
@@ -156,7 +173,7 @@ api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 cat > "$out/summary.md" <<EOF
 ### Optimised build on $device (API $api)
 
-Reached sign-in with no crash and no ANR, after turning sideways and after Android stopped the app.
+Reached sign-in with no crash and no ANR, after turning sideways $stopped.
 
 | Measure | Value |
 |---------|-------|
