@@ -1,6 +1,8 @@
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GOOGLE_JWKS_URL } from "../src/lib/auth/google";
+import { sha256Hex } from "../src/lib/auth/crypto";
+import { REPLACED_GRACE_MS } from "../src/lib/auth/session";
 import { call, env, signIn } from "./helpers";
 
 let privateKey: CryptoKey;
@@ -18,6 +20,8 @@ beforeAll(async () => {
   });
 });
 afterAll(() => vi.restoreAllMocks());
+
+const refresh = (refreshToken: string) => call("/v1/auth/refresh", { body: { refreshToken } });
 
 async function googleToken(claims: Record<string, unknown> = {}, audience: string = env.GOOGLE_WEB_CLIENT_ID) {
   return new SignJWT({ email: "challenger@example.com", email_verified: true, ...claims })
@@ -63,20 +67,68 @@ describe("sessions", () => {
     expect((await call("/v1/me", { token: "not-a-jwt" })).status).toBe(401);
   });
 
-  it("refresh tokens rotate; reusing an old one ends the whole session", async () => {
+  it("refresh tokens rotate; reusing one whose replacement was used ends the whole session", async () => {
     const t = await signIn();
-    const r1 = await call("/v1/auth/refresh", { body: { refreshToken: t.refreshToken } });
+    const r1 = await refresh(t.refreshToken);
     expect(r1.status).toBe(200);
     expect(r1.body!.refreshToken).not.toBe(t.refreshToken);
-    // the old token again = theft signal -> family revoked
-    expect((await call("/v1/auth/refresh", { body: { refreshToken: t.refreshToken } })).status).toBe(401);
-    expect((await call("/v1/auth/refresh", { body: { refreshToken: r1.body!.refreshToken } })).status).toBe(401);
+    const r2 = await refresh(r1.body!.refreshToken);
+    expect(r2.status).toBe(200);
+    // the first token again, after its replacement was used = theft signal -> family revoked
+    expect((await refresh(t.refreshToken)).status).toBe(401);
+    expect((await refresh(r2.body!.refreshToken)).status).toBe(401);
   });
 
-  it("logout revokes the session", async () => {
+  it("a refresh reply the phone never got doesn't sign it out", async () => {
     const t = await signIn();
-    expect((await call("/v1/auth/logout", { body: { refreshToken: t.refreshToken } })).status).toBe(204);
-    expect((await call("/v1/auth/refresh", { body: { refreshToken: t.refreshToken } })).status).toBe(401);
+    const lost = await refresh(t.refreshToken);
+    expect(lost.status).toBe(200);
+    // the phone still holds the first token and sends it again, even twice
+    expect((await refresh(t.refreshToken)).status).toBe(200);
+    const again = await refresh(t.refreshToken);
+    expect(again.status).toBe(200);
+    expect(again.body!.refreshToken).not.toBe(lost.body!.refreshToken);
+    const next = await refresh(again.body!.refreshToken);
+    expect(next.status).toBe(200);
+    expect((await call("/v1/me", { token: next.body!.accessToken })).status).toBe(200);
+    // once its replacement was used, the first token is a theft signal again
+    expect((await refresh(t.refreshToken)).status).toBe(401);
+    expect((await refresh(next.body!.refreshToken)).status).toBe(401);
+  });
+
+  it("a reply that never arrived can't be used later: whoever holds it ends the session", async () => {
+    const t = await signIn();
+    const lost = await refresh(t.refreshToken);
+    const again = await refresh(t.refreshToken);
+    expect(again.status).toBe(200);
+    expect((await refresh(lost.body!.refreshToken)).status).toBe(401);
+    expect((await refresh(again.body!.refreshToken)).status).toBe(401);
+  });
+
+  it("a token replaced more than a day ago can't be sent again", async () => {
+    const t = await signIn();
+    const r1 = await refresh(t.refreshToken);
+    expect(r1.status).toBe(200);
+    await env.DB.prepare("UPDATE refresh_tokens SET revoked_at = revoked_at - ? WHERE token_hash = ?")
+      .bind(REPLACED_GRACE_MS, await sha256Hex(t.refreshToken))
+      .run();
+    expect((await refresh(t.refreshToken)).status).toBe(401);
+    expect((await refresh(r1.body!.refreshToken)).status).toBe(401);
+  });
+
+  it("logout revokes the session, also for a token whose reply was lost", async () => {
+    const t = await signIn();
+    const r1 = await refresh(t.refreshToken);
+    expect((await call("/v1/auth/logout", { body: { refreshToken: r1.body!.refreshToken } })).status).toBe(204);
+    expect((await refresh(r1.body!.refreshToken)).status).toBe(401);
+    expect((await refresh(t.refreshToken)).status).toBe(401);
+  });
+
+  it("deleting the account ends a session whose reply was lost", async () => {
+    const t = await signIn();
+    const r1 = await refresh(t.refreshToken);
+    expect((await call("/v1/me", { method: "DELETE", token: r1.body!.accessToken })).status).toBe(204);
+    expect((await refresh(t.refreshToken)).status).toBe(401);
   });
 });
 
