@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import banned from "../../shared/game-config/banned-terms.json";
 import { gameStrings } from "../src/config/game-config";
+import appStrings from "../../android/app/src/main/res/values/strings.xml?raw";
 
-/** Keeps borrowed terminology, and diet/weight/punishment language, out of all game wording (see docs/glossary.md). */
+/** Keeps borrowed terminology, and diet/weight/punishment language, out of all game wording and the app's UI text (see docs/glossary.md). */
 describe("original IP guard", () => {
   const all = [
     ...Object.entries(gameStrings.terms),
     ...Object.entries(gameStrings.system_lines),
     ...Object.entries(gameStrings.exercises),
     ...Object.entries(gameStrings.titles),
+    // The app's plain UI text (buttons, settings, errors) reads the same way.
+    ...[...appStrings.matchAll(/<string name="([^"]+)"[^>]*>([\s\S]*?)<\/string>/g)].map(([, k, v]) => [`app:${k}`, v ?? ""] as const),
   ];
 
   it.each(banned.terms)("game wording never uses %j", (term) => {
