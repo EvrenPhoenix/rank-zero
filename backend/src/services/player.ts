@@ -47,14 +47,52 @@ export async function getTimezone(db: D1Database, userId: string): Promise<strin
   return r?.timezone ?? "UTC";
 }
 
-export async function getSettings(db: D1Database, userId: string): Promise<PlayerSettings | null> {
-  const r = await db
-    .prepare(
-      "SELECT goals_json, limitations_json, limitations_note, training_days_json, reminder_time, health_consent_at, start_date, ai_tuning_at, ai_personal_at FROM player_settings WHERE user_id = ?",
-    )
-    .bind(userId)
-    .first<Record<string, string | number | null>>();
-  if (!r) return null;
+export type Row = Record<string, unknown>;
+
+/**
+ * One query and how to read its rows. Reads that don't depend on each other go to D1 together in one
+ * round trip (`readTogether`): each trip costs a few ms near D1 and far more from away.
+ */
+export interface Read<T> {
+  stmt: D1PreparedStatement;
+  parse(rows: Row[]): T;
+}
+
+type ReadResults<R extends readonly Read<unknown>[]> = {
+  -readonly [K in keyof R]: R[K] extends Read<infer T> ? T : never;
+};
+
+/** Runs [reads] in one round trip (a D1 batch); each comes back as it would on its own. */
+export async function readTogether<const R extends readonly Read<unknown>[]>(
+  db: D1Database,
+  reads: R,
+): Promise<ReadResults<R>> {
+  if (reads.length === 0) return [] as ReadResults<R>;
+  const done = await db.batch<Row>(reads.map((r) => r.stmt));
+  return reads.map((r, i) => r.parse(done[i]!.results)) as ReadResults<R>;
+}
+
+/** Runs one read on its own. */
+export async function readAlone<T>(read: Read<T>): Promise<T> {
+  return read.parse((await read.stmt.all<Row>()).results);
+}
+
+export function settingsRead(db: D1Database, userId: string): Read<PlayerSettings | null> {
+  return {
+    stmt: db
+      .prepare(
+        "SELECT goals_json, limitations_json, limitations_note, training_days_json, reminder_time, health_consent_at, start_date, ai_tuning_at, ai_personal_at FROM player_settings WHERE user_id = ?",
+      )
+      .bind(userId),
+    parse: (rows) => (rows[0] ? toSettings(rows[0] as Record<string, string | number | null>) : null),
+  };
+}
+
+export function getSettings(db: D1Database, userId: string): Promise<PlayerSettings | null> {
+  return readAlone(settingsRead(db, userId));
+}
+
+function toSettings(r: Record<string, string | number | null>): PlayerSettings {
   const lim = JSON.parse(String(r.limitations_json)) as unknown;
   return {
     goals: JSON.parse(String(r.goals_json)) as string[],
@@ -69,11 +107,23 @@ export async function getSettings(db: D1Database, userId: string): Promise<Playe
   };
 }
 
-export async function getTracks(db: D1Database, userId: string): Promise<TrackState[]> {
-  const { results } = await db
-    .prepare("SELECT track, stage, amounts_json, hits, hard_streak FROM track_progress WHERE user_id = ?")
-    .bind(userId)
-    .all<{ track: Track; stage: number; amounts_json: string; hits: number; hard_streak: number }>();
+export function tracksRead(db: D1Database, userId: string): Read<TrackState[]> {
+  return {
+    stmt: db
+      .prepare("SELECT track, stage, amounts_json, hits, hard_streak FROM track_progress WHERE user_id = ?")
+      .bind(userId),
+    parse: (rows) =>
+      toTracks(rows as { track: Track; stage: number; amounts_json: string; hits: number; hard_streak: number }[]),
+  };
+}
+
+export function getTracks(db: D1Database, userId: string): Promise<TrackState[]> {
+  return readAlone(tracksRead(db, userId));
+}
+
+function toTracks(
+  results: { track: Track; stage: number; amounts_json: string; hits: number; hard_streak: number }[],
+): TrackState[] {
   const order: Track[] = ["push", "legs", "core", "cardio"];
   return results
     .map((r) => ({
@@ -96,12 +146,18 @@ export function saveTrackStmt(db: D1Database, userId: string, t: TrackState): D1
     .bind(userId, t.track, t.stage, JSON.stringify(t.amounts), t.hits, t.hardStreak, Date.now());
 }
 
-export async function getStats(db: D1Database, userId: string): Promise<PlayerStats | null> {
-  const r = await db
-    .prepare("SELECT * FROM player_stats WHERE user_id = ?")
-    .bind(userId)
-    .first<Record<string, number | string>>();
-  if (!r) return null;
+export function statsRead(db: D1Database, userId: string): Read<PlayerStats | null> {
+  return {
+    stmt: db.prepare("SELECT * FROM player_stats WHERE user_id = ?").bind(userId),
+    parse: (rows) => (rows[0] ? toStats(rows[0] as Record<string, number | string>) : null),
+  };
+}
+
+export function getStats(db: D1Database, userId: string): Promise<PlayerStats | null> {
+  return readAlone(statsRead(db, userId));
+}
+
+function toStats(r: Record<string, number | string>): PlayerStats {
   return {
     level: Number(r.level),
     xp: Number(r.xp),
@@ -130,24 +186,35 @@ export const HISTORY_DAYS = 30;
 export const STREAK_DAYS = 2000;
 
 /** Finished/started days strictly before `beforeDate` (the last [days]), as engine records. */
-export async function getHistory(
+export function historyRead(
+  db: D1Database,
+  userId: string,
+  beforeDate: string,
+  days = HISTORY_DAYS,
+): Read<DayRecord[]> {
+  return {
+    stmt: db
+      .prepare(
+        "SELECT local_date, kind, completion, volume_json FROM daily_quests WHERE user_id = ? AND local_date < ? AND local_date >= ? ORDER BY local_date",
+      )
+      .bind(userId, beforeDate, addDays(beforeDate, -days)),
+    parse: (rows) =>
+      (rows as { local_date: string; kind: DayRecord["kind"]; completion: number; volume_json: string }[]).map((r) => ({
+        date: r.local_date,
+        kind: r.kind,
+        completion: r.completion,
+        volume: JSON.parse(r.volume_json) as DayRecord["volume"],
+      })),
+  };
+}
+
+export function getHistory(
   db: D1Database,
   userId: string,
   beforeDate: string,
   days = HISTORY_DAYS,
 ): Promise<DayRecord[]> {
-  const { results } = await db
-    .prepare(
-      "SELECT local_date, kind, completion, volume_json FROM daily_quests WHERE user_id = ? AND local_date < ? AND local_date >= ? ORDER BY local_date",
-    )
-    .bind(userId, beforeDate, addDays(beforeDate, -days))
-    .all<{ local_date: string; kind: DayRecord["kind"]; completion: number; volume_json: string }>();
-  return results.map((r) => ({
-    date: r.local_date,
-    kind: r.kind,
-    completion: r.completion,
-    volume: JSON.parse(r.volume_json) as DayRecord["volume"],
-  }));
+  return readAlone(historyRead(db, userId, beforeDate, days));
 }
 
 /**
@@ -169,33 +236,57 @@ export async function streakThrough(
   return currentStreak(ctx, [...older, ...history], today);
 }
 
-export async function getCheckin(db: D1Database, userId: string, date: string) {
-  return db
-    .prepare("SELECT energy, soreness, sleep, pain, pain_area FROM checkins WHERE user_id = ? AND local_date = ?")
-    .bind(userId, date)
-    .first<{
-      energy: number | null;
-      soreness: number | null;
-      sleep: number | null;
-      pain: number;
-      pain_area: string | null;
-    }>();
+export interface CheckinRow {
+  energy: number | null;
+  soreness: number | null;
+  sleep: number | null;
+  pain: number;
+  pain_area: string | null;
 }
 
-export async function painDaysLast7(db: D1Database, userId: string, date: string): Promise<number> {
-  const r = await db
-    .prepare("SELECT COUNT(*) AS n FROM checkins WHERE user_id = ? AND pain = 1 AND local_date > ? AND local_date <= ?")
-    .bind(userId, addDays(date, -7), date)
-    .first<{ n: number }>();
-  return r?.n ?? 0;
+export function checkinRead(db: D1Database, userId: string, date: string): Read<CheckinRow | null> {
+  return {
+    stmt: db
+      .prepare("SELECT energy, soreness, sleep, pain, pain_area FROM checkins WHERE user_id = ? AND local_date = ?")
+      .bind(userId, date),
+    parse: (rows) => (rows[0] as CheckinRow | undefined) ?? null,
+  };
 }
 
-export async function getBests(db: D1Database, userId: string): Promise<PersonalBest[]> {
-  const { results } = await db
-    .prepare("SELECT track, stage, best_amount FROM personal_bests WHERE user_id = ?")
-    .bind(userId)
-    .all<{ track: Track; stage: number; best_amount: number }>();
-  return results.map((r) => ({ track: r.track, stage: r.stage, amount: r.best_amount }));
+export function getCheckin(db: D1Database, userId: string, date: string): Promise<CheckinRow | null> {
+  return readAlone(checkinRead(db, userId, date));
+}
+
+/** Days with pain in the week up to and including `date`. */
+export function painDaysRead(db: D1Database, userId: string, date: string): Read<number> {
+  return {
+    stmt: db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM checkins WHERE user_id = ? AND pain = 1 AND local_date > ? AND local_date <= ?",
+      )
+      .bind(userId, addDays(date, -7), date),
+    parse: (rows) => Number((rows[0] as { n: number } | undefined)?.n ?? 0),
+  };
+}
+
+export function painDaysLast7(db: D1Database, userId: string, date: string): Promise<number> {
+  return readAlone(painDaysRead(db, userId, date));
+}
+
+export function bestsRead(db: D1Database, userId: string): Read<PersonalBest[]> {
+  return {
+    stmt: db.prepare("SELECT track, stage, best_amount FROM personal_bests WHERE user_id = ?").bind(userId),
+    parse: (rows) =>
+      (rows as { track: Track; stage: number; best_amount: number }[]).map((r) => ({
+        track: r.track,
+        stage: r.stage,
+        amount: r.best_amount,
+      })),
+  };
+}
+
+export function getBests(db: D1Database, userId: string): Promise<PersonalBest[]> {
+  return readAlone(bestsRead(db, userId));
 }
 
 export async function getOwnedTitles(db: D1Database, userId: string): Promise<string[]> {

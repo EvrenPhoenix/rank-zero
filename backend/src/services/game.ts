@@ -33,18 +33,25 @@ import { AppError } from "../lib/errors";
 import { uuid } from "../lib/auth/crypto";
 import { localHour } from "../lib/time";
 import {
+  checkinRead,
   getBests,
-  getCheckin,
   getHistory,
   getOwnedTitles,
   getSettings,
   getStats,
   getTimezone,
-  getTracks,
-  painDaysLast7,
+  historyRead,
+  painDaysRead,
+  readAlone,
+  readTogether,
   saveTrackStmt,
+  settingsRead,
+  statsRead,
   streakThrough,
+  tracksRead,
   type PlayerSettings,
+  type PlayerStats,
+  type Read,
 } from "./player";
 
 export interface StoredExercise extends QuestExercise {
@@ -106,8 +113,7 @@ async function requireReady(
   db: D1Database,
   userId: string,
 ): Promise<{ settings: PlayerSettings & { startDate: string }; tracks: TrackState[] }> {
-  const settings = await getSettings(db, userId);
-  const tracks = await getTracks(db, userId);
+  const [settings, tracks] = await readTogether(db, [settingsRead(db, userId), tracksRead(db, userId)]);
   if (!settings?.startDate || tracks.length !== 4) throw new AppError("conflict", "Complete the Awakening first.");
   return { settings: settings as PlayerSettings & { startDate: string }, tracks };
 }
@@ -116,15 +122,23 @@ export async function loadQuest(db: D1Database, userId: string, date: string): P
   return (await loadQuestRow(db, userId, date))?.quest ?? null;
 }
 
+/** A stored quest with the state version and day it was built on. */
+interface QuestRow {
+  quest: StoredQuest;
+  stateVersion: number;
+  generatedOn: string | null;
+}
+
+function loadQuestRow(db: D1Database, userId: string, date: string): Promise<QuestRow | null> {
+  return readAlone(questRowRead(db, userId, date));
+}
+
 /** The quest for `date` with the state version and day it was built on, in one query (a row per exercise). */
-async function loadQuestRow(
-  db: D1Database,
-  userId: string,
-  date: string,
-): Promise<{ quest: StoredQuest; stateVersion: number; generatedOn: string | null } | null> {
-  const { results } = await db
-    .prepare(
-      `SELECT q.*, c.local_date AS c_date, c.energy AS c_energy, c.soreness AS c_soreness, c.sleep AS c_sleep,
+function questRowRead(db: D1Database, userId: string, date: string): Read<QuestRow | null> {
+  return {
+    stmt: db
+      .prepare(
+        `SELECT q.*, c.local_date AS c_date, c.energy AS c_energy, c.soreness AS c_soreness, c.sleep AS c_sleep,
               c.pain AS c_pain, c.pain_area AS c_pain_area,
               e.position AS e_position, e.track AS e_track, e.exercise_id AS e_exercise_id, e.stage AS e_stage,
               e.unit AS e_unit, e.per_side AS e_per_side, e.amounts_json AS e_amounts_json, e.rest_s AS e_rest_s,
@@ -134,9 +148,13 @@ async function loadQuestRow(
        LEFT JOIN quest_exercises e ON e.quest_id = q.id
        WHERE q.user_id = ? AND q.local_date = ?
        ORDER BY e.position`,
-    )
-    .bind(userId, date)
-    .all<Record<string, string | number | null>>();
+      )
+      .bind(userId, date),
+    parse: (rows) => toQuestRow(rows as Record<string, string | number | null>[]),
+  };
+}
+
+function toQuestRow(results: Record<string, string | number | null>[]): QuestRow | null {
   const q = results[0];
   if (!q) return null;
   const quest: StoredQuest = {
@@ -195,7 +213,7 @@ async function insertQuest(
   generatedOn: string,
   source: "rules" | "ai" = "rules",
   replace?: { id: string },
-) {
+): Promise<string> {
   const id = uuid();
   const now = Date.now();
   const remove = replace
@@ -247,6 +265,7 @@ async function insertQuest(
         ),
     ),
   ]);
+  return id;
 }
 
 /**
@@ -283,41 +302,118 @@ export async function ensureQuest(
   date: string,
   today: string,
   keepId?: string,
+  pre?: QuestReads,
 ): Promise<StoredQuest> {
   const off = daysBetween(today, date);
   if (off > 1 || off < -7) throw new AppError("bad_request", "Quests are available from 7 days ago to tomorrow.");
   // Reads only what the answer needs: a stored quest that is kept as it is needs no stats or tracks.
-  const settings = await getSettings(db, userId);
+  const settings = pre ? pre.settings : await getSettings(db, userId);
   const startDate = settings?.startDate;
   if (!settings || !startDate) throw new AppError("conflict", "Complete the Awakening first.");
   if (daysBetween(startDate, date) < 0) throw new AppError("bad_request", "That day is before your Awakening.");
-  const existing = await loadQuestRow(db, userId, date);
-  let stats: Awaited<ReturnType<typeof getStats>> = null;
+  const existing = pre?.rows.has(date) ? pre.rows.get(date)! : await loadQuestRow(db, userId, date);
+  let stats: PlayerStats | null = pre?.stats ?? null;
   if (existing) {
     const q = existing.quest;
     if (q.id === keepId || off < 0 || touched(q)) return q;
-    stats = (await getStats(db, userId))!;
+    stats ??= (await getStats(db, userId))!;
     const stale =
       existing.stateVersion !== stats.stateVersion || (off === 0 && (existing.generatedOn ?? today) < today);
     if (!stale) return q;
   }
-  const tracks = await getTracks(db, userId);
+  // What building the day needs, in one round trip (and the stats if not read yet).
+  const [tracks, checkin, history, painDays, readStats] = await readTogether(db, [
+    tracksRead(db, userId),
+    checkinRead(db, userId, date),
+    historyRead(db, userId, date),
+    painDaysRead(db, userId, date),
+    ...(stats ? [] : [statsRead(db, userId)]),
+  ]);
   if (tracks.length !== 4) throw new AppError("conflict", "Complete the Awakening first.");
-  stats ??= (await getStats(db, userId))!;
-  const checkin = await getCheckin(db, userId, date);
+  stats ??= readStats!;
   const quest = generateQuest({
     date,
     startDate,
     trainingDays: settings.trainingDays,
     limitations: settings.limitations,
     tracks,
-    history: await getHistory(db, userId, date),
+    history,
     painToday: checkin?.pain === 1,
-    painDaysLast7: await painDaysLast7(db, userId, date),
+    painDaysLast7: painDays,
     asOf: today,
   });
-  await insertQuest(db, userId, quest, stats.stateVersion, today);
-  return (await loadQuest(db, userId, date))!;
+  const id = await insertQuest(db, userId, quest, stats.stateVersion, today);
+  // Exactly as stored (nothing done yet, with the day's check-in read above): no need to read it back.
+  return {
+    id,
+    date: quest.date,
+    kind: quest.kind,
+    dayType: quest.dayType,
+    source: "rules",
+    messageKey: quest.messageKey,
+    completion: 0,
+    completedAt: null,
+    checkedIn: checkin !== null,
+    checkin: checkin && {
+      energy: checkin.energy,
+      soreness: checkin.soreness,
+      sleep: checkin.sleep,
+      pain: checkin.pain === 1,
+      painArea: checkin.pain_area,
+    },
+    exercises: quest.exercises.map((e, position) => ({
+      position,
+      track: e.track,
+      exerciseId: e.exerciseId,
+      stage: e.stage,
+      unit: e.unit,
+      perSide: e.perSide,
+      amounts: e.amounts,
+      restS: e.restS,
+      done: e.amounts.map(() => null),
+      rating: null,
+      finalized: false,
+      adapted: e.adapted === true,
+    })),
+  };
+}
+
+/** What `ensureQuest` reads first, for several days at once (`ensureQuests`). */
+interface QuestReads {
+  settings: PlayerSettings | null;
+  stats: PlayerStats | null;
+  rows: Map<string, QuestRow | null>;
+}
+
+/**
+ * `ensureQuest` for each of [dates], with what every day needs first read in one round trip
+ * (settings, stats and each day's stored quest): a day kept as it is reads nothing more. With
+ * [skipUnavailable] a day that can't have a quest (outside the window, before the Awakening) is
+ * left out; otherwise it throws as `ensureQuest` does.
+ */
+export async function ensureQuests(
+  db: D1Database,
+  userId: string,
+  dates: readonly string[],
+  today: string,
+  skipUnavailable = false,
+): Promise<StoredQuest[]> {
+  const window = dates.filter((d) => daysBetween(today, d) <= 1 && daysBetween(today, d) >= -7);
+  const [settings, stats, ...rows] = await readTogether(db, [
+    settingsRead(db, userId),
+    statsRead(db, userId),
+    ...window.map((d) => questRowRead(db, userId, d)),
+  ]);
+  const pre: QuestReads = { settings, stats, rows: new Map(window.map((d, i) => [d, rows[i] ?? null])) };
+  const quests: StoredQuest[] = [];
+  for (const d of dates) {
+    try {
+      quests.push(await ensureQuest(db, userId, d, today, undefined, pre));
+    } catch (e) {
+      if (!skipUnavailable || !(e instanceof AppError)) throw e;
+    }
+  }
+  return quests;
 }
 
 // ------------------------------------------------------------------ ops
@@ -370,7 +466,8 @@ interface OpResult {
   events: GameEvent[];
 }
 
-export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], today: string) {
+/** Applies a sync's ops; [tz] is the player's time zone when the caller has it (one read fewer). */
+export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], today: string, tz?: string) {
   const applied: string[] = [];
   const skipped: { opId: string; reason: string }[] = [];
   const events: GameEvent[] = [];
@@ -379,7 +476,7 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
   // The quest each day's ops act on, kept in step with what they wrote: once an op is stored its quest
   // is touched, and ensureQuest would load it again exactly as it is.
   const quests = new Map<string, StoredQuest>();
-  const player: PlayerCache = {};
+  const player: PlayerCache = { tz };
   for (const op of ops) {
     const seen = receipts.get(op.opId);
     if (seen !== undefined) {
