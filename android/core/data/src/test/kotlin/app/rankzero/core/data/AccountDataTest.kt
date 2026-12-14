@@ -5,6 +5,7 @@ import app.rankzero.core.data.auth.TokenStore
 import app.rankzero.core.data.auth.accountOf
 import app.rankzero.core.data.database.PendingOpEntity
 import app.rankzero.core.data.database.SnapshotEntity
+import app.rankzero.core.data.files.SharedFiles
 import app.rankzero.core.data.network.AuthRefreshApi
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.RankZeroApi
@@ -18,6 +19,7 @@ import com.google.common.truth.Truth.assertThat
 import java.io.IOException
 import java.lang.reflect.Proxy
 import java.util.Base64
+import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -44,7 +46,7 @@ private class AccountServer {
                 synced += ids
                 SyncResponseDto(applied = ids, skipped = emptyList(), events = emptyList(), quests = emptyList())
             }
-            "logout" -> Unit
+            "logout", "deleteAccount" -> Unit
             else -> error("unexpected call ${m.name}")
         }
     } as RankZeroApi
@@ -62,7 +64,11 @@ class AccountDataTest {
         Proxy.newProxyInstance(AuthRefreshApi::class.java.classLoader, arrayOf(AuthRefreshApi::class.java)) { _, m, _ -> error("unexpected call ${m.name}") } as AuthRefreshApi,
     )
     private val quests = QuestRepository(server.api, dao, json, gameData, {}, { 0L }, FakeTransaction(dao))
-    private val repo = PlayerRepository(server.api, dao, json, session, quests, { 0L })
+    private val sharedDir = createTempDirectory("shared").toFile()
+    private val repo = PlayerRepository(server.api, dao, json, session, quests, { 0L }, SharedFiles(sharedDir))
+
+    /** An export the Challenger shared from this phone, as Settings writes it. */
+    private suspend fun exported() = SharedFiles(sharedDir).write("rank-zero-export.json") { it.write("{}".toByteArray()) }
 
     /** The phone as [account] left it: their profile, and one set done offline that hasn't synced. */
     private suspend fun phoneOf(account: String) {
@@ -86,6 +92,27 @@ class AccountDataTest {
         assertThat(repo.cachedMe()!!.userId).isEqualTo("wren")
         quests.sync()
         assertThat(server.synced).isEmpty()
+    }
+
+    @Test
+    fun `files shared from the phone go with its data`() = runTest {
+        // The export holds email, check-ins and chat: it must not outlive the Challenger on this phone.
+        phoneOf("kestrel")
+        val file = exported()
+        assertThat(repo.signInWithGoogle("google-id-token").isSuccess).isTrue() // the same Challenger keeps it
+        assertThat(file.exists()).isTrue()
+
+        server.account = "wren" // another Challenger signs in on this phone
+        assertThat(repo.signInWithGoogle("google-id-token").isSuccess).isTrue()
+        assertThat(file.exists()).isFalse()
+
+        exported()
+        repo.signOut()
+        assertThat(sharedDir.listFiles().orEmpty()).isEmpty()
+
+        exported()
+        assertThat(repo.deleteAccount().isSuccess).isTrue()
+        assertThat(sharedDir.listFiles().orEmpty()).isEmpty()
     }
 
     @Test

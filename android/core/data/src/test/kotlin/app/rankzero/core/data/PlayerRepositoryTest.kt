@@ -3,6 +3,7 @@ package app.rankzero.core.data
 import app.rankzero.core.data.auth.SessionManager
 import app.rankzero.core.data.auth.TokenStore
 import app.rankzero.core.data.database.SnapshotEntity
+import app.rankzero.core.data.files.SharedFiles
 import app.rankzero.core.data.network.AuthRefreshApi
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.RankZeroApi
@@ -14,6 +15,7 @@ import app.rankzero.core.data.repository.QuestRepository
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
 import java.lang.reflect.Proxy
+import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Test
@@ -57,7 +59,7 @@ class PlayerRepositoryTest {
         },
         Proxy.newProxyInstance(AuthRefreshApi::class.java.classLoader, arrayOf(AuthRefreshApi::class.java)) { _, m, _ -> error("unexpected call ${m.name}") } as AuthRefreshApi,
     )
-    private val repo = PlayerRepository(server.api, dao, json, session, QuestRepository(server.api, dao, json, gameData, {}, { 0L }, FakeTransaction(dao)), { 0L })
+    private val repo = PlayerRepository(server.api, dao, json, session, QuestRepository(server.api, dao, json, gameData, {}, { 0L }, FakeTransaction(dao)), { 0L }, SharedFiles(createTempDirectory("shared").toFile()))
 
     private suspend fun cache(zone: String?) = dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), me(zone)), updatedAtMillis = 0L))
 
