@@ -163,6 +163,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          # trigger returns before udev applies the rule; wait for it, and open it by hand if not.
+          sudo udevadm settle
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          ls -l /dev/kvm || true
           [ -w /dev/kvm ] || { echo "::error::No KVM on this runner, so no emulator."; exit 1; }
           image="system-images;android-35;google_apis;x86_64"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
