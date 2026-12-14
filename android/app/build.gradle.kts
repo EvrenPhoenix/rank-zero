@@ -125,7 +125,7 @@ tasks.withType<Test>().configureEach {
     if (providers.gradleProperty("screenshots.large").orNull != "true") filter.excludeTestsMatching("*LargeTextShots")
 }
 
-// Baseline and startup profiles recorded on a device by :baselineprofile (PLAN item 1), only on
+// The baseline profile recorded on a device by :baselineprofile (PLAN item 1), only on
 // demand (never in a normal build), from the e2e build. They land in src/main/generated, so every
 // build type ships them; R8 rewrites them to the final names.
 baselineProfile {
