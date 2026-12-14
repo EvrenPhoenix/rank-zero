@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GOOGLE_JWKS_URL } from "../src/lib/auth/google";
 import { sha256Hex } from "../src/lib/auth/crypto";
 import { REPLACED_GRACE_MS } from "../src/lib/auth/session";
+import { deletedMessage } from "../src/routes/auth";
 import { call, env, signIn } from "./helpers";
 
 let privateKey: CryptoKey;
@@ -122,6 +123,19 @@ describe("sessions", () => {
     expect((await call("/v1/auth/logout", { body: { refreshToken: r1.body!.refreshToken } })).status).toBe(204);
     expect((await refresh(r1.body!.refreshToken)).status).toBe(401);
     expect((await refresh(t.refreshToken)).status).toBe(401);
+  });
+
+  it("a deleted account says when it can start again", async () => {
+    const email = `gone${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const t = await signIn(email);
+    expect((await call("/v1/me", { method: "DELETE", token: t.accessToken })).status).toBe(204);
+    const start = await call("/v1/auth/magic-link", { body: { email } });
+    const again = await call("/v1/auth/magic-link/verify", { body: { token: start.body!.devToken } });
+    expect(again.status).toBe(403);
+    expect(JSON.stringify(again.body)).toContain("erased within 31 days");
+    const day = 24 * 3600 * 1000;
+    expect(deletedMessage(0, 29.5 * day)).toContain("within 2 days");
+    expect(deletedMessage(0, 31 * day)).toContain("within 1 day;");
   });
 
   it("deleting the account ends a session whose reply was lost", async () => {

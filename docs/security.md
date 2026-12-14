@@ -26,6 +26,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 
 ## Accounts and sessions
 - Google ID tokens are verified server-side (signature, issuer, audience = our Web client ID, verified email). Magic links are dev/staging only, single-use, 15 minutes, 3 per email per 15 minutes; never emailed in Phase 1 (logged).
+- A deleted account can't sign in again until the daily cleanup erases it (30 days on); signing in says within how many days it can start again, and the delete question says so before it happens.
 - Access tokens: 15-minute HS256 JWTs. Refresh tokens: random, stored hashed, single-use with family revocation on reuse, 60 days.
 - On the phone: refresh token encrypted with an Android Keystore key; access token only in memory; HTTP logs never include headers or bodies.
 - Anti-cheat: sets above 3× prescription (or 200 reps / 2 h) are capped and flagged; XP uses the capped values.
