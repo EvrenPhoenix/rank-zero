@@ -66,7 +66,16 @@ data class SettingsDto(
 )
 
 @Serializable
-data class TrackProgressDto(val track: String, val stage: Int, val exerciseId: String, val amounts: List<Int>, val stageCount: Int)
+data class TrackProgressDto(
+    val track: String,
+    val stage: Int,
+    val exerciseId: String,
+    val amounts: List<Int>,
+    val stageCount: Int,
+    /** Sessions at this stage's target so far and hard ratings in a row: the engine needs them to move a track on offline. */
+    val hits: Int = 0,
+    val hardStreak: Int = 0,
+)
 
 @Serializable
 data class StatsDto(val strength: Int, val endurance: Int, val agility: Int, val vitality: Int)
@@ -218,6 +227,8 @@ data class SyncOpDto(
     val opId: String,
     val type: String,
     val date: String,
+    /** The server's quest the set or rating was made on, so the server keeps that quest as it is. */
+    val questId: String? = null,
     val position: Int? = null,
     val setIndex: Int? = null,
     val amount: Int? = null,

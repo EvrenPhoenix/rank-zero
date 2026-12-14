@@ -360,6 +360,8 @@ meRoutes.openapi(
           exerciseId: cfg.ladders.tracks[t.track][t.stage]!.id,
           amounts: t.amounts,
           stageCount: cfg.ladders.tracks[t.track].length,
+          hits: t.hits,
+          hardStreak: t.hardStreak,
         })),
         stats: placed.stats,
         rank: "F" as const,

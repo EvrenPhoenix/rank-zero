@@ -600,6 +600,14 @@
           },
           "stageCount": {
             "type": "integer"
+          },
+          "hits": {
+            "type": "integer",
+            "description": "Sessions at this stage's target so far (2 move to the next stage)"
+          },
+          "hardStreak": {
+            "type": "integer",
+            "description": "Finished sessions rated hard in a row"
           }
         },
         "required": [
@@ -607,7 +615,9 @@
           "stage",
           "exerciseId",
           "amounts",
-          "stageCount"
+          "stageCount",
+          "hits",
+          "hardStreak"
         ]
       },
       "AwakeningResult": {
@@ -907,6 +917,11 @@
                   "set_done"
                 ]
               },
+              "questId": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "The quest the phone acted on: the op goes to that quest as it is, even if the server would build it anew"
+              },
               "position": {
                 "type": "integer",
                 "minimum": 0,
@@ -950,6 +965,11 @@
                 "enum": [
                   "exercise_rated"
                 ]
+              },
+              "questId": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "The quest the phone acted on: the op goes to that quest as it is, even if the server would build it anew"
               },
               "position": {
                 "type": "integer",
