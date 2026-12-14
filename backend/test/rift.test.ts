@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, isoWeekday } from "../src/domain/game";
 import { CLEAR_XP, HP_PER_DAY, MIN_HP, weekStartOf } from "../src/services/rift";
 import { requestWith, spyD1 } from "./d1-spy";
-import { awakenedUser, call, env, todayUtc } from "./helpers";
+import { awakenedUser, call, env, partyOf, todayUtc } from "./helpers";
 
 type Quest = { date: string; exercises: { position: number; amounts: number[] }[] };
 type Rift = {
@@ -45,15 +45,6 @@ function daysLeft(trainingDays: number[]) {
     if (date >= today && trainingDays.includes(isoWeekday(date))) d++;
   }
   return d;
-}
-
-async function partyOf(n: number) {
-  const users = [];
-  for (let i = 0; i < n; i++) users.push(await awakenedUser());
-  const created = await call("/v1/party", { method: "POST", token: users[0]!.accessToken });
-  for (const u of users.slice(1))
-    await call("/v1/party/join", { token: u.accessToken, body: { code: created.body!.party.inviteCode } });
-  return { users, partyId: created.body!.party.id as string };
 }
 
 const riftOf = async (token: string) => (await call("/v1/party", { token })).body!.party.rift as Rift;
