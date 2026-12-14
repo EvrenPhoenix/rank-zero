@@ -51,6 +51,7 @@ jobs:
           for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb shell settings put global "$scale" 0
           done
+          adb reverse tcp:8787 tcp:8787 # the e2e build's 127.0.0.1:8787 is the Worker here
           ./gradlew :app:generateBaselineProfile --console=plain \
             -Pandroid.testInstrumentationRunnerArguments.email="$email"
           ls -l app/src/main/generated/baselineProfiles/
