@@ -6,9 +6,10 @@ import { ErrorResponseSchema } from "../lib/errors";
 import { localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
-import { applyOps, ensureQuests, type StoredQuest, type SyncOp } from "../services/game";
-import { getBests, getOwnedTitles, getSettings, getStats, getTracks } from "../services/player";
+import { applyOps, ensureQuests, syncAnswerCalls, type StoredQuest, type SyncOp } from "../services/game";
+import { getBests, getOwnedTitles, getStats, getTracks } from "../services/player";
 import { recordRiftHits } from "../services/rift";
+import { countD1 } from "../lib/d1-count";
 import { buildStatus } from "../services/status";
 import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema, UnreadableOpSchema } from "./schemas";
 
@@ -83,28 +84,38 @@ questRoutes.openapi(
       if (read.success) ops.push(read.data);
       else unreadable.push({ opId: op.opId, reason: "The server can't read this action." });
     }
-    const r = await applyOps(c.env.DB, userId, ops, today, tz);
+    // D1 fails a request at its 51st round trip, and the phone would send the same ops again for good:
+    // the ops that don't fit wait for its next request (applyOps).
+    const counted = countD1(c.env.DB);
+    const db = counted.db;
+    const r = await applyOps(db, userId, ops, today, tz, counted.calls);
+    const afterOps = counted.calls();
     // Party Rift: synced quests hit this week's boss (and may clear it, adding XP before status is built).
-    await recordRiftHits(c.env.DB, userId, r.dates);
+    await recordRiftHits(db, userId, r.dates, tz);
     // A check-in today may change how today should feel: let the AI re-tune (ADR-0013).
     // Pain needs no AI: the rule engine already turns the day into gentle mobility.
+    // (A check-in applied here read the settings: `r.settings`.)
     const queue = c.env.AI_QUEUE;
     if (
       queue &&
       isAiEnabled(c.env) &&
       ops.some((o) => o.type === "checkin" && o.date === today && !o.pain && r.applied.includes(o.opId)) &&
-      (await getSettings(c.env.DB, userId))?.aiTuningAt != null
+      r.settings?.aiTuningAt != null
     )
       await queue.send({ userId, date: today, trigger: "checkin" } satisfies TuneJob);
     const dates = [...new Set([today, addDays(today, 1), ...r.dates])].sort();
-    const quests = await ensureQuests(c.env.DB, userId, dates, today, true);
+    const quests = await ensureQuests(db, userId, dates, today, true);
+    const status = await buildStatus(db, userId, today);
+    const answer = counted.calls() - afterOps;
+    if (answer > syncAnswerCalls(r.answerDays))
+      console.warn("a sync's answer took more D1 round trips than allowed for", { answer, days: r.answerDays });
     return c.json(
       {
         applied: r.applied,
         skipped: [...unreadable, ...r.skipped],
         events: r.events,
         quests: quests.map(view),
-        status: await buildStatus(c.env.DB, userId, today),
+        status,
       },
       200,
     );

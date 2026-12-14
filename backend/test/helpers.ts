@@ -78,3 +78,13 @@ export async function awakenedUser(awakening: Record<string, unknown> = {}, sett
 }
 
 export { env };
+
+/** A party of [n] awakened Challengers, the first its leader. */
+export async function partyOf(n: number) {
+  const users = [];
+  for (let i = 0; i < n; i++) users.push(await awakenedUser());
+  const created = await call("/v1/party", { method: "POST", token: users[0]!.accessToken });
+  for (const u of users.slice(1))
+    await call("/v1/party/join", { token: u.accessToken, body: { code: created.body!.party.inviteCode } });
+  return { users, partyId: created.body!.party.id as string };
+}
