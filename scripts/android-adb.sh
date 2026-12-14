@@ -64,3 +64,28 @@ tap() {
   # shellcheck disable=SC2086 # "x y" splits into two arguments on purpose
   adb shell input tap $xy
 }
+
+# Fails if a control of the app on screen (clickable, checkable or held) has no name for a screen
+# reader: no text or description on it or anything inside it. That's what TalkBack has to go on,
+# and it differs from the Robolectric transcript (ScreenshotTest), which can't see, for one,
+# that Android leaves see-through text out (#145, the dock's resting tabs).
+check_names() {
+  local nameless
+  adb shell uiautomator dump /sdcard/rz-ui.xml > /dev/null 2>&1 || return 0
+  nameless=$(adb exec-out cat /sdcard/rz-ui.xml 2> /dev/null | python3 -c '
+import sys
+import xml.etree.ElementTree as ET
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+for node in root.iter("node"):
+    if node.get("package") != sys.argv[1]:
+        continue
+    if "true" not in (node.get("clickable"), node.get("checkable"), node.get("long-clickable")):
+        continue
+    if not any(n.get("text") or n.get("content-desc") for n in node.iter("node")):
+        print(node.get("class"), "at", node.get("bounds"))
+' "$pkg")
+  [ -z "$nameless" ] || fail "on $1, controls with no name for a screen reader: $nameless"
+}
