@@ -39,6 +39,8 @@ export async function buildStatus(db: D1Database, userId: string, today: string)
       exerciseId: cfg.ladders.tracks[t.track][t.stage]!.id,
       amounts: t.amounts,
       stageCount: cfg.ladders.tracks[t.track].length,
+      hits: t.hits,
+      hardStreak: t.hardStreak,
     })),
     nextRank: next
       ? {

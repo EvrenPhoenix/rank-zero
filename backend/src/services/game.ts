@@ -255,9 +255,16 @@ export async function replaceWithTuned(
 /**
  * The quest for `date`, generating it if needed. An untouched quest for today
  * or tomorrow is regenerated when the player's state changed since, or when it
- * was pre-generated on an earlier day (so it reflects how yesterday really went).
+ * was pre-generated on an earlier day (so it reflects how yesterday really went),
+ * unless it is `keepId`: the quest the phone acted on, so its sets stay on it.
  */
-export async function ensureQuest(db: D1Database, userId: string, date: string, today: string): Promise<StoredQuest> {
+export async function ensureQuest(
+  db: D1Database,
+  userId: string,
+  date: string,
+  today: string,
+  keepId?: string,
+): Promise<StoredQuest> {
   const off = daysBetween(today, date);
   if (off > 1 || off < -7) throw new AppError("bad_request", "Quests are available from 7 days ago to tomorrow.");
   const { settings, tracks } = await requireReady(db, userId);
@@ -266,6 +273,7 @@ export async function ensureQuest(db: D1Database, userId: string, date: string, 
   const stats = (await getStats(db, userId))!;
   const existing = await loadQuest(db, userId, date);
   if (existing) {
+    if (existing.id === keepId) return existing;
     const row = await db
       .prepare("SELECT state_version, generated_on FROM daily_quests WHERE id = ?")
       .bind(existing.id)
@@ -292,8 +300,24 @@ export async function ensureQuest(db: D1Database, userId: string, date: string, 
 // ------------------------------------------------------------------ ops
 
 export type SyncOp =
-  | { opId: string; type: "set_done"; date: string; position: number; setIndex: number; amount: number }
-  | { opId: string; type: "exercise_rated"; date: string; position: number; rating: Rating; at?: number }
+  | {
+      opId: string;
+      type: "set_done";
+      date: string;
+      questId?: string;
+      position: number;
+      setIndex: number;
+      amount: number;
+    }
+  | {
+      opId: string;
+      type: "exercise_rated";
+      date: string;
+      questId?: string;
+      position: number;
+      rating: Rating;
+      at?: number;
+    }
   | {
       opId: string;
       type: "checkin";
@@ -323,7 +347,7 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
       dates.add(op.date);
       if (op.type === "checkin") await applyCheckin(db, userId, op, today);
       else {
-        const quest = await ensureQuest(db, userId, op.date, today);
+        const quest = await ensureQuest(db, userId, op.date, today, op.questId);
         const ex = quest.exercises.find((e) => e.position === op.position);
         if (!ex) throw new AppError("bad_request", "No such exercise");
         if (op.type === "set_done") await applySetDone(db, quest, ex, op.setIndex, op.amount);
