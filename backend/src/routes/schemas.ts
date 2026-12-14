@@ -55,6 +55,11 @@ export const TrackStateSchema = z
     exerciseId: z.string(),
     amounts: z.array(z.number().int()),
     stageCount: z.number().int(),
+    hits: z
+      .number()
+      .int()
+      .openapi({ description: "Sessions at this stage's target so far (2 move to the next stage)" }),
+    hardStreak: z.number().int().openapi({ description: "Finished sessions rated hard in a row" }),
   })
   .openapi("TrackProgress");
 
@@ -168,11 +173,16 @@ export const GameEventSchema = z
   .openapi("GameEvent");
 
 const opBase = { opId: z.string().min(8).max(64), date: LocalDate };
+const QuestIdField = z.string().max(64).optional().openapi({
+  description:
+    "The quest the phone acted on: the op goes to that quest as it is, even if the server would build it anew",
+});
 export const SyncOpSchema = z
   .discriminatedUnion("type", [
     z.object({
       ...opBase,
       type: z.literal("set_done"),
+      questId: QuestIdField,
       position: z.number().int().min(0).max(10),
       setIndex: z.number().int().min(0).max(9),
       amount: z.number().int().min(0).max(7200),
@@ -180,6 +190,7 @@ export const SyncOpSchema = z
     z.object({
       ...opBase,
       type: z.literal("exercise_rated"),
+      questId: QuestIdField,
       position: z.number().int().min(0).max(10),
       rating: z.enum(["easy", "okay", "hard"]),
       at: z.number().int().optional(),

@@ -16,6 +16,11 @@ import app.rankzero.core.data.network.SyncRequest
 import app.rankzero.core.data.network.SyncResponseDto
 import app.rankzero.core.data.network.TrackProgressDto
 import app.rankzero.core.data.repository.QuestRepository
+import app.rankzero.core.domain.game.QuestKind
+import app.rankzero.core.domain.game.Rating
+import app.rankzero.core.domain.game.SessionResult
+import app.rankzero.core.domain.game.Track
+import app.rankzero.core.domain.game.TrackState
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
 import java.lang.reflect.Proxy
@@ -213,6 +218,36 @@ class QuestRepositoryTest {
         seed(quest())
         repo.checkin("2026-12-07", energy = null, soreness = null, sleep = null, pain = true, painArea = null, me = me)
         assertThat(repo.quest("2026-12-07")!!.messageKey).isEqualTo("quest_pain_persistent")
+    }
+
+    @Test
+    fun `days trained offline in a row start from the tracks the server will hold`() = runTest {
+        seed(quest()) // Monday's push-ups, from the server
+        fake.online = false
+        repo.completeSet("2026-12-07", 0, 0, 5)
+        repo.completeSet("2026-12-07", 0, 1, 5)
+        repo.rate("2026-12-07", 0, "okay", streak = 0)
+        // Still offline on Wednesday: the phone builds the day as the server will once Monday arrives.
+        repo.ensureLocalQuest("2026-12-09", me)
+        val moved = gameData.engine.applySession(
+            TrackState(Track.PUSH, 0, listOf(5, 5), 0, 0),
+            SessionResult(QuestKind.NORMAL, 0, listOf(5, 5), listOf(5, 5), Rating.OKAY),
+            emptyList(),
+        ).state.amounts
+        assertThat(moved).isNotEqualTo(listOf(5, 5))
+        assertThat(repo.quest("2026-12-09")!!.exercises.first { it.track == "push" }.amounts).isEqualTo(moved)
+    }
+
+    @Test
+    fun `sets name the server's quest they were done on, never one the phone built`() = runTest {
+        seed(quest())
+        fake.online = false
+        repo.completeSet("2026-12-07", 0, 0, 5)
+        repo.ensureLocalQuest("2026-12-09", me)
+        repo.completeSet("2026-12-09", 0, 0, 5)
+        val ops = dao.ops.value.map { json.decodeFromString(SyncOpDto.serializer(), it.json) }
+        assertThat(ops.map { it.questId }).containsExactly("q1", null).inOrder()
+        assertThat(json.encodeToString(SyncOpDto.serializer(), ops[1])).doesNotContain("questId")
     }
 
     @Test
