@@ -135,6 +135,14 @@ open class ScreenshotTest {
         StatusContent(Samples.me(), failed = false, gameData = gameData, onRetry = {})
     }
 
+    /**
+     * Rank C for a Challenger with bad knees who is past full push-ups: the milestones show the
+     * diamond push-ups they do now and the brisk walk their ladder stops at, not the easy jog.
+     */
+    @Test fun statusMilestones() = shot("52-status-milestones") {
+        StatusContent(Samples.meAtRankD(), failed = false, gameData = gameData, onRetry = {})
+    }
+
     /** The tab dock under Status, as the app shows it: Status is open in the bubble. */
     @Test fun tabDock() = shot("38-tab-dock") {
         TabsFrame(dock = { TabDock(selected = { 1 }, position = { 1f }, onSelect = {}) }) {

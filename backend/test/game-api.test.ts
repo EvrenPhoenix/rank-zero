@@ -241,6 +241,29 @@ describe("streak", () => {
   });
 });
 
+describe("rank milestones", () => {
+  it("with bad knees, the jog a rank asks for becomes the brisk walk the ladder stops at", async () => {
+    const u = await awakenedUser({}, { limitations: ["knees"] });
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    await env.DB.prepare("UPDATE player_stats SET rank = 'D' WHERE user_id = ?").bind(me.userId).run();
+    type Need = { track: string; minStage: number; minAmount: number; met: boolean; stage: number; amount: number };
+    const needs = async () =>
+      (await call("/v1/status", { token: u.accessToken })).body!.nextRank as { rank: string; bests: Need[] };
+    const before = await needs();
+    expect(before.rank).toBe("C");
+    expect(before.bests).toEqual([
+      { track: "push", minStage: 5, minAmount: 10, met: false, stage: 5, amount: 10 }, // Full push-up: 10
+      { track: "cardio", minStage: 3, minAmount: 1200, met: false, stage: 1, amount: 1500 }, // Brisk walk 25:00
+    ]);
+    await env.DB.prepare(
+      "INSERT INTO personal_bests (user_id, track, stage, best_amount, updated_at) VALUES (?, 'cardio', 1, 1500, 0)",
+    )
+      .bind(me.userId)
+      .run();
+    expect((await needs()).bests[1]).toMatchObject({ met: true, stage: 1, amount: 1500 });
+  });
+});
+
 describe("time zone", () => {
   it("follows the phone: today moves with the zone, the plan stays, unknown zones are refused", async () => {
     const u = await awakenedUser();
