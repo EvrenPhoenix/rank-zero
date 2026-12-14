@@ -10,7 +10,7 @@ import { isAiEnabled } from "../ai/guard";
 import { requireAuth } from "../middleware/auth";
 import { deleteChatOf, exportChatOf, afterMembersChanged, partyEnded } from "../services/chat";
 import { leaveParty } from "../services/party";
-import { getSettings, getTimezone, saveTrackStmt } from "../services/player";
+import { getSettings, readTogether, saveTrackStmt, settingsRead } from "../services/player";
 import { buildStatus } from "../services/status";
 import { LimitationEnum, MeSchema, ProfileSchema, SettingsSchema, StatusSchema, TrackStateSchema } from "./schemas";
 
@@ -33,8 +33,9 @@ export function validateUsername(name: string) {
     throw new AppError("bad_request", "Please choose another name.");
 }
 
-async function today(c: { env: Env; get: (k: "userId") => string }) {
-  return localDate(await getTimezone(c.env.DB, c.get("userId")));
+/** The signed-in player's local date (`requireAuth` read their time zone). */
+function today(c: { get: (k: "timezone") => string }) {
+  return localDate(c.get("timezone"));
 }
 
 export const meRoutes = new OpenAPIHono<AppBindings>();
@@ -55,21 +56,31 @@ meRoutes.openapi(
   async (c) => {
     const userId = c.get("userId");
     const db = c.env.DB;
-    const identity = await db
-      .prepare("SELECT email FROM auth_identities WHERE user_id = ? ORDER BY created_at LIMIT 1")
-      .bind(userId)
-      .first<{ email: string | null }>();
-    const p = await db
-      .prepare("SELECT username, avatar_id, visibility, equipped_title_id FROM profiles WHERE user_id = ?")
-      .bind(userId)
-      .first<{
-        username: string;
-        avatar_id: string;
-        visibility: "public" | "friends" | "private";
-        equipped_title_id: string | null;
-      }>();
-    const s = await getSettings(db, userId);
-    const tz = await getTimezone(db, userId);
+    // One round trip for these, one for the status.
+    const [identity, p, s] = await readTogether(db, [
+      {
+        stmt: db
+          .prepare("SELECT email FROM auth_identities WHERE user_id = ? ORDER BY created_at LIMIT 1")
+          .bind(userId),
+        parse: (rows) => rows[0] as { email: string | null } | undefined,
+      },
+      {
+        stmt: db
+          .prepare("SELECT username, avatar_id, visibility, equipped_title_id FROM profiles WHERE user_id = ?")
+          .bind(userId),
+        parse: (rows) =>
+          rows[0] as
+            | {
+                username: string;
+                avatar_id: string;
+                visibility: "public" | "friends" | "private";
+                equipped_title_id: string | null;
+              }
+            | undefined,
+      },
+      settingsRead(db, userId),
+    ]);
+    const tz = c.get("timezone");
     const t = localDate(tz);
     return c.json(
       {
@@ -319,7 +330,7 @@ meRoutes.openapi(
       throw new AppError("conflict", "The Awakening can only be redone before your first quest.");
     const a = c.req.valid("json");
     const placed = placeAwakening({ ...a, limitations: settings.limitations });
-    const start = await today(c);
+    const start = today(c);
     const now = Date.now();
     await db.batch([
       db.prepare("DELETE FROM daily_quests WHERE user_id = ?").bind(userId),
@@ -382,7 +393,7 @@ meRoutes.openapi(
     responses: { 200: { description: "Status", ...json(StatusSchema) }, ...errors },
   }),
   async (c) => {
-    const status = await buildStatus(c.env.DB, c.get("userId"), await today(c));
+    const status = await buildStatus(c.env.DB, c.get("userId"), today(c));
     if (!status) throw new AppError("conflict", "Complete the Awakening first.");
     return c.json(status, 200);
   },
