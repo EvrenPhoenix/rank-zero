@@ -40,10 +40,13 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - Offline robustness: nothing lost on sign-out, pain check-ins offline, several offline days in a row matching the server, and one bad action never blocking the sync.
   - Streak and rank milestone fixes.
   - Sessions and celebrations that survive a lost reply (bad signal, app closed mid-request); each synced action is one transaction, and syncs take a third of the database round trips.
+  - Reads in a few round trips (party window, status, quests), and a long offline stretch never gets the sync stuck at the free plan's 50 calls per request (#129–#132). An older app survives a newer server's values (#128).
+  - Privacy and safety: the export holds everything stored about a Challenger; files shared from the phone go with its data; a damaged settings file can't lock the app; every request field has a size limit; a deleted account says when it can start again (#133–#139).
+  - CI: the optimised build runs on an emulator (#127), a changed phone database schema fails the build (#137), the banned-words test also reads the app's UI text (#140), and the actions from outside GitHub are pinned to a commit (#141).
 
 **Next:** UI and experience polish first (Evren, 2026-12-12: "Firebase not yet"). Nudges (build step 7) are parked until Evren sets up the Firebase project and okays its app key; then Phase 2 is complete.
 
-## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)
+## Phase 1.5 · AI-tuned quests: done; AI live on staging for opted-in players (2026-12-12)
 
 Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deployed to staging with **AI off**.
 
@@ -66,9 +69,9 @@ Design: [ADR-0013](decisions/0013-ai-quests.md). PRs #21-#24, merged and deploye
 - "Halo" look replaces Hairline on Evren's call: glowing gradient-edged panels, gradient pill buttons, ring rank badge with an XP arc (#51).
 - Screenshot comparison: CI checks every screen against stored pictures, so an accidental UI change fails the build (#53).
 
-**Left, by hand (Evren):** a fresh NVIDIA key as the staging secret (revoke the old ones), and *Queues · Edit* on the CI token. Steps: `docs/HANDOFF.md` section 8. Then Claude binds the queue and AI goes live on staging for opted-in players.
+**Done by hand (2026-12-12):** the NVIDIA key as the staging secret and *Queues · Edit* on the CI token; the queue is bound (#78) and AI was checked end to end on staging. Production keeps AI off.
 
-**Phone:** nothing changes until AI is live. Then the Settings switch appears; rule quests look the same as in Phase 1.
+**Phone:** opted-in Challengers on staging see the Settings switch and AI-tuned quests; rule quests look the same as in Phase 1.
 
 ## Phase 1 · MVP (solo): done, phone-tested (2026-12-10)
 
