@@ -50,6 +50,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -319,6 +322,9 @@ internal fun TabDock(
                     open = { (1f - abs(position() - i)).coerceIn(0f, 1f) },
                     modifier = Modifier
                         .clip(PillShape)
+                        // The name, whether or not it shows: a resting tab draws its name at alpha 0, and
+                        // Android leaves a see-through child out of what a screen reader hears.
+                        .semantics { contentDescription = labels[i] }
                         .selectable(selected = on, role = Role.Tab) {
                             if (!on) haptics.tick()
                             onSelect(i)
@@ -411,7 +417,10 @@ private fun TabItem(icon: RzIcon, label: String, style: TextStyle, open: () -> F
             // The name shows only once its section is mostly open, so names never crowd mid-swipe.
             Text(
                 label,
-                Modifier.graphicsLayer { alpha = ((open() - 0.6f) / 0.4f).coerceIn(0f, 1f) },
+                Modifier
+                    .graphicsLayer { alpha = ((open() - 0.6f) / 0.4f).coerceIn(0f, 1f) }
+                    .clearAndSetSemantics {}, // the tab says its name (contentDescription), once
+
                 style = style,
                 color = Color.White,
                 maxLines = 1,
