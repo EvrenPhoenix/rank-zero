@@ -29,7 +29,7 @@ cloud session), **done** (moved to Done).
 
 | # | Area | Opportunity | Impact | Effort | Status |
 |---|------|-------------|--------|--------|--------|
-| 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | in progress: the recorder is in place (#147: `:baselineprofile`, `Baseline profile` workflow on CI's emulator); the hand-written whole-app profile stays until a recorded one is committed and measured against it |
+| 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | done for the baseline profile (#147): `app/src/main/generated/baselineProfiles/baseline-prof.txt`, recorded on CI's emulator over launch → Today and a first day (an exercise, the check-in, every tab), next to the hand-written whole-app one (which keeps every screen it didn't walk compiled); same APK size (2,321 KB). **Startup profile left out:** R8's startup dex layout made the APK 128 KB bigger (2,449 KB, +5.5%; 31.5k method refs instead of 25.1k), as it holds back optimisations across the startup boundary, for an app whose code fits in one dex. Worth another look only with phone numbers showing slow class loading at launch. |
 | 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s were re-rendered on every frame of a swipe or slide. Since #101 the moving tab indicator has no shadow (in the Obsidian look, #102, a raised pill with a 1dp accent edge). | Medium | Low | done #101 |
 | 3 | Low-end, older Android | `dropShadow` on Android 8–11, where blur has no `RenderEffect`. Now only on the emphasised panel, primary buttons, rank badges, the sign-in mark and the dock (5 code sites, was 15; normal panels have none): still check frame times on an old phone. | Medium | Low | needs device |
 | 4 | Startup | `RootViewModel` enqueued the reminder on the main thread during the first composition, repeating what `RankZeroApplication` already does from the same cache on `rz-startup`. | Low | Low | done #100 |
@@ -74,9 +74,9 @@ cloud session), **done** (moved to Done).
 1. Measure on a phone with the current test build (cold start, `gfxinfo` while swiping and
    sliding the dock, `meminfo`) and fill in the Baseline rows marked "not measured yet".
 2. Items 2 and 3 if the phone numbers show jank.
-3. A generated baseline profile (item 1): commit what the `Baseline profile` workflow records
-   (#147), compare CI's cold start with the profile against the hand-written one, then decide
-   whether the hand-written whole-app profile goes.
+3. Re-record the baseline profile (`Baseline profile` workflow) after a big change to launch or
+   the tabs; compare CI's cold start with the profile on the next runs against the 1,248 ms of
+   the last run before it.
 
 ## Decisions
 

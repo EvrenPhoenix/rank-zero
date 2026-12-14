@@ -1,7 +1,7 @@
-# Records the app's baseline and startup profiles on an emulator (PLAN item 1): the e2e build signs
+# Records the app's baseline profile on an emulator (PLAN item 1): the e2e build signs
 # in against a local Worker and :baselineprofile walks a first day and every tab. Runs on demand
-# and on a PR that changes the recording itself. It only uploads the profiles (artifact
-# "baseline-profiles"); commit them to android/app/src/main/generated/baselineProfiles/ by hand
+# and on a PR that changes the recording itself. It only uploads it (artifact
+# "baseline-profiles"); commit its baseline-prof.txt to android/app/src/main/generated/baselineProfiles/ by hand
 # after looking at the diff (docs/android-optimisation/MEASURE.md).
 name: Baseline profile
 
