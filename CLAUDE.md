@@ -54,7 +54,7 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 
 ## Original IP
 - All game wording lives in ONE file: `shared/game-config/game-strings.en.json` (Android generates `R.string.term_*`/`system_*`/`ex_*`/`title_*` from it).
-- Terms: **Challenger** (never Hunter/Player), **Rift** (never Gate). Banned list: `shared/game-config/banned-terms.json` (enforced by a backend test). Flag anything that feels close to an existing series and propose an original alternative (`docs/glossary.md`).
+- Terms: **Challenger** (never Hunter/Player), **Rift** (never Gate). Banned list: `shared/game-config/banned-terms.json` (a backend test, `original-ip.test.ts`, checks the game wording and the app's plain UI strings in `strings.xml`). Flag anything that feels close to an existing series and propose an original alternative (`docs/glossary.md`).
 
 ## Commands
 ```bash
