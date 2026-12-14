@@ -1,0 +1,68 @@
+# Records the app's baseline and startup profiles on an emulator (PLAN item 1): the e2e build signs
+# in against a local Worker and :baselineprofile walks a first day and every tab. Runs on demand
+# and on a PR that changes the recording itself. It only uploads the profiles (artifact
+# "baseline-profiles"); commit them to android/app/src/main/generated/baselineProfiles/ by hand
+# after looking at the diff (docs/android-optimisation/MEASURE.md).
+name: Baseline profile
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - android/baselineprofile/**
+      - .github/workflows/baseline-profile.yml
+
+concurrency:
+  group: baseline-profile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Record the baseline profile on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build the app and the recorder
+        run: ./gradlew :app:assembleNonMinifiedE2e :baselineprofile:assembleNonMinifiedE2e --console=plain
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Start a local Worker
+        run: ../scripts/ci-start-worker.sh
+      - name: Start an emulator
+        run: ../scripts/ci-start-emulator.sh
+      - name: Record
+        run: |
+          read -r email _ <<< "$(../scripts/e2e-challenger.sh http://127.0.0.1:8787)"
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$scale" 0
+          done
+          ./gradlew :app:generateBaselineProfile --console=plain \
+            -Pandroid.testInstrumentationRunnerArguments.email="$email"
+          ls -l app/src/main/generated/baselineProfiles/
+          wc -l app/src/main/generated/baselineProfiles/*.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the profiles
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline-profiles
+          path: |
+            android/app/src/main/generated/baselineProfiles/
+            android/baselineprofile/build/outputs/
+            ${{ runner.temp }}/wrangler.log
+          if-no-files-found: warn
+          retention-days: 14
