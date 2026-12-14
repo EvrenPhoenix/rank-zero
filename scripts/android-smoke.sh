@@ -64,7 +64,8 @@ shot 3-sign-in
 check_names "sign-in"
 alive "reaching sign-in"
 sleep 3
-pss_kb=$(adb shell dumpsys meminfo "$pkg" | tr -d '\r' | awk '/TOTAL PSS:/ { print $3; exit } /^ *TOTAL / { print $2; exit }')
+# awk reads to the end (no early exit): stopping early can break tr's pipe, which pipefail fails.
+pss_kb=$(adb shell dumpsys meminfo "$pkg" | tr -d '\r' | awk '!v && /TOTAL PSS:/ { v = $3 } !v && /^ *TOTAL / { v = $2 } END { print v }')
 [[ $pss_kb =~ ^[0-9]+$ ]] || pss_kb=0
 
 # 3. Sideways and back (the activity is rebuilt), then Android stopping the app in the background.
