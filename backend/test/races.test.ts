@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { requestWith, spyD1 } from "./d1-spy";
+import { awakenedUser, call, env } from "./helpers";
+
+type Quest = { date: string; exercises: { position: number; amounts: number[] }[] };
+
+describe("requests at the same time", () => {
+  it("a settings change saved while an exercise is being finished still rebuilds upcoming quests", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const version = async () =>
+      (await env.DB.prepare("SELECT state_version AS v FROM player_stats WHERE user_id = ?")
+        .bind(me.userId)
+        .first<{ v: number }>())!.v;
+    const quest = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const e = quest.exercises[0]!;
+    const ops = [
+      ...e.amounts.map((amount, setIndex) => ({
+        opId: crypto.randomUUID(),
+        type: "set_done",
+        date: quest.date,
+        position: e.position,
+        setIndex,
+        amount,
+      })),
+      { opId: crypto.randomUUID(), type: "exercise_rated", date: quest.date, position: e.position, rating: "okay" },
+    ];
+    const before = await version();
+    let saved = false;
+    // Just before the exercise's writes are stored, the settings route saves new limitations
+    // (it adds one to the state version, so untouched upcoming quests are built again).
+    const spy = spyD1(env.DB, async (sql) => {
+      if (saved || !sql.some((q) => q.includes("UPDATE player_stats SET level"))) return;
+      saved = true;
+      await env.DB.prepare("UPDATE player_stats SET state_version = state_version + 1 WHERE user_id = ?")
+        .bind(me.userId)
+        .run();
+    });
+    const r = await requestWith(spy.db, "/v1/sync", u.accessToken, { ops });
+    expect(r.status).toBe(200);
+    expect(saved).toBe(true);
+    // The exercise moved its track on (+1) and the settings change is kept (+1).
+    expect(await version()).toBe(before + 2);
+  });
+});

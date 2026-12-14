@@ -1,52 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { app } from "../src/app";
-import { awakenedUser, call, env, newIp } from "./helpers";
-
-/** D1 with every round trip counted (each first/all/run/raw call and each batch). */
-function counting(db: D1Database) {
-  const n = { trips: 0 };
-  const statement = (s: D1PreparedStatement): D1PreparedStatement =>
-    new Proxy(s, {
-      get(target, key) {
-        const value = Reflect.get(target, key, target) as unknown;
-        if (typeof value !== "function") return value;
-        if (key === "bind") return (...args: unknown[]) => statement(value.apply(target, args) as D1PreparedStatement);
-        if (key === "first" || key === "all" || key === "run" || key === "raw")
-          return (...args: unknown[]) => {
-            n.trips++;
-            return value.apply(target, args) as unknown;
-          };
-        return value.bind(target) as unknown;
-      },
-    });
-  const proxy = new Proxy(db, {
-    get(target, key) {
-      if (key === "prepare") return (query: string) => statement(target.prepare(query));
-      if (key === "batch")
-        return (stmts: D1PreparedStatement[]) => {
-          n.trips++;
-          return target.batch(stmts);
-        };
-      const value = Reflect.get(target, key, target) as unknown;
-      return typeof value === "function" ? (value.bind(target) as unknown) : value;
-    },
-  });
-  return { db: proxy, n };
-}
+import { requestWith, spyD1 } from "./d1-spy";
+import { awakenedUser, call, env } from "./helpers";
 
 /** A request with D1 round trips counted; returns its status, body and count. */
 async function counted(path: string, token: string, body?: unknown) {
-  const c = counting(env.DB);
-  const res = await app.request(
-    path,
-    {
-      method: body === undefined ? "GET" : "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "cf-connecting-ip": newIp() },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    },
-    { ...env, DB: c.db },
-  );
-  return { status: res.status, body: (await res.json()) as Record<string, unknown>, trips: c.n.trips };
+  const spy = spyD1(env.DB);
+  return { ...(await requestWith(spy.db, path, token, body)), trips: spy.n.trips };
 }
 
 type Quest = { date: string; exercises: { position: number; amounts: number[] }[] };
