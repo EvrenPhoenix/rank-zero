@@ -489,7 +489,7 @@ meRoutes.openapi(
   },
 );
 
-const EXPORT_TABLES = [
+export const EXPORT_TABLES = [
   ["users", "id"],
   ["auth_identities", "user_id"],
   ["profiles", "user_id"],
@@ -508,7 +508,19 @@ const EXPORT_TABLES = [
   ["blocks", "user_id"],
   ["reports", "reporter_id"],
   ["match_queue", "user_id"],
+  ["ai_generations", "user_id"],
+  ["sync_ops", "user_id"],
 ] as const;
+
+/**
+ * Columns that point at a Challenger but stay out of their export, and why. A test checks that every
+ * column referring to `users` is either exported or listed here, so a new table can't be forgotten.
+ */
+export const NOT_EXPORTED: Record<string, string> = {
+  "refresh_tokens.user_id": "sign-in credentials (hashes of the tokens), not data about the Challenger",
+  "chat_authors.user_id": "which party chats hold their messages; the messages themselves are exported",
+  "blocks.blocked_id": "who blocked them belongs to the one who blocked",
+};
 
 meRoutes.openapi(
   createRoute({
@@ -528,15 +540,15 @@ meRoutes.openapi(
   async (c) => {
     const userId = c.get("userId");
     const db = c.env.DB;
-    const out: Record<string, Record<string, unknown>[]> = {};
-    for (const [table, col] of EXPORT_TABLES)
-      out[table] = (await db.prepare(`SELECT * FROM ${table} WHERE ${col} = ?`).bind(userId).all()).results;
-    out.quest_exercises = (
-      await db
+    const tables = await db.batch<Record<string, unknown>>([
+      ...EXPORT_TABLES.map(([table, col]) => db.prepare(`SELECT * FROM ${table} WHERE ${col} = ?`).bind(userId)),
+      db
         .prepare("SELECT e.* FROM quest_exercises e JOIN daily_quests q ON q.id = e.quest_id WHERE q.user_id = ?")
-        .bind(userId)
-        .all()
-    ).results;
+        .bind(userId),
+    ]);
+    const out: Record<string, Record<string, unknown>[]> = {};
+    EXPORT_TABLES.forEach(([table], i) => (out[table] = tables[i]!.results));
+    out.quest_exercises = tables[EXPORT_TABLES.length]!.results;
     out.chat_messages = await exportChatOf(c.env, userId);
     c.header("Content-Disposition", 'attachment; filename="rank-zero-export.json"');
     return c.json(out, 200);
