@@ -274,7 +274,7 @@ internal fun SettingsContent(
             if (reminder != null) {
                 Divider()
                 SettingRow(stringResource(R.string.settings_reminder_time)) {
-                    Stepper(reminder, { onSetReminder(it) }, min = 5, max = 22, suffix = ":00", compact = true)
+                    Stepper(reminder, { onSetReminder(it) }, stringResource(R.string.a11y_hour_earlier), stringResource(R.string.a11y_hour_later), min = 5, max = 22, text = "$reminder:00", compact = true)
                 }
                 if (notificationsBlocked) {
                     Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

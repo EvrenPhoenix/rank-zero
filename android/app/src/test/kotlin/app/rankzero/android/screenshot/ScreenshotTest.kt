@@ -217,6 +217,11 @@ open class ScreenshotTest {
         exercise(Samples.exercise(doneSets = 3))
     }
 
+    /** Adjusting a timed set: shown as a clock, moved a minute at a time. */
+    @Test fun exerciseAdjustTimed() = shot("55-exercise-adjust-timed", open = { tap(hasText("Adjust", substring = true)) }) {
+        exercise(Samples.timedExercise())
+    }
+
     @Test fun partyChatReport() = shot(
         "51-party-chat-report",
         open = {

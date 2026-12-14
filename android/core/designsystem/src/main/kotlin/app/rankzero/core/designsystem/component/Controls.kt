@@ -105,23 +105,42 @@ fun RzChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
 
 /**
  * − value + control for counting reps/minutes; big targets for sweaty thumbs.
+ * [less] and [more] name the − and + buttons for screen readers by what they change ("Fewer
+ * push-ups", "An hour later"), since several steppers can share a screen. [text] is the value as
+ * shown ("12 min", "18:00"); [spoken] is how a screen reader says it, with its unit in full where
+ * [text] shortens it ("12 minutes"), again after each tap.
  * [compact] is the small version for a settings row (44dp buttons, smaller number).
  * [wide] spans the full width: buttons at the edges, the number centred between them.
  */
 @Composable
-fun Stepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, min: Int = 0, max: Int = 999, step: Int = 1, suffix: String = "", compact: Boolean = false, wide: Boolean = false) {
+fun Stepper(
+    value: Int,
+    onChange: (Int) -> Unit,
+    less: String,
+    more: String,
+    modifier: Modifier = Modifier,
+    min: Int = 0,
+    max: Int = 999,
+    step: Int = 1,
+    text: String = value.toString(),
+    spoken: String = text,
+    compact: Boolean = false,
+    wide: Boolean = false,
+) {
     Row(if (wide) modifier.fillMaxWidth() else modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
-        StepButton("−", "Decrease", enabled = value > min, compact) { onChange((value - step).coerceAtLeast(min)) }
+        StepButton("−", less, enabled = value > min, compact) { onChange((value - step).coerceAtLeast(min)) }
         Text(
-            "$value$suffix",
+            text,
             style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
             color = RzColors.TextPrimary,
             textAlign = TextAlign.Center,
-            // A screen reader says the new number after each tap on − or +.
             modifier = (if (wide) Modifier.weight(1f) else Modifier.defaultMinSize(minWidth = if (compact) 64.dp else 96.dp))
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .clearAndSetSemantics {
+                    this.text = AnnotatedString(spoken)
+                    liveRegion = LiveRegionMode.Polite
+                },
         )
-        StepButton("+", "Increase", enabled = value < max, compact) { onChange((value + step).coerceAtMost(max)) }
+        StepButton("+", more, enabled = value < max, compact) { onChange((value + step).coerceAtMost(max)) }
     }
 }
 

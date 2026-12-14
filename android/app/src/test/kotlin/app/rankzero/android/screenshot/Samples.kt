@@ -73,6 +73,9 @@ internal object Samples {
     fun exercise(doneSets: Int, finalized: Boolean = false): QuestExerciseDto =
         quest(doneSets).exercises[0].copy(finalized = finalized, rating = if (finalized) "okay" else null)
 
+    /** A timed exercise (a 10-minute easy jog) whose one set is done, waiting for its rating. */
+    fun timedExercise(): QuestExerciseDto = quest(doneSets = 9).exercises[3].copy(finalized = false, rating = null)
+
     /** The exercise that comes after [exercise]. */
     fun nextExercise(): QuestExerciseDto = quest().exercises[1]
 

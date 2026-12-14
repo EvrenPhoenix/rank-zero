@@ -57,8 +57,12 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.R
 import app.rankzero.android.ui.BackHeader
 import app.rankzero.android.ui.amountText
+import app.rankzero.android.ui.clockText
 import app.rankzero.android.ui.exerciseCues
 import app.rankzero.android.ui.exerciseName
+import app.rankzero.android.ui.fewerOf
+import app.rankzero.android.ui.moreOf
+import app.rankzero.android.ui.spokenDuration
 import app.rankzero.android.ui.systemLine
 import app.rankzero.android.ui.term
 import app.rankzero.core.data.network.QuestExerciseDto
@@ -80,7 +84,6 @@ import app.rankzero.core.designsystem.component.TimerRing
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -275,7 +278,18 @@ internal fun ExerciseContent(
             dismissLabel = stringResource(R.string.action_cancel),
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Stepper(value, { value = it }, max = e.amounts[i] * 3, step = if (e.unit == "seconds") 5 else 1)
+                val timed = e.unit == "seconds"
+                Stepper(
+                    value,
+                    { value = it },
+                    less = if (timed) stringResource(R.string.a11y_less_time) else fewerOf(R.string.a11y_reps_unit),
+                    more = if (timed) stringResource(R.string.a11y_more_time) else moreOf(R.string.a11y_reps_unit),
+                    max = e.amounts[i] * 3,
+                    // A walk or jog moves by the minute (as its ladder does), a hold by 5 seconds, reps one at a time.
+                    step = if (!timed) 1 else if (e.amounts[i] >= 120) 60 else 5,
+                    text = if (timed) clockText(value) else value.toString(),
+                    spoken = if (timed) spokenDuration(value) else pluralStringResource(R.plurals.amount_reps, value, value),
+                )
             }
         }
     }
@@ -406,8 +420,8 @@ private fun HoldTimer(seconds: Int, onFinished: (Int) -> Unit) {
         val left = seconds - elapsed
         TimerRing(
             elapsed / seconds.toFloat(),
-            if (left >= 120) "${left / 60}:%02d".format(Locale.ROOT, left % 60) else "${left}s",
-            spoken = pluralStringResource(R.plurals.a11y_seconds, left, left),
+            clockText(left),
+            spoken = spokenDuration(left),
         )
         if (!running) GlowButton(stringResource(R.string.ex_start_timer), onClick = { running = true })
         else TextButton(onClick = { running = false; onFinished(elapsed) }) { Text(stringResource(R.string.action_done)) }
