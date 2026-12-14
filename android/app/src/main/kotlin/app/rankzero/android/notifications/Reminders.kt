@@ -17,6 +17,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.rankzero.android.MainActivity
 import app.rankzero.android.R
+import app.rankzero.core.data.network.QuestDto
+import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
 import dagger.assisted.Assisted
@@ -39,8 +41,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Local reminders (no push server in Phase 1): one-shot work at the next
- * reminder time; it notifies only if today's quest isn't done, then re-arms.
- * A second job at local midnight pre-builds the day's quest for offline use.
+ * reminder time; it notifies only while today's quest still needs doing for the
+ * streak ([shouldRemind]), then re-arms. A second job at local midnight
+ * pre-builds the day's quest for offline use.
  */
 @Singleton
 class ReminderScheduler @Inject constructor(
@@ -75,6 +78,15 @@ class ReminderScheduler @Inject constructor(
         const val MIDNIGHT = "midnight-rollover"
 
         /**
+         * Whether today's reminder goes out: only while [quest] still needs doing to keep the streak
+         * ([streakMinPercent], from the game config). Never on a rest day or a pain day: both keep the
+         * streak anyway, and after pain the System has said no training today. With no quest at all
+         * (no plan yet) it still reminds.
+         */
+        internal fun shouldRemind(quest: QuestDto?, streakMinPercent: Int): Boolean =
+            quest == null || (quest.kind != "rest" && quest.kind != "mobility" && quest.completion < streakMinPercent)
+
+        /**
          * How long until the clock next shows [time] in [now]'s zone. Real time, so a day with a
          * daylight-saving change is 23 or 25 hours long and the reminder still comes at [time];
          * a time the change skips comes just after it.
@@ -93,14 +105,17 @@ class ReminderWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val quests: QuestRepository,
     private val player: PlayerRepository,
+    private val gameData: GameData,
     private val scheduler: ReminderScheduler,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val today = LocalDate.now().toString()
-        val q = quests.quest(today)
-        val done = q != null && (q.kind == "rest" || q.completion >= 75)
+        // The midnight job builds today's quest. When it couldn't run (the phone was off, or the system
+        // held it back), build it now, so a rest or pain day is known as one before anything is sent.
+        quests.ensureLocalQuest(today, player.cachedMe())
+        val remind = ReminderScheduler.shouldRemind(quests.quest(today), gameData.config.streakMinPercent)
         val allowed = ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        if (!done && allowed) {
+        if (remind && allowed) {
             val tap = PendingIntent.getActivity(
                 applicationContext, 0,
                 Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
