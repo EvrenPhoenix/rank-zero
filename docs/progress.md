@@ -33,6 +33,13 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - It fills an open matched party first, otherwise pairs you with the longest waiter, otherwise you wait (up to 7 days; "Stop looking" any time).
   - Matched parties chat in signals only, and their invite code works for 18+ only.
 
+- **Polish and hardening** (Evren's Duet chat, from 2026-12-12; one small PR at a time, each a line in HANDOFF §4 item 3):
+  - The Obsidian "System" look, with dialogs and menus in it.
+  - Large text, screen readers, and steppers that say what they count.
+  - Day rollover across time zones, and reminders that follow the streak rules and run only while signed in.
+  - Offline robustness: nothing lost on sign-out, pain check-ins offline, several offline days in a row matching the server, and one bad action never blocking the sync.
+  - Streak and rank milestone fixes.
+
 **Next:** UI and experience polish first (Evren, 2026-12-12: "Firebase not yet"). Nudges (build step 7) are parked until Evren sets up the Firebase project and okays its app key; then Phase 2 is complete.
 
 ## Phase 1.5 · AI-tuned quests: built, decisions made; staging AI waits on the key + queue (2026-12-11)

@@ -35,6 +35,12 @@ class SessionManager @Inject constructor(
         _state.value = if (store.readRefreshToken() != null) SessionState.SIGNED_IN else SessionState.SIGNED_OUT
     }
 
+    /** Whether a Challenger is signed in on this phone; a background job reads it from storage first. */
+    suspend fun signedIn(): Boolean {
+        if (_state.value == SessionState.UNKNOWN) restore()
+        return _state.value == SessionState.SIGNED_IN
+    }
+
     suspend fun onSignedIn(tokens: TokenPairDto) = mutex.withLock {
         accessToken = tokens.accessToken
         store.writeRefreshToken(tokens.refreshToken)
