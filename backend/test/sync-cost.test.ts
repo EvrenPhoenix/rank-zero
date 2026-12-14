@@ -59,6 +59,9 @@ describe("sync cost", () => {
     const status = await counted("/v1/status", u.accessToken);
     const me = await counted("/v1/me", u.accessToken);
     const empty = await counted("/v1/sync", u.accessToken, { ops: [] });
+    const exported = await counted("/v1/me/export", u.accessToken);
+    expect(exported.status).toBe(200);
+    expect(exported.trips).toBeLessThanOrEqual(3); // sign-in, every table in one batch, chat authors (was 21)
     // Before (#129): 20, 8, 8, 12 and 15.
     expect(firstQuests.trips).toBeLessThanOrEqual(6); // per day: what building needs, then the insert
     expect(quests.trips).toBeLessThanOrEqual(2);
