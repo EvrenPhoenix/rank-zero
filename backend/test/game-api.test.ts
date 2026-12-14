@@ -3,6 +3,7 @@ import { dailyCleanup, PURGE_AFTER_MS, SYNC_RECEIPT_MS } from "../src/jobs/clean
 import { awakenedUser, call, env, signIn, todayUtc } from "./helpers";
 import { localDate } from "../src/lib/time";
 import { addDays, dayType, gameConfig } from "../src/domain/game";
+import { EXPORT_TABLES, NOT_EXPORTED } from "../src/routes/me";
 
 type Quest = {
   id: string;
@@ -453,6 +454,48 @@ describe("time zone", () => {
 });
 
 describe("privacy", () => {
+  it("every column that points at a Challenger is in their export, or listed with the reason it isn't", async () => {
+    // security.md promises the export holds everything stored about the player; a new table must join it.
+    const tables = (
+      await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'",
+      ).all<{ name: string }>()
+    ).results.map((t) => t.name);
+    const pointing: string[] = [];
+    for (const t of tables) {
+      const fks = (await env.DB.prepare(`PRAGMA foreign_key_list(${t})`).all<{ table: string; from: string }>())
+        .results;
+      for (const fk of fks) if (fk.table === "users") pointing.push(`${t}.${fk.from}`);
+    }
+    expect(pointing.length).toBeGreaterThan(20);
+    const exported = new Set<string>(EXPORT_TABLES.map(([t, col]) => `${t}.${col}`));
+    const missing = pointing.filter((c) => !exported.has(c) && !(c in NOT_EXPORTED));
+    expect(missing).toEqual([]);
+    for (const c of Object.keys(NOT_EXPORTED)) expect(pointing).toContain(c); // no stale reasons
+  });
+
+  it("the export holds the System's tuning log and the sync receipts", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const quest = (await call("/v1/quests", { token: u.accessToken })).body!.quests[0];
+    const opId = `export-${crypto.randomUUID()}`;
+    const sync = await call("/v1/sync", {
+      token: u.accessToken,
+      body: { ops: [{ opId, type: "set_done", date: quest.date, position: 0, setIndex: 0, amount: 1 }] },
+    });
+    expect(sync.status).toBe(200);
+    await env.DB.prepare(
+      `INSERT INTO ai_generations (id, user_id, local_date, trigger, status, action, reason, model, prompt_version, created_at)
+       VALUES (?, ?, ?, 'checkin', 'applied', 'keep', 'ai_reason_steady', 'test-model', 'v1', ?)`,
+    )
+      .bind(crypto.randomUUID(), me.userId, quest.date, Date.now())
+      .run();
+    const exp = (await call("/v1/me/export", { token: u.accessToken })).body!;
+    expect(exp.ai_generations).toMatchObject([{ status: "applied", action: "keep", reason: "ai_reason_steady" }]);
+    expect(exp.sync_ops).toMatchObject([{ client_op_id: opId, op_type: "set_done" }]);
+    expect(exp.quest_exercises.length).toBeGreaterThan(0);
+  });
+
   it("exports everything and deletes the account (signed out at once, purged after 30 days)", async () => {
     const u = await awakenedUser();
     const exp = await call("/v1/me/export", { token: u.accessToken });
