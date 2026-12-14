@@ -33,7 +33,7 @@ cloud session), **done** (moved to Done).
 | 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s were re-rendered on every frame of a swipe or slide. Since #101 the moving tab indicator has no shadow (in the Obsidian look, #102, a raised pill with a 1dp accent edge). | Medium | Low | done #101 |
 | 3 | Low-end, older Android | `dropShadow` on Android 8–11, where blur has no `RenderEffect`. Now only on the emphasised panel, primary buttons, rank badges, the sign-in mark and the dock (5 code sites, was 15; normal panels have none): still check frame times on an old phone. | Medium | Low | needs device |
 | 4 | Startup | `RootViewModel` enqueued the reminder on the main thread during the first composition, repeating what `RankZeroApplication` already does from the same cache on `rz-startup`. | Low | Low | done #100 |
-| 5 | Size | R8 `-repackageclasses` (a few % of dex). Library consumer rules keep the names Room, WorkManager and serialization look up, but a mistake only shows as a crash in the R8 build, which only a run past sign-in catches: since #145 CI's e2e run signs in, does an exercise and the check-in and opens every tab on the R8 build, so try it there. | Low | Low | open (CI checks it, #145) |
+| 5 | Size | R8 `-repackageclasses`. **Measured 2026-12-14: nothing to do.** R8's full mode (AGP's default) already moves the classes it renames into one package: in the staging build 5,438 of the 5,605 renamed classes sit in the root package with or without the rule, and the APK (2,321 KB) and dex (2,011 KB stored) don't change by a byte. | — | — | closed |
 | 6 | Size | OkHttp's `PublicSuffixDatabase.list` (~40 KB stored) is only used for cookies, which the app doesn't use; exclude it only with a test proving nothing loads it. | Low | Low | done #126 |
 | 7 | Memory | Rank-up and share-card bitmaps: check they are released after sharing (`dumpsys meminfo` after several shares). | Low | Low | needs device |
 | 8 | Battery | Confirm with `dumpsys jobscheduler` that sync jobs keep their network constraint and the outbox replay doesn't wake the phone more than needed. | Low | Low | needs device |
@@ -73,10 +73,9 @@ cloud session), **done** (moved to Done).
 
 1. Measure on a phone with the current test build (cold start, `gfxinfo` while swiping and
    sliding the dock, `meminfo`) and fill in the Baseline rows marked "not measured yet".
-2. Items 2 and 3 if the phone numbers show jank; item 5 with the same phone run.
+2. Items 2 and 3 if the phone numbers show jank.
 3. A generated baseline profile (item 1): CI's emulator signs in since #145 (the `e2e` build and
    a local Worker), so a Macrobenchmark module can record one there over the same walk.
-4. Item 5 (`-repackageclasses`): CI's e2e run now covers the screens a mistake would break.
 
 ## Decisions
 
