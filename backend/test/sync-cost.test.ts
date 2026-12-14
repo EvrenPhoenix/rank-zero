@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { addDays } from "../src/domain/game";
+import { D1_CALLS_PER_REQUEST } from "../src/lib/d1-count";
 import { loadQuest, type StoredQuest } from "../src/services/game";
 import { requestWith, spyD1 } from "./d1-spy";
-import { awakenedUser, call, env, todayUtc } from "./helpers";
+import { awakenedUser, call, env, partyOf, todayUtc } from "./helpers";
 
 /** A request with D1 round trips counted; returns its status, body and count. */
 async function counted(path: string, token: string, body?: unknown) {
@@ -98,5 +99,138 @@ describe("sync cost", () => {
       .map((e) => e.titleId);
     expect(titles).toContain("first_step");
     expect(new Set(titles).size).toBe(titles.length); // each announced once
+  });
+});
+
+type Op = { opId: string } & Record<string, unknown>;
+
+/** A week offline in the outbox: each day's check-in (pain on one), sets and ratings, and tomorrow's check-in. */
+function weekOffline(): Op[] {
+  const today = todayUtc();
+  const prefix = crypto.randomUUID().slice(0, 8);
+  let i = 0;
+  const id = () => `${prefix}-${i++}`;
+  const ops: Op[] = [];
+  for (let d = -7; d <= 0; d++) {
+    const date = addDays(today, d);
+    const pain = d === -5;
+    ops.push({ opId: id(), type: "checkin", date, energy: 3, sleep: 4, pain, ...(pain ? { painArea: "knee" } : {}) });
+    // Positions and sets a day doesn't have are skipped, as any the server can't place are.
+    for (let position = 0; position < 3; position++) {
+      for (let setIndex = 0; setIndex < 2; setIndex++)
+        ops.push({ opId: id(), type: "set_done", date, position, setIndex, amount: 6 });
+      ops.push({
+        opId: id(),
+        type: "exercise_rated",
+        date,
+        position,
+        rating: "okay",
+        at: Date.parse(`${date}T12:00:00Z`),
+      });
+    }
+  }
+  ops.push({ opId: id(), type: "checkin", date: addDays(today, 1), energy: 4, pain: false });
+  return ops;
+}
+
+/** A Challenger who started ten days ago, so a week of offline days can still arrive. */
+async function startedTenDaysAgo(token: string) {
+  const userId = (await call("/v1/me", { token })).body!.userId as string;
+  await env.DB.prepare("UPDATE player_settings SET start_date = ? WHERE user_id = ?")
+    .bind(addDays(todayUtc(), -10), userId)
+    .run();
+  return userId;
+}
+
+/** Sends an outbox as the phone does: all of it (200 at most) until it's empty. */
+async function sendAsPhone(token: string, outbox: Op[]) {
+  let pending = [...outbox];
+  const requests: { trips: number; answered: number }[] = [];
+  const answered = new Map<string, boolean>(); // opId -> applied
+  let last: Record<string, unknown> = {};
+  while (pending.length > 0 && requests.length < 40) {
+    const spy = spyD1(env.DB);
+    const r = await requestWith(spy.db, "/v1/sync", token, { ops: pending.slice(0, 200) });
+    expect(r.status).toBe(200);
+    for (const id of r.body.applied as string[]) answered.set(id, true);
+    for (const s of r.body.skipped as { opId: string }[]) answered.set(s.opId, false);
+    const done = (r.body.applied as string[]).length + (r.body.skipped as unknown[]).length;
+    requests.push({ trips: spy.n.trips, answered: done });
+    pending = pending.filter((o) => !answered.has(o.opId));
+    last = r.body;
+  }
+  return { requests, answered, pending, last };
+}
+
+/** A day's quest as stored, without its id. */
+async function storedDay(userId: string, date: string) {
+  const q = await loadQuest(env.DB, userId, date);
+  return q && { ...q, id: undefined };
+}
+
+describe("a long offline stretch", () => {
+  // applyOps and the sync route warn when an op or the answer takes more than they allowed for.
+  let warn: MockInstance<typeof console.warn>;
+  beforeEach(() => {
+    warn = vi.spyOn(console, "warn");
+  });
+  afterEach(() => {
+    expect(warn.mock.calls.filter(([m]) => String(m).includes("D1 round trips"))).toEqual([]);
+    warn.mockRestore();
+  });
+
+  it("arrives over several requests, each within D1's limit, as if each action had been sent alone", async () => {
+    // D1 fails a request at its 51st round trip; two offline days in one request used to take 54,
+    // and the phone sent the same outbox again for good.
+    const [a, b] = [await awakenedUser(), await awakenedUser()];
+    const [aId, bId] = [await startedTenDaysAgo(a.accessToken), await startedTenDaysAgo(b.accessToken)];
+    const [aOps, bOps] = [weekOffline(), weekOffline()];
+    expect(aOps.length).toBeGreaterThan(70);
+
+    // One Challenger's actions one request at a time, as a phone that is never offline sends them.
+    const alone: boolean[] = [];
+    for (const op of aOps) {
+      const r = await call("/v1/sync", { token: a.accessToken, body: { ops: [op] } });
+      expect(r.status).toBe(200);
+      alone.push((r.body!.applied as string[]).includes(op.opId));
+    }
+    // The same actions from the other's outbox after a week offline.
+    const phone = await sendAsPhone(b.accessToken, bOps);
+    expect(phone.pending).toEqual([]);
+    expect(phone.requests.length).toBeGreaterThan(1);
+    for (const r of phone.requests) {
+      expect(r.trips).toBeLessThanOrEqual(D1_CALLS_PER_REQUEST);
+      expect(r.answered).toBeGreaterThan(0); // every request moves the outbox on
+    }
+    expect(bOps.map((o) => phone.answered.get(o.opId))).toEqual(alone);
+    expect(alone.filter(Boolean).length).toBeGreaterThan(30); // most of the week trained, not skipped
+
+    const status = async (token: string) => (await call("/v1/status", { token })).body!;
+    expect(await status(b.accessToken)).toEqual(await status(a.accessToken));
+    for (let d = -7; d <= 1; d++) {
+      const date = addDays(todayUtc(), d);
+      expect(await storedDay(bId, date)).toEqual(await storedDay(aId, date));
+    }
+  });
+
+  it("stays within D1's limit for a party member whose Rift starts this week", async () => {
+    // The Rift's first hits of the week also build it, from every member's time zone and plan.
+    const { users, partyId } = await partyOf(5);
+    const u = users[1]!;
+    const userId = await startedTenDaysAgo(u.accessToken);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM rifts WHERE party_id = ?").bind(partyId),
+      env.DB.prepare("UPDATE party_members SET joined_at = ? WHERE party_id = ?").bind(
+        Date.parse(`${addDays(todayUtc(), -8)}T00:00:00Z`),
+        partyId,
+      ),
+    ]);
+    const phone = await sendAsPhone(u.accessToken, weekOffline());
+    expect(phone.pending).toEqual([]);
+    for (const r of phone.requests) expect(r.trips).toBeLessThanOrEqual(D1_CALLS_PER_REQUEST);
+    const hits = await env.DB.prepare("SELECT COUNT(*) AS n FROM rift_hits WHERE party_id = ? AND user_id = ?")
+      .bind(partyId, userId)
+      .first<{ n: number }>();
+    expect(hits!.n).toBeGreaterThan(0);
   });
 });

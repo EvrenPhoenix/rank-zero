@@ -29,9 +29,11 @@ import {
   type Track,
   type TrackState,
 } from "../domain/game";
+import { D1_CALLS_PER_REQUEST } from "../lib/d1-count";
 import { AppError } from "../lib/errors";
 import { uuid } from "../lib/auth/crypto";
 import { localHour } from "../lib/time";
+import { RIFT_HITS_MAX_CALLS } from "./rift";
 import {
   checkinRead,
   getBests,
@@ -466,8 +468,45 @@ interface OpResult {
   events: GameEvent[];
 }
 
-/** Applies a sync's ops; [tz] is the player's time zone when the caller has it (one read fewer). */
-export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], today: string, tz?: string) {
+/**
+ * The most D1 round trips [op] can take, its day's quest being loaded already ([dayLoaded]) or not and
+ * the player's reads cached ([cache]) or not. `applyOps` warns when an op takes more.
+ */
+function opCallsAtMost(op: SyncOp, dayLoaded: boolean, cache: PlayerCache): number {
+  const ready = cache.ready ? 0 : 1; // settings and tracks
+  if (op.type === "checkin") return ready + 1 + 1; // the day's stored quest, then the writes
+  // ensureQuest: settings, the stored quest, stats, then (to build the day) what building reads, the insert
+  const day = dayLoaded ? 0 : 5;
+  if (op.type === "set_done") return day + 1;
+  // finalizeExercise: stats, history and a streak past it each time, the rest once; then the writes
+  const once = ready + (cache.bests ? 0 : 1) + (cache.tz ? 0 : 1) + (cache.titles ? 0 : 1);
+  return day + once + 3 + 1;
+}
+
+/**
+ * The most D1 round trips a sync's answer takes after its ops, [days] being the days it may build
+ * (today, tomorrow and each day a check-in sent back to be built again): the Rift, the status (its
+ * reads, and a streak past them) and the quests (one read, and two for each day built).
+ */
+export const syncAnswerCalls = (days: number) => RIFT_HITS_MAX_CALLS + 2 + 1 + 2 * days;
+
+/**
+ * Applies a sync's ops in order; [tz] is the player's time zone when the caller has it (one read
+ * fewer). Given [calls] (the request's D1 round trips so far), an op starts only while what it may
+ * take (`opCallsAtMost`) and the answer (`syncAnswerCalls`) still fit in D1's limit per request, with
+ * the sign-in check before it (the first op always starts): the ops left are neither applied nor
+ * skipped, so the phone sends them again in its next request, and `waiting` counts them. A long
+ * offline stretch arrives over several requests instead of failing every one of them for good.
+ * `answerDays` is what the answer may build, and `settings` the player's (once an op has read them).
+ */
+export async function applyOps(
+  db: D1Database,
+  userId: string,
+  ops: SyncOp[],
+  today: string,
+  tz?: string,
+  calls?: () => number,
+) {
   const applied: string[] = [];
   const skipped: { opId: string; reason: string }[] = [];
   const events: GameEvent[] = [];
@@ -477,8 +516,25 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
   // is touched, and ensureQuest would load it again exactly as it is.
   const quests = new Map<string, StoredQuest>();
   const player: PlayerCache = { tz };
+  const answerDays = new Set([today, addDays(today, 1)]);
+  let waiting = 0;
+  let held = false; // a new op waited: every new op after it does too, so they arrive again in order
   for (const op of ops) {
     const seen = receipts.get(op.opId);
+    const cost = seen !== undefined ? 0 : opCallsAtMost(op, quests.has(op.date), player);
+    // A check-in may send its day back to be built (even one applied before, if its answer was cut off).
+    const days = op.type === "checkin" ? new Set([...answerDays, op.date]).size : answerDays.size;
+    const answered = applied.length + skipped.length > 0; // the first op always goes ahead
+    if (
+      calls &&
+      answered &&
+      ((seen === undefined && held) || 1 + calls() + cost + syncAnswerCalls(days) > D1_CALLS_PER_REQUEST)
+    ) {
+      waiting++;
+      if (seen === undefined) held = true;
+      continue;
+    }
+    if (op.type === "checkin") answerDays.add(op.date);
     if (seen !== undefined) {
       // Already applied: an idempotent replay. The phone sends an op again only when it never got
       // the reply, so the reply says the same again: its day and its celebrations.
@@ -487,11 +543,12 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
       if (seen) events.push(...(JSON.parse(seen) as GameEvent[]));
       continue;
     }
+    const before = calls?.();
     try {
       dates.add(op.date);
       let result: OpResult;
       let quest: StoredQuest | undefined;
-      if (op.type === "checkin") result = { writes: await checkinWrites(db, userId, op, today), events: [] };
+      if (op.type === "checkin") result = { writes: await checkinWrites(db, userId, op, today, player), events: [] };
       else {
         quest = quests.get(op.date) ?? (await ensureQuest(db, userId, op.date, today, op.questId));
         const ex = quest.exercises.find((e) => e.position === op.position);
@@ -521,25 +578,45 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
       if (!(e instanceof AppError)) throw e;
       skipped.push({ opId: op.opId, reason: e.message });
     }
+    if (calls && before !== undefined && calls() - before > cost)
+      console.warn("a sync op took more D1 round trips than allowed for", {
+        type: op.type,
+        calls: calls() - before,
+        cost,
+      });
   }
-  return { applied, skipped, events, dates: [...dates] };
+  return {
+    applied,
+    skipped,
+    events,
+    dates: [...dates],
+    waiting,
+    answerDays: answerDays.size,
+    settings: player.ready?.settings ?? null,
+  };
 }
 
-/** The receipts of the ops already applied (their events, or null), looked up 90 at a time (D1 binds 100 at most). */
+/**
+ * The receipts of the ops already applied (their events, or null): 90 ids per statement (D1 binds 100
+ * at most), all statements in one round trip.
+ */
 async function receiptsOf(db: D1Database, userId: string, ops: SyncOp[]): Promise<Map<string, string | null>> {
   const found = new Map<string, string | null>();
   const ids = [...new Set(ops.map((o) => o.opId))];
+  const reads: Read<{ opId: string; eventsJson: string | null }[]>[] = [];
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
-    const { results } = await db
-      .prepare(
-        `SELECT client_op_id AS opId, events_json AS eventsJson FROM sync_ops
-         WHERE user_id = ? AND client_op_id IN (${chunk.map(() => "?").join(", ")})`,
-      )
-      .bind(userId, ...chunk)
-      .all<{ opId: string; eventsJson: string | null }>();
-    for (const r of results) found.set(r.opId, r.eventsJson);
+    reads.push({
+      stmt: db
+        .prepare(
+          `SELECT client_op_id AS opId, events_json AS eventsJson FROM sync_ops
+           WHERE user_id = ? AND client_op_id IN (${chunk.map(() => "?").join(", ")})`,
+        )
+        .bind(userId, ...chunk),
+      parse: (rows) => rows as { opId: string; eventsJson: string | null }[],
+    });
   }
+  for (const rows of await readTogether(db, reads)) for (const r of rows) found.set(r.opId, r.eventsJson);
   return found;
 }
 
@@ -548,12 +625,13 @@ async function checkinWrites(
   userId: string,
   op: Extract<SyncOp, { type: "checkin" }>,
   today: string,
+  cache: PlayerCache,
 ): Promise<D1PreparedStatement[]> {
   // The same days as quests: a check-in saved offline arrives with the training it came with,
   // days later, and its day must still turn into the same quest the phone showed.
   const off = daysBetween(today, op.date);
   if (off > 1 || off < -7) throw new AppError("bad_request", "Check-ins are kept from 7 days ago to tomorrow.");
-  const { settings } = await requireReady(db, userId);
+  const { settings } = (cache.ready ??= await requireReady(db, userId));
   if (daysBetween(settings.startDate, op.date) < 0)
     throw new AppError("bad_request", "That day is before your Awakening.");
   const writes = [
