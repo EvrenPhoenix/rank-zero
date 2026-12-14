@@ -43,6 +43,7 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - Reads in a few round trips (party window, status, quests), and a long offline stretch never gets the sync stuck at the free plan's 50 calls per request (#129–#132). An older app survives a newer server's values (#128).
   - Privacy and safety: the export holds everything stored about a Challenger; files shared from the phone go with its data; a damaged settings file can't lock the app; every request field has a size limit; a deleted account says when it can start again (#133–#139).
   - CI: the optimised build runs on an emulator (#127), a changed phone database schema fails the build (#137), the banned-words test also reads the app's UI text (#140), and the actions from outside GitHub are pinned to a commit (#141).
+  - The emulator also signs in (#145): an `e2e` build walks a first day and every tab against a local Worker. Its first run found dock tabs with no name for screen readers on a real phone (fixed). The local Worker starts again (#144), and the app ships a baseline profile recorded there (#147).
 
 **Next:** UI and experience polish first (Evren, 2026-12-12: "Firebase not yet"). Nudges (build step 7) are parked until Evren sets up the Firebase project and okays its app key; then Phase 2 is complete.
 
