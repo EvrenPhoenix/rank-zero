@@ -63,7 +63,7 @@ internal object Samples {
             date = DATE,
             kind = "normal",
             dayType = "training",
-            messageKey = if (completion >= 100) "quest_complete" else "quest_normal",
+            messageKey = "quest_normal", // the plan's line, as the server sends it all day
             completion = completion,
             exercises = exercises,
         )

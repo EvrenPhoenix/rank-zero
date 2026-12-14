@@ -308,6 +308,14 @@ private fun PlayerHud(s: StatusDto, takeXpGain: (Int) -> Int) {
     }
 }
 
+/**
+ * The System's line at the top of Today. The quest's own line ("Today's quest is ready") is about
+ * the start of the day, so once it's done the done line takes over; a pain day keeps its line,
+ * which carries the advice to see a professional.
+ */
+internal fun headlineKey(messageKey: String, complete: Boolean): String =
+    if (complete && !messageKey.startsWith("quest_pain")) "quest_complete" else messageKey
+
 /** The System's line for today, with a ring for how much of the quest is done. */
 @Composable
 private fun QuestCard(q: QuestDto, firstDay: Boolean) {
@@ -323,7 +331,7 @@ private fun QuestCard(q: QuestDto, firstDay: Boolean) {
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SystemText(systemLine(q.messageKey), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
+                SystemText(systemLine(headlineKey(q.messageKey, complete)), style = MaterialTheme.typography.titleMedium, color = RzColors.TextPrimary)
                 when {
                     restDay -> {}
                     complete -> Text(stringResource(R.string.today_complete), style = MaterialTheme.typography.labelMedium, color = RzColors.Success)
