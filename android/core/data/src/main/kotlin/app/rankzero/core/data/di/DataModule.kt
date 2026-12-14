@@ -10,6 +10,7 @@ import app.rankzero.core.data.auth.TokenStore
 import app.rankzero.core.data.database.ConfigDao
 import app.rankzero.core.data.database.GameDao
 import app.rankzero.core.data.database.RankZeroDatabase
+import app.rankzero.core.data.files.SharedFiles
 import app.rankzero.core.data.network.ApiConfig
 import app.rankzero.core.data.network.AuthRefreshApi
 import app.rankzero.core.data.network.RankZeroApi
@@ -82,6 +83,10 @@ object DataModule {
     @Singleton
     fun refreshApi(config: ApiConfig, @Named("plain") client: OkHttpClient, json: Json): AuthRefreshApi =
         retrofit(config, client, json).create(AuthRefreshApi::class.java)
+
+    @Provides
+    @Singleton
+    fun sharedFiles(@ApplicationContext context: Context): SharedFiles = SharedFiles.of(context)
 
     @Provides
     @Singleton
