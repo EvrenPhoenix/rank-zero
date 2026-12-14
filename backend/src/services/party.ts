@@ -4,14 +4,24 @@
  * equipped title and whether today's quest is done. Never check-ins, pain,
  * exercises, birth year or email.
  */
-import { gameConfig as cfg, isoWeekday } from "../domain/game";
+import { bundledProgression } from "../config/game-config";
+import { addDays, gameConfig as cfg, isoWeekday, type DayRecord, type Limitation } from "../domain/game";
+import { levelForTotalXp } from "../domain/leveling";
 import { uuid } from "../lib/auth/crypto";
 import { AppError } from "../lib/errors";
 import { localDate } from "../lib/time";
 import { isAdult } from "./age";
-import { getSettings, getTimezone } from "./player";
-import { onMemberJoined, riftView, type RiftView } from "./rift";
-import { buildStatus } from "./status";
+import {
+  getSettings,
+  getTimezone,
+  HISTORY_DAYS,
+  historyRead,
+  readAlone,
+  readTogether,
+  streakThrough,
+  type Read,
+} from "./player";
+import { insertRift, onMemberJoined, riftHp, riftViewRead, weekStartOf, type RiftView } from "./rift";
 
 export const PARTY_MAX = 5;
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -233,62 +243,138 @@ export async function removeMember(db: D1Database, leaderId: string, memberId: s
   return loadParty(db, partyId, leaderId);
 }
 
-/** Whether a member's quest for their own local today is done, still open, or a rest day. */
-async function memberToday(db: D1Database, userId: string): Promise<MemberToday> {
-  const today = localDate(await getTimezone(db, userId));
-  const settings = await getSettings(db, userId);
-  const quest = await db
-    .prepare("SELECT kind, completion FROM daily_quests WHERE user_id = ? AND local_date = ?")
-    .bind(userId, today)
-    .first<{ kind: string; completion: number }>();
-  if (quest?.kind === "rest" || (!quest && !settings?.trainingDays.includes(isoWeekday(today)))) return "rest";
-  return quest && quest.completion >= cfg.streakMinPercent ? "done" : "open";
+/** A member as their card needs them, with what their streak and today are worked out from. */
+interface MemberRow {
+  userId: string;
+  role: "leader" | "member";
+  joinedAt: number;
+  username: string | null;
+  avatarId: string | null;
+  titleId: string | null;
+  tz: string;
+  stats: { xp: number; rank: string } | null;
+  plan: { trainingDays: number[]; limitations: Limitation[]; startDate: string | null } | null;
 }
 
-async function memberView(
-  db: D1Database,
-  row: { userId: string; role: "leader" | "member" },
-): Promise<PartyMemberView> {
-  const p = await db
-    .prepare("SELECT username, avatar_id AS avatarId, equipped_title_id AS titleId FROM profiles WHERE user_id = ?")
-    .bind(row.userId)
-    .first<{ username: string; avatarId: string; titleId: string | null }>();
-  const status = await buildStatus(db, row.userId, localDate(await getTimezone(db, row.userId)));
+function membersRead(db: D1Database, partyId: string): Read<MemberRow[]> {
   return {
-    userId: row.userId,
-    username: p?.username ?? "",
-    avatarId: p?.avatarId ?? "a01",
-    role: row.role,
-    rank: status?.rank ?? "F",
-    level: status?.level ?? 1,
-    streak: status?.streak ?? 0,
-    titleId: p?.titleId ?? null,
-    today: await memberToday(db, row.userId),
+    stmt: db
+      .prepare(
+        `SELECT m.user_id AS userId, m.role, m.joined_at AS joinedAt,
+                p.username, p.avatar_id AS avatarId, p.equipped_title_id AS titleId, u.timezone AS tz,
+                s.user_id AS statsOf, s.xp, s.rank,
+                st.user_id AS planOf, st.training_days_json AS days, st.limitations_json AS limitations, st.start_date AS startDate
+         FROM party_members m
+         LEFT JOIN profiles p ON p.user_id = m.user_id
+         LEFT JOIN users u ON u.id = m.user_id
+         LEFT JOIN player_stats s ON s.user_id = m.user_id
+         LEFT JOIN player_settings st ON st.user_id = m.user_id
+         WHERE m.party_id = ? ORDER BY m.joined_at, m.user_id`,
+      )
+      .bind(partyId),
+    parse: (rows) =>
+      rows.map((r) => {
+        const lim = r.planOf ? (JSON.parse(String(r.limitations)) as unknown) : [];
+        return {
+          userId: String(r.userId),
+          role: r.role as "leader" | "member",
+          joinedAt: Number(r.joinedAt),
+          username: (r.username as string | null) ?? null,
+          avatarId: (r.avatarId as string | null) ?? null,
+          titleId: (r.titleId as string | null) ?? null,
+          tz: typeof r.tz === "string" ? r.tz : "UTC",
+          stats: r.statsOf ? { xp: Number(r.xp), rank: String(r.rank) } : null,
+          plan: r.planOf
+            ? {
+                trainingDays: JSON.parse(String(r.days)) as number[],
+                limitations: (Array.isArray(lim) ? lim : []) as Limitation[],
+                startDate: (r.startDate as string | null) ?? null,
+              }
+            : null,
+        };
+      }),
   };
 }
 
+/**
+ * A member's card: rank, level and streak as their Status shows them, and whether their quest for
+ * their own local today is done, still open, or a rest day. [days] are their last 30 days and today.
+ */
+async function memberCard(db: D1Database, m: MemberRow, days: DayRecord[]): Promise<PartyMemberView> {
+  const today = localDate(m.tz);
+  const quest = days.find((d) => d.date === today);
+  let card = { rank: "F", level: 1, streak: 0 };
+  if (m.stats && m.plan?.startDate) {
+    // As buildStatus counts it.
+    const history = days.filter((d) => d.date < today);
+    if (quest) history.push({ ...quest, volume: {} });
+    const ctx = { trainingDays: m.plan.trainingDays, limitations: m.plan.limitations, startDate: m.plan.startDate };
+    card = {
+      rank: m.stats.rank,
+      level: levelForTotalXp(m.stats.xp, bundledProgression.levelCurve).level,
+      streak: await streakThrough(db, m.userId, ctx, history, today),
+    };
+  }
+  const rest = quest?.kind === "rest" || (!quest && !m.plan?.trainingDays.includes(isoWeekday(today)));
+  return {
+    userId: m.userId,
+    username: m.username ?? "",
+    avatarId: m.avatarId ?? "a01",
+    role: m.role,
+    ...card,
+    titleId: m.titleId,
+    today: rest ? "rest" : quest && quest.completion >= cfg.streakMinPercent ? "done" : "open",
+  };
+}
+
+/**
+ * The party as [viewerId] sees it, in two round trips however many members: the party with every
+ * member's card details, then the Rift with each member's recent days. The week's first look also
+ * creates its Rift (two more), and a streak past 30 days reads further back (one more for its member).
+ */
 export async function loadParty(db: D1Database, partyId: string, viewerId: string): Promise<PartyView> {
-  const party = await db
-    .prepare(
-      "SELECT id, invite_code AS inviteCode, invite_expires_at AS expires, match_band AS band FROM parties WHERE id = ?",
-    )
-    .bind(partyId)
-    .first<{ id: string; inviteCode: string | null; expires: number | null; band: string | null }>();
+  const [party, members] = await readTogether(db, [
+    {
+      stmt: db
+        .prepare(
+          "SELECT id, invite_code AS inviteCode, invite_expires_at AS expires, match_band AS band FROM parties WHERE id = ?",
+        )
+        .bind(partyId),
+      parse: (rows) =>
+        rows[0] as { id: string; inviteCode: string | null; expires: number | null; band: string | null } | undefined,
+    },
+    membersRead(db, partyId),
+  ]);
   if (!party) throw new AppError("not_found", "You're not in a party.");
-  const rows = (
-    await db
-      .prepare("SELECT user_id AS userId, role FROM party_members WHERE party_id = ? ORDER BY joined_at, user_id")
-      .bind(partyId)
-      .all<{ userId: string; role: "leader" | "member" }>()
-  ).results;
+  // The Rift of the viewer's own local week.
+  const week = weekStartOf(
+    localDate(members.find((m) => m.userId === viewerId)?.tz ?? (await getTimezone(db, viewerId))),
+  );
+  const [stored, ...recent] = await readTogether(db, [
+    riftViewRead(db, partyId, week),
+    ...members.map((m) => historyRead(db, m.userId, addDays(localDate(m.tz), 1), HISTORY_DAYS + 1)),
+  ]);
+  let rift = stored;
+  if (!rift) {
+    await insertRift(
+      db,
+      partyId,
+      week,
+      riftHp(
+        members.map((m) => ({ ...m, trainingDays: m.plan?.trainingDays ?? [] })),
+        week,
+      ),
+    );
+    rift = (await readAlone(riftViewRead(db, partyId, week)))!;
+  }
   const live = party.expires !== null && party.expires > Date.now();
   return {
     id: party.id,
     inviteCode: live ? party.inviteCode : null,
     inviteExpiresAt: live ? new Date(party.expires!).toISOString() : null,
     maxMembers: PARTY_MAX,
-    members: await Promise.all(rows.map((r) => memberView(db, r))),
-    rift: await riftView(db, partyId, viewerId),
+    members: await Promise.all(members.map((m, i) => memberCard(db, m, recent[i]!))),
+    rift,
     matched: party.band !== null,
   };
 }
