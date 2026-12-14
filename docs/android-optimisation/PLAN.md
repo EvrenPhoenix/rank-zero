@@ -1,7 +1,7 @@
 # Android optimisation plan (living)
 
 Read [`README.md`](README.md) for how to use and update this file.
-**Last updated:** 2026-12-14, PR #127 (Claude Code).
+**Last updated:** 2026-12-14, PR #130 (Claude Code).
 
 ## Baseline
 
@@ -19,7 +19,7 @@ Optimised `staging` build (R8 + resource shrinking), measured in a cloud session
 | Main thread in `Application.onCreate` | WorkManager start + network/database graph (via `ReminderScheduler`) | **notification channel only** | same | The rest runs on the `rz-startup` thread. |
 | HTTP connection pools | 2 (plain + authed client) | **1** | same | The authed client is built from the plain one. |
 | Compose | Strong skipping and pausable composition on | same | every restartable composable skippable | Now `app` 107 composables (94 restartable, all skippable), `core:designsystem` 34 (29, all skippable). Count from a full compile: an incremental build reports only the files it recompiled (`MEASURE.md`). |
-| Cold start, memory (CI emulator) | not measured | not measured | **2,273 ms** cold start without compiled code, **2,045 ms** with the baseline profile (−10%); 32 MB total PSS on sign-in | API 35 x86_64 emulator, medians of 5, first run (#127, 2026-12-14); first launch after install 2,123 ms. Only for comparing builds. |
+| Cold start, memory (CI emulator) | not measured | not measured | **2,273 ms** cold start without compiled code, **2,045 ms** with the baseline profile (−10%); 32 MB total PSS on sign-in | API 35 x86_64 emulator, medians of 5, first run (#127, 2026-12-14); first launch after install 2,123 ms. The next run on the same build measured 988 / 883 ms: runners differ about twofold, so compare builds within one run (the profile saved 10–11% in both). |
 | Cold start, jank, memory (device) | not measured yet | not measured yet | phone: not measured yet | Needs a phone: [`MEASURE.md`](MEASURE.md). Since #127 every CI run puts emulator cold starts (no compiled code / baseline profile) and memory in its job summary; they only compare builds. |
 
 ## Opportunities
@@ -65,6 +65,7 @@ cloud session), **done** (moved to Done).
 | #119 | Reminders only while signed in. Each reminder job first reads whether a Challenger is signed in (`SessionManager.signedIn()`, one stored-token read); arming or cancelling them after sign-in, setup or sign-out runs on `Dispatchers.IO` from `RootViewModel`, never at a normal launch (the app's `rz-startup` thread does that). | Background only; nothing new on the main thread. |
 | #126 | OkHttp's public suffix list left out of the APK (`androidResources.ignoreAssetsPatterns` in `app/build.gradle.kts`, which repeats AGP's default patterns because setting any replaces them). OkHttp reads the list only for cookies and `HttpUrl.topPrivateDomain()`; `HttpClientTest` (core/data) checks both clients keep no cookies. Re-measured the APK and Compose (Baseline, "Now"). | APK 2,362 → 2,320 KB (−42 KB); assets 49 → 8 KB stored. |
 | #127 | CI runs the optimised build on an API 35 emulator (`android-device` job, `scripts/android-smoke.sh`): intro to sign-in, a rotation and a stop by Android, failing on a crash or ANR; cold starts and memory go to the job summary. No change to the app. | R8 mistakes on the launch path show up in CI instead of on a phone; every app change gets emulator start-up numbers to compare. |
+| #130 | A sync's answer is stored in one Room transaction (`WriteTransaction` in `QuestRepository`, Room's `withTransaction`), and so is each action (outbox + quest) and a pain check-in with its rebuilt quest. The network call stays outside. | One disk commit per answer instead of one per write (5 or more), and Today and the dock's pending count hear once per answer instead of once per write. An app stopped halfway keeps the actions to send again (the server answers them again from its receipts, celebrations included), and a set tapped while an answer is stored is never put back to how it was. |
 
 ## Next
 

@@ -69,7 +69,7 @@ class QuestRepositoryTest {
     private val dao = FakeDao()
     private val fake = FakeApi()
     private var syncRequests = 0
-    private val repo = QuestRepository(fake.api, dao, json, gameData, { syncRequests++ }, { 1_000L })
+    private val repo = QuestRepository(fake.api, dao, json, gameData, { syncRequests++ }, { 1_000L }, FakeTransaction(dao))
 
     private suspend fun seed(q: QuestDto) = dao.upsertQuest(QuestEntity(q.date, json.encodeToString(QuestDto.serializer(), q), false, 0))
 
@@ -170,6 +170,29 @@ class QuestRepositoryTest {
         val next = repo.nextCelebration.first()!!
         assertThat(next.type).isEqualTo("rank_up")
         assertThat(dao.celebrations.value).hasSize(1) // plain XP is not a celebration
+    }
+
+    @Test
+    fun `an answer stored halfway is not stored at all, so its actions and celebrations come again`() = runTest {
+        seed(quest())
+        repo.completeSet("2026-12-07", 0, 0, 5)
+        fake.syncResponse = { req ->
+            SyncResponseDto(
+                req.ops.map { it.opId }, emptyList(),
+                listOf(buildJsonObject { put("type", JsonPrimitive("level_up")); put("from", JsonPrimitive(1)); put("to", JsonPrimitive(2)) }),
+                listOf(quest().copy(id = "q2")),
+            )
+        }
+        dao.failCelebrations = true // the app is stopped (or the disk fills) while the answer is stored
+        assertThat(repo.sync().isFailure).isTrue()
+        assertThat(dao.ops.value).hasSize(1) // still to send: the server answers it again from its receipt
+        assertThat(repo.quest("2026-12-07")!!.id).isEqualTo("q1")
+        assertThat(repo.quest("2026-12-07")!!.exercises[0].done).containsExactly(5, null).inOrder()
+        dao.failCelebrations = false
+        assertThat(repo.sync().isSuccess).isTrue()
+        assertThat(dao.ops.value).isEmpty()
+        assertThat(repo.quest("2026-12-07")!!.id).isEqualTo("q2")
+        assertThat(repo.nextCelebration.first()!!.type).isEqualTo("level_up")
     }
 
     @Test

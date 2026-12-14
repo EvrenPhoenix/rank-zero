@@ -44,6 +44,14 @@ fun interface SyncScheduler {
 }
 
 /**
+ * Runs [write]'s block as one Room transaction: its writes all land or none do (an app stopped
+ * halfway leaves nothing half-stored), other writers wait for it, and observers hear once.
+ */
+fun interface WriteTransaction {
+    suspend fun write(block: suspend () -> Unit)
+}
+
+/**
  * Offline-first quests. Every action updates the local quest at once and goes
  * into the outbox; [sync] replays the outbox to the server (source of truth)
  * and re-applies anything still pending on top of the server's answer.
@@ -56,6 +64,7 @@ class QuestRepository @Inject constructor(
     private val gameData: GameData,
     private val scheduler: SyncScheduler,
     private val clock: Clock,
+    private val tx: WriteTransaction,
 ) {
     private val syncMutex = Mutex()
 
@@ -80,7 +89,7 @@ class QuestRepository @Inject constructor(
     suspend fun refresh(): Result<Unit> = runCatchingIo {
         sync().getOrThrow()
         val r = api.quests()
-        r.quests.forEach { store(replayPending(it), local = false) }
+        tx.write { r.quests.forEach { store(replayPending(it), local = false) } }
     }
 
     /**
@@ -179,10 +188,14 @@ class QuestRepository @Inject constructor(
      * phone never shows training after pain and its sets match the quest the server builds.
      */
     suspend fun checkin(date: String, energy: Int?, soreness: Int?, sleep: Int?, pain: Boolean, painArea: String?, me: MeDto?) {
-        act(SyncOpDto(newOpId(), "checkin", date, energy = energy, soreness = soreness, sleep = sleep, pain = pain, painArea = painArea?.takeIf { pain }))
-        val q = quest(date) ?: return
-        if (q.started() || (q.kind == "mobility") == pain) return
-        buildLocal(date, me)?.let { store(replayPending(it), local = true) }
+        val op = SyncOpDto(newOpId(), "checkin", date, energy = energy, soreness = soreness, sleep = sleep, pain = pain, painArea = painArea?.takeIf { pain })
+        tx.write {
+            actLocally(op)
+            val q = quest(date) ?: return@write
+            if (q.started() || (q.kind == "mobility") == pain) return@write
+            buildLocal(date, me)?.let { store(replayPending(it), local = true) }
+        }
+        scheduler.requestSync()
     }
 
     private fun QuestDto.started() = exercises.any { e -> e.finalized || e.done.any { it != null } }
@@ -190,10 +203,18 @@ class QuestRepository @Inject constructor(
     /** The id of the server's quest for [date], if that's what the phone shows (not one it built itself). */
     private suspend fun serverQuestId(date: String) = quest(date)?.id?.takeUnless { it.startsWith("local-") }
 
+    /**
+     * An action goes into the outbox and onto the quest together. A sync storing its answer meanwhile
+     * waits, or is waited for: it never puts back the quest as it was before this action.
+     */
     private suspend fun act(op: SyncOpDto) {
+        tx.write { actLocally(op) }
+        scheduler.requestSync() // after the write: a sync starting now sees this action
+    }
+
+    private suspend fun actLocally(op: SyncOpDto) {
         dao.addOp(PendingOpEntity(op.opId, json.encodeToString(SyncOpDto.serializer(), op), clock.nowMillis()))
         quest(op.date)?.let { store(applyLocally(it, op), local = dao.quest(op.date)?.local ?: false) }
-        scheduler.requestSync()
     }
 
     private fun applyLocally(q: QuestDto, op: SyncOpDto): QuestDto = when (op.type) {
@@ -221,23 +242,27 @@ class QuestRepository @Inject constructor(
                 val batch = dao.pendingOps()
                 if (batch.isEmpty()) break
                 val r = api.sync(SyncRequest(batch.map { json.decodeFromString(SyncOpDto.serializer(), it.json) }))
-                dao.deleteOps(r.applied + r.skipped.map { it.opId })
-                r.quests.forEach { store(replayPending(it), local = false) }
-                r.status?.let { status ->
-                    dao.snapshot()?.let { s ->
-                        val me = json.decodeFromString(MeDto.serializer(), s.meJson).copy(status = status)
-                        dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), me), updatedAtMillis = clock.nowMillis()))
+                // The answer is stored in one go: stopped halfway, the actions stay in the outbox (the
+                // server answers them again, celebrations included) instead of being dropped unseen.
+                tx.write {
+                    dao.deleteOps(r.applied + r.skipped.map { it.opId })
+                    r.quests.forEach { store(replayPending(it), local = false) }
+                    r.status?.let { status ->
+                        dao.snapshot()?.let { s ->
+                            val me = json.decodeFromString(MeDto.serializer(), s.meJson).copy(status = status)
+                            dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), me), updatedAtMillis = clock.nowMillis()))
+                        }
                     }
-                }
-                r.events.filter { (it["type"]?.jsonPrimitive?.contentOrNull) in CELEBRATED }.forEach {
-                    dao.addCelebration(CelebrationEntity(json = json.encodeToString(JsonObject.serializer(), it), createdAtMillis = clock.nowMillis()))
+                    r.events.filter { (it["type"]?.jsonPrimitive?.contentOrNull) in CELEBRATED }.forEach {
+                        dao.addCelebration(CelebrationEntity(json = json.encodeToString(JsonObject.serializer(), it), createdAtMillis = clock.nowMillis()))
+                    }
                 }
                 if (r.applied.isEmpty() && r.skipped.isEmpty()) break // nothing accepted: avoid a tight loop
             }
         }
     }
 
-    suspend fun clearAll() {
+    suspend fun clearAll() = tx.write {
         dao.clearQuests(); dao.clearOps(); dao.clearCelebrations()
     }
 
