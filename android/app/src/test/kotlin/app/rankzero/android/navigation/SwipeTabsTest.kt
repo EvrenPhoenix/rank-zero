@@ -6,7 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,7 +37,8 @@ class SwipeTabsTest {
         compose.setContent { RankZeroTheme { SwipeTabs { page -> Text("page $page") } } }
     }
 
-    private fun tab(label: String) = compose.onNode(hasText(label) and isSelectable())
+    // By the name a screen reader hears (the drawn label of a resting tab is see-through).
+    private fun tab(label: String) = compose.onNode(hasContentDescription(label) and isSelectable())
 
     @Test
     fun `opens on Today`() {
