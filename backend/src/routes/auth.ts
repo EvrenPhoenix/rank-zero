@@ -1,5 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { randomToken, sha256Hex, uuid } from "../lib/auth/crypto";
+import { PURGE_AFTER_MS } from "../jobs/cleanup";
 import { verifyGoogleIdToken } from "../lib/auth/google";
 import { issueTokens, revokeByToken, rotateRefreshToken } from "../lib/auth/session";
 import { emailSenderFor } from "../lib/email";
@@ -17,6 +18,17 @@ const errors = {
 };
 
 /** Find or create the user behind an identity (Google sub, or email for magic links). */
+const DAY_MS = 24 * 3600 * 1000;
+
+/**
+ * A deleted account can't sign in until the daily cleanup erases it (30 days
+ * on, at its next run), so the person learns when they can start again.
+ */
+export function deletedMessage(deletedAt: number, now: number): string {
+  const days = Math.max(1, Math.ceil((deletedAt + PURGE_AFTER_MS - now) / DAY_MS) + 1);
+  return `This account was deleted. It is erased within ${days} day${days === 1 ? "" : "s"}; after that you can start again with the same sign-in.`;
+}
+
 async function userFor(
   env: Env,
   provider: "google" | "email",
@@ -29,7 +41,7 @@ async function userFor(
     .bind(provider, subject)
     .first<{ user_id: string; deleted_at: number | null }>();
   if (found) {
-    if (found.deleted_at !== null) throw new AppError("forbidden", "This account was deleted.");
+    if (found.deleted_at !== null) throw new AppError("forbidden", deletedMessage(found.deleted_at, Date.now()));
     return { userId: found.user_id, isNew: false };
   }
   const userId = uuid();

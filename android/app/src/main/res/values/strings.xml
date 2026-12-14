@@ -202,7 +202,7 @@
     <string name="settings_reminder_hint">One nudge at this time, only on days your quest isn\'t done yet.</string>
     <string name="settings_export">Download my data</string>
     <string name="settings_delete">Delete my account</string>
-    <string name="settings_delete_confirm">This signs you out everywhere and erases your progress after 30 days. Continue?</string>
+    <string name="settings_delete_confirm">This signs you out everywhere and erases your progress after 30 days. Until then, this account can\'t start again. Continue?</string>
     <string name="settings_signout">Sign out</string>
     <string name="settings_signout_saving">Saving your training first…</string>
     <string name="settings_signout_unsaved_title">Not saved yet</string>
