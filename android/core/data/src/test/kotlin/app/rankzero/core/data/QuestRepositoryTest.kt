@@ -45,6 +45,21 @@ private fun quest(date: String = "2026-12-07") = QuestDto(
     exercises = listOf(QuestExerciseDto(0, "push", "wall_pushup", 0, "reps", false, listOf(5, 5), 60, listOf(null, null), null, false)),
 )
 
+/** A Challenger who awakened on Monday 2026-12-07 and trains Monday, Wednesday and Friday. */
+private val me = MeDto(
+    userId = "u", awakened = true, today = "2026-12-07",
+    settings = SettingsDto(emptyList(), emptyList(), null, listOf(1, 3, 5), listOf(2, 4), null, "UTC", true, startDate = "2026-12-07"),
+    status = StatusDto(
+        1, 0, 0, 100, "E", StatsDto(1, 1, 1, 1), 0, 0, 2, 0, 0,
+        listOf(
+            TrackProgressDto("push", 0, "wall_pushup", listOf(5, 5), 8),
+            TrackProgressDto("legs", 1, "box_squat", listOf(5, 5), 7),
+            TrackProgressDto("core", 0, "dead_bug", listOf(5, 5), 7),
+            TrackProgressDto("cardio", 1, "brisk_walk", listOf(600), 7),
+        ),
+    ),
+)
+
 class QuestRepositoryTest {
     private val dao = FakeDao()
     private val fake = FakeApi()
@@ -70,7 +85,7 @@ class QuestRepositoryTest {
         seed(quest())
         fake.online = false
         assertThat(repo.quest("2026-12-07")!!.checkedIn).isFalse()
-        repo.checkin("2026-12-07", energy = 4, soreness = 1, sleep = 2, pain = true, painArea = "knee")
+        repo.checkin("2026-12-07", energy = 4, soreness = 1, sleep = 2, pain = true, painArea = "knee", me = null)
         assertThat(repo.quest("2026-12-07")!!.checkedIn).isTrue()
         // The answers are kept, so "Update" opens with them.
         assertThat(repo.quest("2026-12-07")!!.checkin).isEqualTo(QuestCheckinDto(4, 1, 2, true, "knee"))
@@ -154,19 +169,6 @@ class QuestRepositoryTest {
 
     @Test
     fun `offline with nothing cached, the phone builds today's quest with the same engine`() = runTest {
-        val me = MeDto(
-            userId = "u", awakened = true, today = "2026-12-07",
-            settings = SettingsDto(emptyList(), emptyList(), null, listOf(1, 3, 5), listOf(2, 4), null, "UTC", true, startDate = "2026-12-07"),
-            status = StatusDto(
-                1, 0, 0, 100, "E", StatsDto(1, 1, 1, 1), 0, 0, 2, 0, 0,
-                listOf(
-                    TrackProgressDto("push", 0, "wall_pushup", listOf(5, 5), 8),
-                    TrackProgressDto("legs", 1, "box_squat", listOf(5, 5), 7),
-                    TrackProgressDto("core", 0, "dead_bug", listOf(5, 5), 7),
-                    TrackProgressDto("cardio", 1, "brisk_walk", listOf(600), 7),
-                ),
-            ),
-        )
         repo.ensureLocalQuest("2026-12-07", me) // a Monday = training day
         val q = repo.quest("2026-12-07")!!
         assertThat(q.kind).isEqualTo("normal")
@@ -176,10 +178,48 @@ class QuestRepositoryTest {
     }
 
     @Test
+    fun `pain on a quest nobody started turns it into gentle mobility at once, offline`() = runTest {
+        seed(quest())
+        fake.online = false
+        repo.checkin("2026-12-07", energy = 2, soreness = 3, sleep = 2, pain = true, painArea = "knee", me = me)
+        val q = repo.quest("2026-12-07")!!
+        assertThat(q.kind).isEqualTo("mobility")
+        assertThat(q.messageKey).isEqualTo("quest_pain")
+        assertThat(q.exercises.map { it.exerciseId }).containsExactly("gentle_mobility")
+        assertThat(q.checkin).isEqualTo(QuestCheckinDto(2, 3, 2, true, "knee"))
+        // Taking the pain back gives the training day back, as the server does.
+        repo.checkin("2026-12-07", energy = 2, soreness = 3, sleep = 2, pain = false, painArea = null, me = me)
+        assertThat(repo.quest("2026-12-07")!!.exercises.map { it.exerciseId })
+            .containsExactly("wall_pushup", "box_squat", "dead_bug", "brisk_walk").inOrder()
+        assertThat(dao.ops.value).hasSize(2) // both answers go to the server, the last one counts
+    }
+
+    @Test
+    fun `pain after the first set keeps the quest, as the server does`() = runTest {
+        seed(quest().copy(exercises = quest().exercises.map { it.copy(done = listOf(5, null)) }))
+        repo.checkin("2026-12-07", energy = 2, soreness = 3, sleep = 2, pain = true, painArea = null, me = me)
+        assertThat(repo.quest("2026-12-07")!!.kind).isEqualTo("normal")
+    }
+
+    @Test
+    fun `pain on 3 days in a week asks the Challenger to see a professional`() = runTest {
+        val sore = QuestCheckinDto(null, null, null, true, null)
+        seed(quest("2026-11-30").copy(checkedIn = true, checkin = sore)) // a week ago: no longer counted
+        seed(quest("2026-12-06").copy(checkedIn = true, checkin = sore))
+        seed(quest())
+        repo.checkin("2026-12-07", energy = null, soreness = null, sleep = null, pain = true, painArea = null, me = me)
+        assertThat(repo.quest("2026-12-07")!!.messageKey).isEqualTo("quest_pain")
+        seed(quest("2026-12-05").copy(checkedIn = true, checkin = sore))
+        seed(quest())
+        repo.checkin("2026-12-07", energy = null, soreness = null, sleep = null, pain = true, painArea = null, me = me)
+        assertThat(repo.quest("2026-12-07")!!.messageKey).isEqualTo("quest_pain_persistent")
+    }
+
+    @Test
     fun `a check-in is stored and queued without touching the network`() = runTest {
         seed(quest())
         fake.online = false // any API call would throw
-        repo.checkin("2026-12-07", 2, 4, 3, pain = false, painArea = "knee")
+        repo.checkin("2026-12-07", 2, 4, 3, pain = false, painArea = "knee", me = null)
         val op = json.decodeFromString(SyncOpDto.serializer(), dao.ops.value.single().json)
         assertThat(op.type).isEqualTo("checkin")
         assertThat(op.painArea).isNull() // only sent with pain

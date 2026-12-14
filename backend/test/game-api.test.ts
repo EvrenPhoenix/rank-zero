@@ -167,6 +167,40 @@ describe("daily quests", () => {
     expect(done.body!.status.streak).toBe(1);
   });
 
+  it("a pain check-in saved offline still turns its day into gentle mobility when it arrives days later", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const today = todayUtc();
+    const setStart = (date: string) =>
+      env.DB.prepare("UPDATE player_settings SET start_date = ? WHERE user_id = ?").bind(date, me.userId).run();
+    await setStart(addDays(today, -10));
+    const day = addDays(today, -3);
+    const checkin = (date: string, pain: boolean) => ({ opId: opId(), type: "checkin", date, pain, energy: 3 });
+    // The server already holds that day's quest, untouched.
+    const first = await call("/v1/sync", { token: u.accessToken, body: { ops: [checkin(day, false)] } });
+    expect(first.body!.skipped).toEqual([]);
+    expect((first.body!.quests as Quest[]).find((q) => q.date === day)!.kind).not.toBe("mobility");
+    // Days later the phone sends what it saved offline: pain, then the gentle movement it showed instead.
+    const pain = checkin(day, true);
+    const r = await call("/v1/sync", { token: u.accessToken, body: { ops: [pain] } });
+    expect(r.body!.applied).toEqual([pain.opId]);
+    const quest = (r.body!.quests as Quest[]).find((q) => q.date === day)!;
+    expect(quest.kind).toBe("mobility");
+    expect(quest.checkin).toMatchObject({ pain: true });
+    const done = await call("/v1/sync", { token: u.accessToken, body: { ops: completeOps(quest, "easy") } });
+    expect(done.body!.skipped).toEqual([]);
+    expect((done.body!.quests as Quest[]).find((q) => q.date === day)!.exercises[0]!.finalized).toBe(true);
+    // Older than a week, or before the Awakening: skipped with a reason.
+    await setStart(addDays(today, -2));
+    const tooOld = checkin(addDays(today, -8), true);
+    const beforeStart = checkin(addDays(today, -4), true);
+    const skipped = await call("/v1/sync", { token: u.accessToken, body: { ops: [tooOld, beforeStart] } });
+    expect(skipped.body!.skipped).toEqual([
+      { opId: tooOld.opId, reason: "Check-ins are kept from 7 days ago to tomorrow." },
+      { opId: beforeStart.opId, reason: "That day is before your Awakening." },
+    ]);
+  });
+
   it("implausible numbers are capped and flagged (no XP farming)", async () => {
     const u = await awakenedUser();
     const today = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
