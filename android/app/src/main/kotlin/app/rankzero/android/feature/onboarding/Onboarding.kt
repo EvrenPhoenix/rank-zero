@@ -265,7 +265,7 @@ internal fun OnboardingContent(
                     if (ui.reminderOn) {
                         Hairline()
                         OnbRow(stringResource(R.string.settings_reminder_time)) {
-                            Stepper(ui.reminderHour, { h -> onEdit { it.copy(reminderHour = h) } }, min = 5, max = 22, suffix = ":00", compact = true)
+                            Stepper(ui.reminderHour, { h -> onEdit { it.copy(reminderHour = h) } }, stringResource(R.string.a11y_hour_earlier), stringResource(R.string.a11y_hour_later), min = 5, max = 22, text = "${ui.reminderHour}:00", compact = true)
                         }
                     }
                 }
