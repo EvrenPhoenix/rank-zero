@@ -713,9 +713,10 @@ async function finalizeExercise(
   after.push(
     db
       .prepare(
-        // xp is added, not overwritten, so a Rift bonus written meanwhile (services/rift.ts) is kept.
+        // xp and state_version are added, not overwritten, so what other requests write meanwhile is kept:
+        // a Rift bonus (services/rift.ts), or a settings change that must rebuild upcoming quests (routes/me.ts).
         `UPDATE player_stats SET level = ?, xp = xp + ?, strength = ?, endurance = ?, agility = ?, vitality = ?, rank = ?, streak = ?, best_streak = ?,
-           state_version = ?, quests_completed = ?, slipping_completed = ?, hard_ratings = ?, updated_at = ? WHERE user_id = ?`,
+           state_version = state_version + ?, quests_completed = ?, slipping_completed = ?, hard_ratings = ?, updated_at = ? WHERE user_id = ?`,
       )
       .bind(
         stats.level,
@@ -727,7 +728,7 @@ async function finalizeExercise(
         stats.rank,
         stats.streak,
         stats.bestStreak,
-        stats.stateVersion,
+        stats.stateVersion - before.stateVersion,
         stats.questsCompleted,
         stats.slippingCompleted,
         stats.hardRatings,
