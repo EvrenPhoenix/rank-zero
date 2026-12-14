@@ -79,6 +79,17 @@ jobs:
         env:
           RZ_VERSION_CODE: ${{ github.run_number }}
           RZ_API_BASE_URL: https://rank-zero-api-staging.assistant-service.workers.dev/
+      - name: Database schema committed
+        # Room rewrites core/data/schemas/<version>.json on every build. A changed file means a table
+        # changed without a new database version: phones that update would fail to open their data
+        # ("Room cannot verify the data integrity"). A new version's file must be committed too.
+        run: |
+          if [ -n "$(git status --porcelain -- core/data/schemas)" ]; then
+            git status --porcelain -- core/data/schemas
+            git diff -- core/data/schemas | head -40
+            echo "::error::The Room schema changed. Raise RankZeroDatabase's version with a migration and commit core/data/schemas/."
+            exit 1
+          fi
       - name: Optimised build keeps all game text
         # The staging/release builds shrink resources; game wording is looked up by name,
         # so a dropped string would show on screen as a raw key. Build it (unsigned here) and check.
