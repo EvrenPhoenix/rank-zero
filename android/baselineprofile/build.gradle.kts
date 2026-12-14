@@ -1,4 +1,4 @@
-// Records the app's baseline and startup profiles on a device or emulator (PLAN item 1):
+// Records the app's baseline profile on a device or emulator (PLAN item 1):
 // `./gradlew :app:generateE2eBaselineProfile` with one connected. CI does it on demand
 // (.github/workflows/baseline-profile.yml), against the e2e build and a local Worker.
 plugins {

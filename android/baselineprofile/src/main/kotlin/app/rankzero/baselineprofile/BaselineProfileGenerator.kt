@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Records what a Challenger's first minutes run: launch, the intro and the test sign-in (first
+ * Records what a Challenger's first minutes run (the baseline profile): launch, the intro and the test sign-in (first
  * pass only), Today, an exercise, the check-in and every tab. Runs on the e2e build, which talks
  * to a local Worker at 10.0.2.2:8787 and has the test sign-in; the email of a Challenger already
  * set up there comes in as the instrumentation argument `email` (the CI workflow makes one with
@@ -29,9 +29,12 @@ class BaselineProfileGenerator {
         InstrumentationRegistry.getArguments().getString("email")
             ?: error("pass the Challenger's email: -Pandroid.testInstrumentationRunnerArguments.email=…")
 
-    /** Launch to Today: also the startup profile, which R8 uses to lay out the dex for startup. */
+    /**
+     * Launch to Today. Not a startup profile (`includeInStartupProfile`): R8's startup dex layout
+     * cost 128 KB of APK (+5.5%) for an app whose code fits in one dex (PLAN item 1).
+     */
     @Test
-    fun startup() = rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
+    fun startup() = rule.collect(packageName = PACKAGE) {
         openToday()
     }
 

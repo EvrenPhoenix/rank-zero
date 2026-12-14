@@ -48,9 +48,9 @@ The `Baseline profile` workflow (`.github/workflows/baseline-profile.yml`; run i
 tab, and it runs by itself on a PR that changes the recording) starts the same Worker and emulator
 and runs `./gradlew :app:generateBaselineProfile` with the `:baselineprofile` module: two passes of
 Macrobenchmark's `BaselineProfileRule` on the e2e build without R8 (`nonMinifiedE2e`), one from
-launch to Today (also the startup profile, which R8 uses to lay out the dex) and one through an
-exercise, the check-in and every tab. It only uploads the profiles (artifact `baseline-profiles`):
-look at them, then commit them to `android/app/src/main/generated/baselineProfiles/`, where every
+launch to Today and one through an exercise, the check-in and every tab (no startup profile: PLAN
+item 1). It only uploads the profile (artifact `baseline-profiles`):
+look at it (`git diff --stat`, the app's classes it lists), then commit it to `android/app/src/main/generated/baselineProfiles/`, where every
 build type picks them up and R8 rewrites them to the final names. Re-record after a big change to
 what launch or the tabs run. With a device on `adb` and a local Worker, the same works locally:
 `./gradlew :app:generateBaselineProfile -Pandroid.testInstrumentationRunnerArguments.email=<email
@@ -69,7 +69,7 @@ dir]`. It uninstalls the app first, so never run it on a phone whose Rank Zero d
 | Deeper traces | Perfetto (`adb shell perfetto ...` or the Android Studio profiler) for main-thread work, GC and frame timelines. |
 | Memory | `adb shell dumpsys meminfo app.rankzero.android.debug` (PSS, Java heap, graphics) after using every tab. |
 | Battery and background | `adb shell dumpsys jobscheduler | grep rankzero` (WorkManager jobs and constraints); `adb shell dumpsys batterystats --charged app.rankzero.android.debug`. |
-| Generated baseline profile | Needs a Macrobenchmark module run on a device or a Gradle-managed device with KVM; the hand-written `app/src/main/baseline-prof.txt` is the stand-in until then (see PLAN). |
+| Generated baseline profile | Recorded on CI's emulator by the `Baseline profile` workflow (see "Recording the baseline profile" above). |
 
 Low-end check: an old or small phone (2–3 GB RAM, Android 8–10) with Developer options →
 "Profile HWUI rendering" on, swiping between tabs and opening Exercise.
