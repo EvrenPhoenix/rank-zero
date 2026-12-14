@@ -1,7 +1,7 @@
 # Android optimisation plan (living)
 
 Read [`README.md`](README.md) for how to use and update this file.
-**Last updated:** 2026-12-14, PR #126 (Claude Code).
+**Last updated:** 2026-12-14, PR #127 (Claude Code).
 
 ## Baseline
 
@@ -19,7 +19,7 @@ Optimised `staging` build (R8 + resource shrinking), measured in a cloud session
 | Main thread in `Application.onCreate` | WorkManager start + network/database graph (via `ReminderScheduler`) | **notification channel only** | same | The rest runs on the `rz-startup` thread. |
 | HTTP connection pools | 2 (plain + authed client) | **1** | same | The authed client is built from the plain one. |
 | Compose | Strong skipping and pausable composition on | same | every restartable composable skippable | Now `app` 107 composables (94 restartable, all skippable), `core:designsystem` 34 (29, all skippable). Count from a full compile: an incremental build reports only the files it recompiled (`MEASURE.md`). |
-| Cold start, jank, memory (device) | not measured yet | not measured yet | not measured yet | Needs a phone: [`MEASURE.md`](MEASURE.md). |
+| Cold start, jank, memory (device) | not measured yet | not measured yet | phone: not measured yet | Needs a phone: [`MEASURE.md`](MEASURE.md). Since #127 every CI run puts emulator cold starts (no compiled code / baseline profile) and memory in its job summary; they only compare builds. |
 
 ## Opportunities
 
@@ -28,7 +28,7 @@ cloud session), **done** (moved to Done).
 
 | # | Area | Opportunity | Impact | Effort | Status |
 |---|------|-------------|--------|--------|--------|
-| 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | needs device |
+| 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | needs device (CI's emulator, #127, can't sign in, so a generated profile would only cover intro and sign-in) |
 | 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s were re-rendered on every frame of a swipe or slide. Since #101 the moving tab indicator has no shadow (in the Obsidian look, #102, a raised pill with a 1dp accent edge). | Medium | Low | done #101 |
 | 3 | Low-end, older Android | `dropShadow` on Android 8–11, where blur has no `RenderEffect`. Now only on the emphasised panel, primary buttons, rank badges, the sign-in mark and the dock (5 code sites, was 15; normal panels have none): still check frame times on an old phone. | Medium | Low | needs device |
 | 4 | Startup | `RootViewModel` enqueued the reminder on the main thread during the first composition, repeating what `RankZeroApplication` already does from the same cache on `rz-startup`. | Low | Low | done #100 |
@@ -63,13 +63,16 @@ cloud session), **done** (moved to Done).
 | #117 | Offline days in a row match the server. When the phone builds a quest itself (only when the server has none for the phone's date), it first moves the server's tracks on by the exercises finished offline before that day (`QuestRepository.tracksFor`: one Room read of those sessions and the engine's `applySession` per exercise, the same pure code the quest already runs). | Only on offline days, once per quest built; nothing at launch or in the UI. |
 | #119 | Reminders only while signed in. Each reminder job first reads whether a Challenger is signed in (`SessionManager.signedIn()`, one stored-token read); arming or cancelling them after sign-in, setup or sign-out runs on `Dispatchers.IO` from `RootViewModel`, never at a normal launch (the app's `rz-startup` thread does that). | Background only; nothing new on the main thread. |
 | #126 | OkHttp's public suffix list left out of the APK (`androidResources.ignoreAssetsPatterns` in `app/build.gradle.kts`, which repeats AGP's default patterns because setting any replaces them). OkHttp reads the list only for cookies and `HttpUrl.topPrivateDomain()`; `HttpClientTest` (core/data) checks both clients keep no cookies. Re-measured the APK and Compose (Baseline, "Now"). | APK 2,362 → 2,320 KB (−42 KB); assets 49 → 8 KB stored. |
+| #127 | CI runs the optimised build on an API 35 emulator (`android-device` job, `scripts/android-smoke.sh`): intro to sign-in, a rotation and a stop by Android, failing on a crash or ANR; cold starts and memory go to the job summary. No change to the app. | R8 mistakes on the launch path show up in CI instead of on a phone; every app change gets emulator start-up numbers to compare. |
 
 ## Next
 
-1. Measure on a phone with the #99 test build (cold start, `gfxinfo` while swiping and sliding
-   the dock, `meminfo`) and fill in the Baseline rows marked "not measured yet".
+1. Measure on a phone with the current test build (cold start, `gfxinfo` while swiping and
+   sliding the dock, `meminfo`) and fill in the Baseline rows marked "not measured yet".
 2. Items 2 and 3 if the phone numbers show jank; item 5 with the same phone run.
-3. A generated baseline profile (item 1) once a device or a KVM-capable runner is available.
+3. A generated baseline profile (item 1): CI's emulator has KVM, but it can't sign in, so the
+   profile would only cover intro and sign-in. It needs a way for a test to sign in on the
+   staging build, or a phone.
 
 ## Decisions
 
