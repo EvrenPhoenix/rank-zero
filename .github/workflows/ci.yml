@@ -142,7 +142,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" != pull_request ] \
             || ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- android shared/game-config backend/src backend/migrations backend/wrangler.jsonc \
-              backend/package-lock.json scripts/android-smoke.sh scripts/android-e2e.sh scripts/android-adb.sh \
+              backend/package-lock.json scripts/android-smoke.sh scripts/android-e2e.sh scripts/android-adb.sh scripts/e2e-challenger.sh \
+              scripts/ci-start-emulator.sh scripts/ci-start-worker.sh \
               .github/workflows/ci.yml; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -180,52 +181,10 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Start a local Worker for the e2e build
         if: steps.changed.outputs.run == 'true'
-        working-directory: backend
-        # The dev env (wrangler.jsonc top level): AI off, sign-in links hand back their token. Its
-        # signing secret is made here and thrown away with the runner.
-        run: |
-          npm ci
-          printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > "$RUNNER_TEMP/e2e.vars"
-          npx wrangler d1 migrations apply DB --local --persist-to "$RUNNER_TEMP/wrangler-state" > /dev/null
-          nohup npx wrangler dev --env-file "$RUNNER_TEMP/e2e.vars" --persist-to "$RUNNER_TEMP/wrangler-state" \
-            --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
+        run: ../scripts/ci-start-worker.sh
       - name: Start an emulator
         if: steps.changed.outputs.run == 'true'
-        run: |
-          # GitHub's Linux runners have KVM; let the runner's user open it.
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          # trigger returns before udev applies the rule; wait for it, and open it by hand if not.
-          sudo udevadm settle
-          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
-          ls -l /dev/kvm || true
-          [ -w /dev/kvm ] || { echo "::error::No KVM on this runner, so no emulator."; exit 1; }
-          image="system-images;android-35;google_apis;x86_64"
-          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
-          (yes || true) | timeout 900 "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
-          # avdmanager and the emulator look for AVDs in different folders by default: name one for both.
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$tools/avdmanager" create avd --force -n smoke -k "$image" -d pixel_6 > /dev/null
-          emu="$ANDROID_HOME/emulator/emulator"
-          "$emu" -list-avds
-          "$emu" -accel-check || true
-          "$emu" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -memory 4096 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          pid=$!
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          adb="$ANDROID_HOME/platform-tools/adb"
-          booted() { [ "$(timeout 10 "$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; }
-          # Up to 10 minutes; stop at once (with its log) if the emulator quits.
-          for _ in $(seq 1 120); do
-            booted && break
-            if ! kill -0 "$pid" 2> /dev/null; then
-              echo "::error::The emulator quit while starting."; tail -40 "$RUNNER_TEMP/emulator.log"; exit 1
-            fi
-            sleep 5
-          done
-          booted || { echo "::error::The emulator didn't start in 10 minutes."; tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
+        run: ../scripts/ci-start-emulator.sh
       - name: Open it like a person would, and time cold starts
         if: steps.changed.outputs.run == 'true'
         run: |
