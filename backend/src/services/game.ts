@@ -22,6 +22,7 @@ import {
   restDays,
   isoWeekday,
   type DayRecord,
+  type PersonalBest,
   type Quest,
   type QuestExercise,
   type Rating,
@@ -112,18 +113,33 @@ async function requireReady(
 }
 
 export async function loadQuest(db: D1Database, userId: string, date: string): Promise<StoredQuest | null> {
-  const q = await db
+  return (await loadQuestRow(db, userId, date))?.quest ?? null;
+}
+
+/** The quest for `date` with the state version and day it was built on, in one query (a row per exercise). */
+async function loadQuestRow(
+  db: D1Database,
+  userId: string,
+  date: string,
+): Promise<{ quest: StoredQuest; stateVersion: number; generatedOn: string | null } | null> {
+  const { results } = await db
     .prepare(
-      "SELECT q.*, c.local_date AS c_date, c.energy AS c_energy, c.soreness AS c_soreness, c.sleep AS c_sleep, c.pain AS c_pain, c.pain_area AS c_pain_area FROM daily_quests q LEFT JOIN checkins c ON c.user_id = q.user_id AND c.local_date = q.local_date WHERE q.user_id = ? AND q.local_date = ?",
+      `SELECT q.*, c.local_date AS c_date, c.energy AS c_energy, c.soreness AS c_soreness, c.sleep AS c_sleep,
+              c.pain AS c_pain, c.pain_area AS c_pain_area,
+              e.position AS e_position, e.track AS e_track, e.exercise_id AS e_exercise_id, e.stage AS e_stage,
+              e.unit AS e_unit, e.per_side AS e_per_side, e.amounts_json AS e_amounts_json, e.rest_s AS e_rest_s,
+              e.done_json AS e_done_json, e.rating AS e_rating, e.finalized_at AS e_finalized_at, e.adapted AS e_adapted
+       FROM daily_quests q
+       LEFT JOIN checkins c ON c.user_id = q.user_id AND c.local_date = q.local_date
+       LEFT JOIN quest_exercises e ON e.quest_id = q.id
+       WHERE q.user_id = ? AND q.local_date = ?
+       ORDER BY e.position`,
     )
     .bind(userId, date)
-    .first<Record<string, string | number | null>>();
-  if (!q) return null;
-  const { results } = await db
-    .prepare("SELECT * FROM quest_exercises WHERE quest_id = ? ORDER BY position")
-    .bind(q.id)
     .all<Record<string, string | number | null>>();
-  return {
+  const q = results[0];
+  if (!q) return null;
+  const quest: StoredQuest = {
     id: String(q.id),
     date: String(q.local_date),
     kind: q.kind as Quest["kind"],
@@ -143,21 +159,24 @@ export async function loadQuest(db: D1Database, userId: string, date: string): P
             pain: Number(q.c_pain) === 1,
             painArea: (q.c_pain_area as string | null) ?? null,
           },
-    exercises: results.map((e) => ({
-      position: Number(e.position),
-      track: e.track as QuestExercise["track"],
-      exerciseId: String(e.exercise_id),
-      stage: Number(e.stage),
-      unit: e.unit as QuestExercise["unit"],
-      perSide: e.per_side === 1,
-      amounts: JSON.parse(String(e.amounts_json)) as number[],
-      restS: Number(e.rest_s),
-      done: JSON.parse(String(e.done_json)) as (number | null)[],
-      rating: (e.rating as Rating | null) ?? null,
-      finalized: e.finalized_at !== null,
-      adapted: e.adapted === 1,
-    })),
+    exercises: results
+      .filter((e) => e.e_position !== null) // a quest without exercises still has its one row
+      .map((e) => ({
+        position: Number(e.e_position),
+        track: e.e_track as QuestExercise["track"],
+        exerciseId: String(e.e_exercise_id),
+        stage: Number(e.e_stage),
+        unit: e.e_unit as QuestExercise["unit"],
+        perSide: e.e_per_side === 1,
+        amounts: JSON.parse(String(e.e_amounts_json)) as number[],
+        restS: Number(e.e_rest_s),
+        done: JSON.parse(String(e.e_done_json)) as (number | null)[],
+        rating: (e.e_rating as Rating | null) ?? null,
+        finalized: e.e_finalized_at !== null,
+        adapted: e.e_adapted === 1,
+      })),
   };
+  return { quest, stateVersion: Number(q.state_version), generatedOn: (q.generated_on as string | null) ?? null };
 }
 
 export const touched = (q: StoredQuest) => q.exercises.some((e) => e.finalized || e.done.some((d) => d !== null));
@@ -267,24 +286,28 @@ export async function ensureQuest(
 ): Promise<StoredQuest> {
   const off = daysBetween(today, date);
   if (off > 1 || off < -7) throw new AppError("bad_request", "Quests are available from 7 days ago to tomorrow.");
-  const { settings, tracks } = await requireReady(db, userId);
-  if (daysBetween(settings.startDate, date) < 0)
-    throw new AppError("bad_request", "That day is before your Awakening.");
-  const stats = (await getStats(db, userId))!;
-  const existing = await loadQuest(db, userId, date);
+  // Reads only what the answer needs: a stored quest that is kept as it is needs no stats or tracks.
+  const settings = await getSettings(db, userId);
+  const startDate = settings?.startDate;
+  if (!settings || !startDate) throw new AppError("conflict", "Complete the Awakening first.");
+  if (daysBetween(startDate, date) < 0) throw new AppError("bad_request", "That day is before your Awakening.");
+  const existing = await loadQuestRow(db, userId, date);
+  let stats: Awaited<ReturnType<typeof getStats>> = null;
   if (existing) {
-    if (existing.id === keepId) return existing;
-    const row = await db
-      .prepare("SELECT state_version, generated_on FROM daily_quests WHERE id = ?")
-      .bind(existing.id)
-      .first<{ state_version: number; generated_on: string | null }>();
-    const stale = row?.state_version !== stats.stateVersion || (off === 0 && (row?.generated_on ?? today) < today);
-    if (off < 0 || touched(existing) || !stale) return existing;
+    const q = existing.quest;
+    if (q.id === keepId || off < 0 || touched(q)) return q;
+    stats = (await getStats(db, userId))!;
+    const stale =
+      existing.stateVersion !== stats.stateVersion || (off === 0 && (existing.generatedOn ?? today) < today);
+    if (!stale) return q;
   }
+  const tracks = await getTracks(db, userId);
+  if (tracks.length !== 4) throw new AppError("conflict", "Complete the Awakening first.");
+  stats ??= (await getStats(db, userId))!;
   const checkin = await getCheckin(db, userId, date);
   const quest = generateQuest({
     date,
-    startDate: settings.startDate,
+    startDate,
     trainingDays: settings.trainingDays,
     limitations: settings.limitations,
     tracks,
@@ -329,6 +352,18 @@ export type SyncOp =
       painArea?: string;
     };
 
+/**
+ * What finishing an exercise reads about the player that a sync never changes (settings, time zone)
+ * or keeps in step as its ops are built (tracks, personal bests, titles): read once per sync, not per op.
+ * If an op's writes then fail, the request fails with them, and this goes with it.
+ */
+interface PlayerCache {
+  ready?: { settings: PlayerSettings & { startDate: string }; tracks: TrackState[] };
+  bests?: PersonalBest[];
+  titles?: string[];
+  tz?: string;
+}
+
 /** What an op changes, written by the caller together with the op's receipt, and the events it brings. */
 interface OpResult {
   writes: D1PreparedStatement[];
@@ -340,42 +375,49 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
   const skipped: { opId: string; reason: string }[] = [];
   const events: GameEvent[] = [];
   const dates = new Set<string>();
+  const receipts = await receiptsOf(db, userId, ops);
+  // The quest each day's ops act on, kept in step with what they wrote: once an op is stored its quest
+  // is touched, and ensureQuest would load it again exactly as it is.
+  const quests = new Map<string, StoredQuest>();
+  const player: PlayerCache = {};
   for (const op of ops) {
-    const seen = await db
-      .prepare("SELECT events_json AS eventsJson FROM sync_ops WHERE client_op_id = ? AND user_id = ?")
-      .bind(op.opId, userId)
-      .first<{ eventsJson: string | null }>();
-    if (seen) {
+    const seen = receipts.get(op.opId);
+    if (seen !== undefined) {
       // Already applied: an idempotent replay. The phone sends an op again only when it never got
       // the reply, so the reply says the same again: its day and its celebrations.
       applied.push(op.opId);
       dates.add(op.date);
-      if (seen.eventsJson) events.push(...(JSON.parse(seen.eventsJson) as GameEvent[]));
+      if (seen) events.push(...(JSON.parse(seen) as GameEvent[]));
       continue;
     }
     try {
       dates.add(op.date);
       let result: OpResult;
+      let quest: StoredQuest | undefined;
       if (op.type === "checkin") result = { writes: await checkinWrites(db, userId, op, today), events: [] };
       else {
-        const quest = await ensureQuest(db, userId, op.date, today, op.questId);
+        quest = quests.get(op.date) ?? (await ensureQuest(db, userId, op.date, today, op.questId));
         const ex = quest.exercises.find((e) => e.position === op.position);
         if (!ex) throw new AppError("bad_request", "No such exercise");
         result =
           op.type === "set_done"
             ? { writes: setDoneWrites(db, quest, ex, op.setIndex, op.amount), events: [] }
-            : await finalizeExercise(db, userId, quest, ex, op.rating, today, op.at);
+            : await finalizeExercise(db, userId, quest, ex, op.rating, today, op.at, player);
       }
       // The op and its receipt are one batch, so one transaction: a sync cut off midway (the phone
       // disconnected, which cancels the request) leaves every op applied in full or not at all.
+      const eventsJson = result.events.length > 0 ? JSON.stringify(result.events) : null;
       await db.batch([
         ...result.writes,
         db
           .prepare(
             "INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at, events_json) VALUES (?, ?, ?, ?, ?)",
           )
-          .bind(op.opId, userId, op.type, Date.now(), result.events.length > 0 ? JSON.stringify(result.events) : null),
+          .bind(op.opId, userId, op.type, Date.now(), eventsJson),
       ]);
+      receipts.set(op.opId, null); // the same op twice in one batch: the second changes nothing, and this reply has its events
+      if (quest) quests.set(op.date, quest);
+      else quests.delete(op.date); // a check-in may rebuild its day
       events.push(...result.events);
       applied.push(op.opId);
     } catch (e) {
@@ -384,6 +426,24 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
     }
   }
   return { applied, skipped, events, dates: [...dates] };
+}
+
+/** The receipts of the ops already applied (their events, or null), looked up 90 at a time (D1 binds 100 at most). */
+async function receiptsOf(db: D1Database, userId: string, ops: SyncOp[]): Promise<Map<string, string | null>> {
+  const found = new Map<string, string | null>();
+  const ids = [...new Set(ops.map((o) => o.opId))];
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await db
+      .prepare(
+        `SELECT client_op_id AS opId, events_json AS eventsJson FROM sync_ops
+         WHERE user_id = ? AND client_op_id IN (${chunk.map(() => "?").join(", ")})`,
+      )
+      .bind(userId, ...chunk)
+      .all<{ opId: string; eventsJson: string | null }>();
+    for (const r of results) found.set(r.opId, r.eventsJson);
+  }
+  return found;
 }
 
 async function checkinWrites(
@@ -462,10 +522,11 @@ async function finalizeExercise(
   rating: Rating,
   today: string,
   at?: number,
+  cache: PlayerCache = {},
 ): Promise<OpResult> {
   if (ex.finalized) return { writes: [], events: [] };
   const events: GameEvent[] = [];
-  const { settings, tracks } = await requireReady(db, userId);
+  const { settings, tracks } = (cache.ready ??= await requireReady(db, userId));
   const stats = (await getStats(db, userId))!;
   const before = { ...stats };
   const { done, flagged } = plausible(ex);
@@ -475,7 +536,6 @@ async function finalizeExercise(
   const streakBefore = currentStreak(ctx, history, addDays(quest.date, -1));
   const stmts: D1PreparedStatement[] = [];
   let best = 0; // this exercise's best set, for personal bests
-  let moved: TrackState | undefined; // its track after this session
 
   // progression (normal quests only; the engine enforces that)
   if (ex.track !== "mobility") {
@@ -488,7 +548,7 @@ async function finalizeExercise(
     if (r.state !== st) {
       stmts.push(saveTrackStmt(db, userId, r.state));
       stats.stateVersion++;
-      moved = r.state;
+      tracks[tracks.indexOf(st)] = r.state; // as stored once the writes are
     }
     if (r.stageUp) {
       events.push({
@@ -583,15 +643,15 @@ async function finalizeExercise(
   stats.level = level;
 
   // Titles and rank count this exercise: personal bests and stages as they are once the writes are stored.
-  const bests = (await getBests(db, userId)).map((b) =>
-    b.track === ex.track && b.stage === ex.stage ? { ...b, amount: Math.max(b.amount, best) } : b,
-  );
-  if (ex.track !== "mobility" && best > 0 && !bests.some((b) => b.track === ex.track && b.stage === ex.stage))
-    bests.push({ track: ex.track, stage: ex.stage, amount: best });
-  const trackStages = Object.fromEntries(
-    tracks.map((t) => [t.track, t.track === moved?.track ? moved.stage : t.stage]),
-  ) as Record<Track, number>;
-  const tz = await getTimezone(db, userId);
+  const bests = (cache.bests ??= await getBests(db, userId));
+  if (ex.track !== "mobility" && best > 0) {
+    const pb = bests.find((b) => b.track === ex.track && b.stage === ex.stage);
+    if (pb) pb.amount = Math.max(pb.amount, best);
+    else bests.push({ track: ex.track, stage: ex.stage, amount: best });
+  }
+  const trackStages = Object.fromEntries(tracks.map((t) => [t.track, t.stage])) as Record<Track, number>;
+  const tz = (cache.tz ??= await getTimezone(db, userId));
+  const owned = (cache.titles ??= await getOwnedTitles(db, userId));
   const titles = newTitles(
     {
       questsCompleted: stats.questsCompleted,
@@ -603,8 +663,9 @@ async function finalizeExercise(
       lastCompletionHour: finished && completion >= cfg.streakMinPercent ? localHour(tz, nowMs) : undefined,
       limitations: settings.limitations,
     },
-    await getOwnedTitles(db, userId),
+    owned,
   );
+  owned.push(...titles);
   const rank = evaluateRank({
     level: stats.level,
     bests,
