@@ -24,19 +24,17 @@ out=${2:-android-e2e}
 api=${3:-http://localhost:8787}
 pkg=app.rankzero.android.debug
 activity=$pkg/app.rankzero.android.MainActivity
-email="e2e-$(date +%s)@example.test"
 mkdir -p "$out"
 # shellcheck source=scripts/android-adb.sh
 . "$(dirname "$0")/android-adb.sh"
 
-# Calls the Worker: post <method> <path> [json body] [token]; prints the answer, fails on an error.
+# Calls the Worker: call <method> <path> [json body] [token]; prints the answer, fails on an error.
 call() {
   local method=$1 path=$2 body=${3:-} token=${4:-} args=()
   [ -z "$body" ] || args+=(-H "Content-Type: application/json" --data "$body")
   [ -z "$token" ] || args+=(-H "Authorization: Bearer $token")
   curl -sS --fail-with-body -X "$method" "${args[@]}" "$api$path" || fail "$method $path failed"
 }
-field() { python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
 
 # Swipes up (a screen at a time, at most 6) until the text $1 is on screen; prints its centre.
 reveal() {
@@ -61,19 +59,9 @@ hide_keyboard() {
   fi
 }
 
-# 1. A Challenger on the Worker, with today a training day (any 6 days that hold today and the
-# days on either side, so a phone a few hours off UTC still trains today).
-curl -sS --retry 10 --retry-delay 2 --retry-all-errors "$api/health" > /dev/null || fail "no Worker at $api"
-token=$(call POST /v1/auth/magic-link "{\"email\":\"$email\"}" | field devToken)
-access=$(call POST /v1/auth/magic-link/verify "{\"token\":\"$token\"}" | field accessToken)
-days=$(python3 -c '
-import datetime
-wd = datetime.datetime.now(datetime.timezone.utc).isoweekday()
-skip = (wd + 2) % 7 + 1
-print(",".join(str(d) for d in range(1, 8) if d != skip))')
-call PUT /v1/me/profile '{"username":"e2e_tester","avatarId":"a01","birthYear":1995}' "$access" > /dev/null
-call PUT /v1/me/settings "{\"goals\":[\"habit\"],\"limitations\":[],\"trainingDays\":[$days],\"timezone\":\"UTC\",\"healthConsent\":true,\"reminderTime\":\"18:30\"}" "$access" > /dev/null
-call POST /v1/awakening '{"pushups":0,"pushupsPartial":true,"squats":6,"coreReps":3,"cardioMinutes":12,"cardioMode":"walk"}' "$access" > /dev/null
+# 1. A Challenger on the Worker (prints the email to sign in with and an access token).
+read -r email access <<< "$("$(dirname "$0")/e2e-challenger.sh" "$api")" || fail "could not set up a Challenger on $api"
+[ -n "${access:-}" ] || fail "could not set up a Challenger on $api"
 
 adb wait-for-device
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do

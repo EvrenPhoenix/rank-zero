@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.rankzero.android.compose)
     alias(libs.plugins.rankzero.hilt)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 /** Read a setting from env (CI) first, then gradle property / local.properties. */
@@ -122,6 +123,17 @@ tasks.withType<Test>().configureEach {
     if (providers.gradleProperty("screenshots.full").orNull != "true") filter.excludeTestsMatching("*FullPageShots")
     // LargeTextShots draws them again at 200% text size for review; only with -Pscreenshots.large=true.
     if (providers.gradleProperty("screenshots.large").orNull != "true") filter.excludeTestsMatching("*LargeTextShots")
+}
+
+// Baseline and startup profiles recorded on a device by :baselineprofile (PLAN item 1), only on
+// demand (never in a normal build), from the e2e build. They land in src/main/generated, so every
+// build type ships them; R8 rewrites them to the final names.
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    mergeIntoMain = true
+    variants {
+        create("e2e") { from(project(":baselineprofile")) }
+    }
 }
 
 dependencies {

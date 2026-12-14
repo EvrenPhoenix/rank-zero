@@ -35,8 +35,26 @@ compiled code and the median with the baseline profile, plus memory on sign-in. 
 each step, logcat and the emulator's log are in the `android-smoke` artifact.
 
 Emulator times only compare builds with each other: the GPU is software and the CPU is shared.
-The emulator can't sign in either (no Google account, and the optimised build has no test
-sign-in), so it covers launch, intro and sign-in, not the tabs.
+
+The same job then signs in (#145): the `e2e` build type is the staging build (R8, not debuggable)
+with the test sign-in, talking to a local `wrangler dev` (`scripts/ci-start-worker.sh`) that the
+emulator reaches at `10.0.2.2:8787`. [`scripts/android-e2e.sh`](../../scripts/android-e2e.sh) sets
+up a Challenger there (`scripts/e2e-challenger.sh`), signs in, does today's first exercise and the
+check-in, opens every tab and checks the Worker got them. Its screenshots are in the same artifact.
+
+### Recording the baseline profile
+
+The `Baseline profile` workflow (`.github/workflows/baseline-profile.yml`; run it from the Actions
+tab, and it runs by itself on a PR that changes the recording) starts the same Worker and emulator
+and runs `./gradlew :app:generateBaselineProfile` with the `:baselineprofile` module: two passes of
+Macrobenchmark's `BaselineProfileRule` on the e2e build without R8 (`nonMinifiedE2e`), one from
+launch to Today (also the startup profile, which R8 uses to lay out the dex) and one through an
+exercise, the check-in and every tab. It only uploads the profiles (artifact `baseline-profiles`):
+look at them, then commit them to `android/app/src/main/generated/baselineProfiles/`, where every
+build type picks them up and R8 rewrites them to the final names. Re-record after a big change to
+what launch or the tabs run. With a device on `adb` and a local Worker, the same works locally:
+`./gradlew :app:generateBaselineProfile -Pandroid.testInstrumentationRunnerArguments.email=<email
+from scripts/e2e-challenger.sh>`.
 
 The script works with any device on `adb`: `scripts/android-smoke.sh <signed staging apk> [out
 dir]`. It uninstalls the app first, so never run it on a phone whose Rank Zero data matters.
