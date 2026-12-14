@@ -39,7 +39,7 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - Day rollover across time zones, and reminders that follow the streak rules and run only while signed in.
   - Offline robustness: nothing lost on sign-out, pain check-ins offline, several offline days in a row matching the server, and one bad action never blocking the sync.
   - Streak and rank milestone fixes.
-  - Sessions and celebrations that survive a lost reply (bad signal, app closed mid-request).
+  - Sessions and celebrations that survive a lost reply (bad signal, app closed mid-request); each synced action is one transaction, and syncs take a third of the database round trips.
 
 **Next:** UI and experience polish first (Evren, 2026-12-12: "Firebase not yet"). Nudges (build step 7) are parked until Evren sets up the Firebase project and okays its app key; then Phase 2 is complete.
 
