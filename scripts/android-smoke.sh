@@ -21,7 +21,7 @@ pkg=app.rankzero.android.debug
 activity=$pkg/app.rankzero.android.MainActivity
 mkdir -p "$out"
 
-# shot, fail, alive, find_text, wait_for, tap (they use $out and $pkg).
+# shot, fail, alive, find_text, wait_for, tap, check_names (they use $out and $pkg).
 # shellcheck source=scripts/android-adb.sh
 . "$(dirname "$0")/android-adb.sh"
 
@@ -53,12 +53,15 @@ adb logcat -c
 first=$(adb shell am start -W -n "$activity" | tr -d '\r' | awk -F': ' '/^TotalTime/ { print $2 }')
 wait_for "Yes" > /dev/null # the answers show once the question has typed out
 shot 1-intro
+check_names "the intro"
 tap "Yes"
 wait_for "Begin Awakening" > /dev/null
 shot 2-accepted
+check_names "the accepted intro"
 tap "Begin Awakening"
 wait_for "Continue with Google" > /dev/null
 shot 3-sign-in
+check_names "sign-in"
 alive "reaching sign-in"
 sleep 3
 pss_kb=$(adb shell dumpsys meminfo "$pkg" | tr -d '\r' | awk '/TOTAL PSS:/ { print $3; exit } /^ *TOTAL / { print $2; exit }')

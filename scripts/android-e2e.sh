@@ -10,6 +10,7 @@
 #      daily check-in;
 #   4. opens every tab (Status, Party, Titles, Settings) and goes back to Today;
 #   5. checks on the Worker that the sets, the rating and the check-in arrived (SyncWorker).
+# Every screen it visits must name each control for a screen reader (check_names).
 # Run the Worker first (cd backend && npx wrangler dev, with a JWT_SECRET; APP_ENV "dev" hands
 # back sign-in tokens). Uninstalls the app first, so never point it at a phone whose Rank Zero data
 # matters. Writes a screenshot per step, logcat and summary.md to the out dir.
@@ -85,6 +86,7 @@ hide_keyboard
 adb shell input tap $(reveal "Send test link")
 wait_for "Sign in with token" > /dev/null
 shot 1-sign-in
+check_names "sign-in (test sign-in open)"
 # shellcheck disable=SC2046
 adb shell input tap $(reveal "Sign in with token")
 
@@ -99,11 +101,13 @@ for _ in $(seq 60); do
 done
 [ -n "$home" ] || fail "Home never showed today's quest after signing in"
 shot 2-today
+check_names "Today"
 
 # 3. The first exercise: every set (skipping the rests), then how it felt.
 tap "Start"
 wait_for "Tap when done" > /dev/null
 shot 3-exercise
+check_names "the exercise"
 for _ in $(seq 12); do
   if [ -n "$(find_text "HOW DID THAT FEEL?")" ]; then break; fi
   # shellcheck disable=SC2086 # "x y"
@@ -117,6 +121,7 @@ done
 adb shell input tap $(reveal "Okay")
 wait_for "EXERCISE COMPLETE" > /dev/null
 shot 4-exercise-done
+check_names "the finished exercise"
 # shellcheck disable=SC2046
 adb shell input tap $(reveal "Back to Today")
 wait_for "NEXT UP" > /dev/null
@@ -126,6 +131,7 @@ wait_for "NEXT UP" > /dev/null
 adb shell input tap $(reveal "Daily check-in")
 wait_for "How is your body today?" > /dev/null
 shot 5-checkin
+check_names "the check-in"
 # shellcheck disable=SC2046
 adb shell input tap $(reveal "Save check-in")
 wait_for "NEXT UP" > /dev/null
@@ -134,17 +140,22 @@ wait_for "NEXT UP" > /dev/null
 tap "Status"
 wait_for "PROFILE" > /dev/null
 shot 6-status
+check_names "Status"
 reveal "YOUR LADDERS" > /dev/null # below the fold
 shot 6-status-ladders
+check_names "Status (scrolled)"
 tap "Party"
 wait_for "WITH FRIENDS" > /dev/null
 shot 7-party
+check_names "Party"
 tap "Titles"
 wait_for "unlocked" 40 contains > /dev/null
 shot 8-titles
+check_names "Titles"
 tap "Settings"
 wait_for "REMINDERS" > /dev/null
 shot 9-settings
+check_names "Settings"
 adb shell input keyevent KEYCODE_BACK # another tab's Back goes to Today
 wait_for "NEXT UP" > /dev/null
 alive "walking the tabs"
