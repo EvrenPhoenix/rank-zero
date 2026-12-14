@@ -21,8 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,6 +79,8 @@ import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.SystemDialog
+import app.rankzero.core.designsystem.component.SystemMenu
+import app.rankzero.core.designsystem.component.SystemMenuItem
 import app.rankzero.core.designsystem.component.SystemStatus
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
@@ -460,11 +460,8 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                     Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { menu = true }.semantics { contentDescription = options },
                     contentAlignment = Alignment.Center,
                 ) { RzIconView(RzIcon.MORE, RzColors.TextMuted, size = 20.dp) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.party_remove_from), color = RzColors.Danger) },
-                        onClick = { menu = false; onRemove() },
-                    )
+                SystemMenu(expanded = menu, onDismiss = { menu = false }) {
+                    SystemMenuItem(stringResource(R.string.party_remove_from), onClick = { menu = false; onRemove() }, danger = true)
                 }
             }
         } else if (optionsSlot) {

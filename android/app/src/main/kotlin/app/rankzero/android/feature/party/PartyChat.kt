@@ -26,8 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,6 +74,8 @@ import app.rankzero.core.designsystem.component.RzIconView
 import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.StatusDot
 import app.rankzero.core.designsystem.component.SystemDialog
+import app.rankzero.core.designsystem.component.SystemMenu
+import app.rankzero.core.designsystem.component.SystemMenuItem
 import app.rankzero.core.designsystem.component.SystemStatus
 import app.rankzero.core.designsystem.component.outline
 import app.rankzero.core.designsystem.component.primaryFill
@@ -508,9 +508,9 @@ private fun MessageRow(
             Spacer(Modifier.padding(top = 4.dp))
             Box {
                 if (item.kind == "signal") SignalBubble(item.body, mine) else TextBubble(item.body, mine)
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_report)) }, onClick = { menu = false; onReport(item) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_block, name)) }, onClick = { menu = false; onBlock(item) })
+                SystemMenu(expanded = menu, onDismiss = { menu = false }) {
+                    SystemMenuItem(stringResource(R.string.chat_report), onClick = { menu = false; onReport(item) })
+                    SystemMenuItem(stringResource(R.string.chat_block, name), onClick = { menu = false; onBlock(item) })
                 }
             }
         }
