@@ -9,7 +9,12 @@ enum class Rating { @SerialName("easy") EASY, @SerialName("okay") OKAY, @SerialN
 @Serializable
 enum class QuestKind {
     @SerialName("normal") NORMAL, @SerialName("light") LIGHT, @SerialName("rest") REST,
-    @SerialName("recovery") RECOVERY, @SerialName("slipping") SLIPPING, @SerialName("mobility") MOBILITY,
+    @SerialName("recovery") RECOVERY, @SerialName("slipping") SLIPPING, @SerialName("mobility") MOBILITY;
+
+    companion object {
+        /** The kind the server calls [name] ("normal"), or null for one a newer server added. */
+        fun of(name: String): QuestKind? = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    }
 }
 
 @Serializable

@@ -220,7 +220,8 @@ private fun NextRankGoal(n: NextRankDto, level: Int, bestStreak: Int, gameData: 
         }
         n.bests.forEach { b ->
             // As this Challenger can meet it: past the milestone's exercise, or the last one their limitations allow.
-            val ex = gameData.config.stage(Track.valueOf(b.track.uppercase()), b.stage ?: b.minStage)
+            // A track or stage a newer server added is left out: this version can't name its exercise.
+            val ex = Track.of(b.track)?.let { gameData.config.stageOrNull(it, b.stage ?: b.minStage) } ?: return@forEach
             add(Goal(b.met, stringResource(R.string.status_need_best, exerciseName(ex.id), amountText(b.amount ?: b.minAmount, ex.unit.name.lowercase(), ex.perSide)), null))
         }
     }
