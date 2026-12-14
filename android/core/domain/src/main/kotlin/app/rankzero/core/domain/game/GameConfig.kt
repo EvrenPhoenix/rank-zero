@@ -12,7 +12,12 @@ import kotlinx.serialization.json.Json
 @Serializable
 enum class Track { @SerialName("push") PUSH, @SerialName("legs") LEGS, @SerialName("core") CORE, @SerialName("cardio") CARDIO;
     val key: String get() = name.lowercase()
-    companion object { val ALL = entries.toList() }
+    companion object {
+        val ALL = entries.toList()
+
+        /** The track the server calls [key] ("push"), or null for one a newer server added. */
+        fun of(key: String): Track? = entries.firstOrNull { it.key == key.lowercase() }
+    }
 }
 
 @Serializable
@@ -72,7 +77,9 @@ private data class ProgressionFile(val streak: Streak) {
 
 class GameConfig(val ladders: Ladders, val rules: Rules, val streakMinPercent: Int) {
     fun stages(track: Track): List<StageDef> = ladders.tracks.getValue(track.key)
-    fun stage(track: Track, stage: Int): StageDef = stages(track).getOrNull(stage) ?: throw IllegalArgumentException("no stage $stage on $track")
+    fun stage(track: Track, stage: Int): StageDef = stageOrNull(track, stage) ?: throw IllegalArgumentException("no stage $stage on $track")
+    /** [track]'s [stage], or null for one a newer server added past the end of this version's ladder. */
+    fun stageOrNull(track: Track, stage: Int): StageDef? = stages(track).getOrNull(stage)
     fun mobility(id: String): StageDef = ladders.mobility.first { it.id == id }
 
     /** Highest allowed stage <= [stage]; stage 0 is always allowed. */

@@ -86,8 +86,9 @@ data class AwkUi(
 
 @HiltViewModel
 class AwakeningViewModel @Inject constructor(private val player: PlayerRepository, private val gameData: app.rankzero.core.data.repository.GameData) : ViewModel() {
+    /** The unit of [track]'s [stage]; reps for a track or stage a newer server added, which this version can't look up. */
     fun unitOf(track: String, stage: Int): String =
-        gameData.config.stage(app.rankzero.core.domain.game.Track.valueOf(track.uppercase()), stage).unit.name.lowercase()
+        app.rankzero.core.domain.game.Track.of(track)?.let { gameData.config.stageOrNull(it, stage) }?.unit?.name?.lowercase() ?: "reps"
 
     private val _ui = MutableStateFlow(AwkUi())
     val ui = _ui.asStateFlow()

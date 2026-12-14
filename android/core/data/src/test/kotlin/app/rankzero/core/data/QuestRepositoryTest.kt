@@ -239,6 +239,33 @@ class QuestRepositoryTest {
     }
 
     @Test
+    fun `a track or quest kind a newer server added is left out, never a crash`() = runTest {
+        // A newer server with a fifth track, and Monday's quest of a kind this version doesn't know.
+        val newer = me.copy(status = me.status!!.copy(tracks = me.status!!.tracks + TrackProgressDto("balance", 0, "single_leg_stand", listOf(30), 6)))
+        seed(quest().copy(kind = "challenge"))
+        fake.online = false
+        repo.completeSet("2026-12-07", 0, 0, 5)
+        repo.completeSet("2026-12-07", 0, 1, 5)
+        repo.rate("2026-12-07", 0, "okay", streak = 0)
+        repo.ensureLocalQuest("2026-12-09", newer) // Wednesday, still offline
+        assertThat(repo.quest("2026-12-09")!!.exercises.map { it.track }).containsExactly("push", "legs", "core", "cardio").inOrder()
+    }
+
+    @Test
+    fun `a stage a newer server added past this version's ladder keeps the server's word, never a crash`() = runTest {
+        // A newer server with a ninth push stage (this version's ladder ends at decline push-ups),
+        // and Monday's push-ups on it, finished offline.
+        val newer = me.copy(status = me.status!!.copy(tracks = listOf(TrackProgressDto("push", 8, "archer_pushup", listOf(5, 5), 9)) + me.status!!.tracks.drop(1)))
+        seed(quest().copy(exercises = listOf(QuestExerciseDto(0, "push", "archer_pushup", 8, "reps", false, listOf(5, 5), 90, listOf(null, null), null, false))))
+        fake.online = false
+        repo.completeSet("2026-12-07", 0, 0, 5)
+        repo.completeSet("2026-12-07", 0, 1, 5)
+        repo.rate("2026-12-07", 0, "okay", streak = 0)
+        repo.ensureLocalQuest("2026-12-09", newer) // Wednesday, still offline
+        assertThat(repo.quest("2026-12-09")!!.exercises.first { it.track == "push" }.exerciseId).isEqualTo("decline_pushup")
+    }
+
+    @Test
     fun `sets name the server's quest they were done on, never one the phone built`() = runTest {
         seed(quest())
         fake.online = false
