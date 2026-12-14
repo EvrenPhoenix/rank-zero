@@ -29,11 +29,11 @@ cloud session), **done** (moved to Done).
 
 | # | Area | Opportunity | Impact | Effort | Status |
 |---|------|-------------|--------|--------|--------|
-| 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | needs device (CI's emulator, #127, can't sign in, so a generated profile would only cover intro and sign-in) |
+| 1 | Startup | Generated Baseline Profile and startup profile (Macrobenchmark module + `androidx.baselineprofile` plugin) to replace the hand-written whole-app profile; the startup profile also lets R8 lay out the dex for startup. | High | Medium | open: CI's emulator signs in since #145 (e2e build + local Worker), so a generated profile can cover Today, an exercise, the check-in and every tab |
 | 2 | Rendering, low-end | The tab dock bubble's two `dropShadow`s were re-rendered on every frame of a swipe or slide. Since #101 the moving tab indicator has no shadow (in the Obsidian look, #102, a raised pill with a 1dp accent edge). | Medium | Low | done #101 |
 | 3 | Low-end, older Android | `dropShadow` on Android 8–11, where blur has no `RenderEffect`. Now only on the emphasised panel, primary buttons, rank badges, the sign-in mark and the dock (5 code sites, was 15; normal panels have none): still check frame times on an old phone. | Medium | Low | needs device |
 | 4 | Startup | `RootViewModel` enqueued the reminder on the main thread during the first composition, repeating what `RankZeroApplication` already does from the same cache on `rz-startup`. | Low | Low | done #100 |
-| 5 | Size | R8 `-repackageclasses` (a few % of dex). Library consumer rules keep the names Room, WorkManager and serialization look up, but a mistake only shows as a crash in the R8 build, which no cloud test runs: try it only with a phone run of the staging APK (sign in, Today, Exercise, check-in, Party). | Low | Low | needs device |
+| 5 | Size | R8 `-repackageclasses` (a few % of dex). Library consumer rules keep the names Room, WorkManager and serialization look up, but a mistake only shows as a crash in the R8 build, which only a run past sign-in catches: since #145 CI's e2e run signs in, does an exercise and the check-in and opens every tab on the R8 build, so try it there. | Low | Low | open (CI checks it, #145) |
 | 6 | Size | OkHttp's `PublicSuffixDatabase.list` (~40 KB stored) is only used for cookies, which the app doesn't use; exclude it only with a test proving nothing loads it. | Low | Low | done #126 |
 | 7 | Memory | Rank-up and share-card bitmaps: check they are released after sharing (`dumpsys meminfo` after several shares). | Low | Low | needs device |
 | 8 | Battery | Confirm with `dumpsys jobscheduler` that sync jobs keep their network constraint and the outbox replay doesn't wake the phone more than needed. | Low | Low | needs device |
@@ -65,6 +65,7 @@ cloud session), **done** (moved to Done).
 | #119 | Reminders only while signed in. Each reminder job first reads whether a Challenger is signed in (`SessionManager.signedIn()`, one stored-token read); arming or cancelling them after sign-in, setup or sign-out runs on `Dispatchers.IO` from `RootViewModel`, never at a normal launch (the app's `rz-startup` thread does that). | Background only; nothing new on the main thread. |
 | #126 | OkHttp's public suffix list left out of the APK (`androidResources.ignoreAssetsPatterns` in `app/build.gradle.kts`, which repeats AGP's default patterns because setting any replaces them). OkHttp reads the list only for cookies and `HttpUrl.topPrivateDomain()`; `HttpClientTest` (core/data) checks both clients keep no cookies. Re-measured the APK and Compose (Baseline, "Now"). | APK 2,362 → 2,320 KB (−42 KB); assets 49 → 8 KB stored. |
 | #127 | CI runs the optimised build on an API 35 emulator (`android-device` job, `scripts/android-smoke.sh`): intro to sign-in, a rotation and a stop by Android, failing on a crash or ANR; cold starts and memory go to the job summary. No change to the app. | R8 mistakes on the launch path show up in CI instead of on a phone; every app change gets emulator start-up numbers to compare. |
+| #145 | CI's emulator also signs in (`scripts/android-e2e.sh`): the new `e2e` build type is the staging build (R8, not debuggable) with the test sign-in, talking to a local `wrangler dev` at `10.0.2.2:8787` (plain HTTP to that host only, `src/e2e`). It walks a first day (an exercise, the check-in) and every tab, and checks the Worker got the sets, rating and check-in. Never handed to anyone; the app people get is unchanged. | R8 mistakes past sign-in (serialization, Room, WorkManager, every tab's screen) show up in CI instead of on a phone. |
 | #130 | A sync's answer is stored in one Room transaction (`WriteTransaction` in `QuestRepository`, Room's `withTransaction`), and so is each action (outbox + quest) and a pain check-in with its rebuilt quest. The network call stays outside. | One disk commit per answer instead of one per write (5 or more), and Today and the dock's pending count hear once per answer instead of once per write. An app stopped halfway keeps the actions to send again (the server answers them again from its receipts, celebrations included), and a set tapped while an answer is stored is never put back to how it was. |
 | #135 | Shared files written off the main thread: the data export (`writeText` of the whole JSON) and the share card and rank-up PNGs (`Bitmap.compress` at full quality) ran on the main thread when tapped; `SharedFiles.write` (`core/data/.../files/SharedFiles.kt`) does both on `Dispatchers.IO`. The share folder is also emptied with the phone's data (one recursive delete on sign-out, deletion or another account signing in). | No file write or PNG encode on the main thread; nothing new at startup. |
 
@@ -73,9 +74,9 @@ cloud session), **done** (moved to Done).
 1. Measure on a phone with the current test build (cold start, `gfxinfo` while swiping and
    sliding the dock, `meminfo`) and fill in the Baseline rows marked "not measured yet".
 2. Items 2 and 3 if the phone numbers show jank; item 5 with the same phone run.
-3. A generated baseline profile (item 1): CI's emulator has KVM, but it can't sign in, so the
-   profile would only cover intro and sign-in. It needs a way for a test to sign in on the
-   staging build, or a phone.
+3. A generated baseline profile (item 1): CI's emulator signs in since #145 (the `e2e` build and
+   a local Worker), so a Macrobenchmark module can record one there over the same walk.
+4. Item 5 (`-repackageclasses`): CI's e2e run now covers the screens a mistake would break.
 
 ## Decisions
 

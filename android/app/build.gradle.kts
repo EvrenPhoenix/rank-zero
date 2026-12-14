@@ -34,6 +34,8 @@ android {
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        // The test sign-in (magic link, token handed back by a local `wrangler dev`): debug and e2e only.
+        buildConfigField("boolean", "DEV_SIGN_IN", "false")
     }
 
     // Release signing: keystore + passwords come ONLY from env/CI secrets.
@@ -58,6 +60,7 @@ android {
             // CI signs debug builds with the upload key too, so Google Sign-In's
             // registered SHA-1 stays the same on every build (ADR-0012).
             signingConfigs.findByName("upload")?.let { signingConfig = it }
+            buildConfigField("boolean", "DEV_SIGN_IN", "true")
         }
         release {
             isMinifyEnabled = true
@@ -73,6 +76,16 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-staging"
             matchingFallbacks += listOf("release")
+        }
+        // CI's emulator only, never handed to anyone: the staging build (R8, not debuggable) talking to
+        // a local `wrangler dev` on the emulator's host, with the test sign-in, so a script can sign in
+        // and open every tab (scripts/android-e2e.sh). Plain HTTP only to that host (src/e2e).
+        create("e2e") {
+            initWith(getByName("staging"))
+            versionNameSuffix = "-e2e"
+            matchingFallbacks += listOf("staging", "release")
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8787/\"")
+            buildConfigField("boolean", "DEV_SIGN_IN", "true")
         }
     }
 
