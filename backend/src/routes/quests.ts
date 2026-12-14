@@ -2,12 +2,12 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { isAiEnabled } from "../ai/guard";
 import type { TuneJob } from "../ai/tune";
 import { addDays, gameConfig as cfg, titleProgress, type Track } from "../domain/game";
-import { AppError, ErrorResponseSchema } from "../lib/errors";
+import { ErrorResponseSchema } from "../lib/errors";
 import { localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
-import { applyOps, ensureQuest, type StoredQuest, type SyncOp } from "../services/game";
-import { getBests, getOwnedTitles, getSettings, getStats, getTimezone, getTracks } from "../services/player";
+import { applyOps, ensureQuests, type StoredQuest, type SyncOp } from "../services/game";
+import { getBests, getOwnedTitles, getSettings, getStats, getTracks } from "../services/player";
 import { recordRiftHits } from "../services/rift";
 import { buildStatus } from "../services/status";
 import { GameEventSchema, LocalDate, QuestSchema, StatusSchema, SyncOpSchema, UnreadableOpSchema } from "./schemas";
@@ -40,11 +40,8 @@ questRoutes.openapi(
   }),
   async (c) => {
     const userId = c.get("userId");
-    const today = localDate(await getTimezone(c.env.DB, userId));
-    const quests = [
-      await ensureQuest(c.env.DB, userId, today, today),
-      await ensureQuest(c.env.DB, userId, addDays(today, 1), today),
-    ];
+    const today = localDate(c.get("timezone"));
+    const quests = await ensureQuests(c.env.DB, userId, [today, addDays(today, 1)], today);
     return c.json({ today, quests: quests.map(view) }, 200);
   },
 );
@@ -75,7 +72,8 @@ questRoutes.openapi(
   }),
   async (c) => {
     const userId = c.get("userId");
-    const today = localDate(await getTimezone(c.env.DB, userId));
+    const tz = c.get("timezone");
+    const today = localDate(tz);
     // Each op is read on its own: one the server can't read is skipped, so the phone drops it.
     // Failing the whole batch would block every action after it for good (the phone retries it).
     const ops: SyncOp[] = [];
@@ -85,7 +83,7 @@ questRoutes.openapi(
       if (read.success) ops.push(read.data);
       else unreadable.push({ opId: op.opId, reason: "The server can't read this action." });
     }
-    const r = await applyOps(c.env.DB, userId, ops, today);
+    const r = await applyOps(c.env.DB, userId, ops, today, tz);
     // Party Rift: synced quests hit this week's boss (and may clear it, adding XP before status is built).
     await recordRiftHits(c.env.DB, userId, r.dates);
     // A check-in today may change how today should feel: let the AI re-tune (ADR-0013).
@@ -99,14 +97,7 @@ questRoutes.openapi(
     )
       await queue.send({ userId, date: today, trigger: "checkin" } satisfies TuneJob);
     const dates = [...new Set([today, addDays(today, 1), ...r.dates])].sort();
-    const quests: StoredQuest[] = [];
-    for (const d of dates) {
-      try {
-        quests.push(await ensureQuest(c.env.DB, userId, d, today));
-      } catch (e) {
-        if (!(e instanceof AppError)) throw e;
-      }
-    }
+    const quests = await ensureQuests(c.env.DB, userId, dates, today, true);
     return c.json(
       {
         applied: r.applied,
