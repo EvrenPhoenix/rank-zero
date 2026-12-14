@@ -12,10 +12,13 @@ import app.rankzero.core.data.network.QuestExerciseDto
 import app.rankzero.core.data.network.RankZeroApi
 import app.rankzero.core.data.network.SyncOpDto
 import app.rankzero.core.data.network.SyncRequest
+import app.rankzero.core.data.network.TrackProgressDto
 import app.rankzero.core.domain.game.DayRecord
 import app.rankzero.core.domain.game.GenerateInput
 import app.rankzero.core.domain.game.Limitation
 import app.rankzero.core.domain.game.QuestKind
+import app.rankzero.core.domain.game.Rating
+import app.rankzero.core.domain.game.SessionResult
 import app.rankzero.core.domain.game.Track
 import app.rankzero.core.domain.game.TrackState
 import kotlinx.coroutines.CancellationException
@@ -98,9 +101,10 @@ class QuestRepository @Inject constructor(
         val settings = me?.settings ?: return null
         val status = me.status ?: return null
         val startDate = settings.startDate ?: return null
+        val limitations = settings.limitations.mapNotNull(::limitationOf)
         val before = dao.questsBefore(date).map(::decode)
-        val pain = dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }
-            .lastOrNull { it.type == "checkin" && it.date == date }?.pain
+        val ops = dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }
+        val pain = ops.lastOrNull { it.type == "checkin" && it.date == date }?.pain
             ?: (quest(date)?.checkin?.pain == true)
         val weekStart = LocalDate.parse(date).minusDays(7).toString()
         val painBefore = before.count { it.date > weekStart && it.checkin?.pain == true }
@@ -109,8 +113,8 @@ class QuestRepository @Inject constructor(
                 date = date,
                 startDate = startDate,
                 trainingDays = settings.trainingDays,
-                limitations = settings.limitations.mapNotNull(::limitationOf),
-                tracks = status.tracks.map { TrackState(Track.valueOf(it.track.uppercase()), it.stage, it.amounts, 0, 0) },
+                limitations = limitations,
+                tracks = tracksFor(date, status.tracks, ops, limitations),
                 history = before.map { it.toDayRecord() },
                 painToday = pain,
                 painDaysLast7 = painBefore + if (pain) 1 else 0,
@@ -130,13 +134,34 @@ class QuestRepository @Inject constructor(
         )
     }
 
+    /**
+     * The tracks the server will hold when it builds [date]: its last word, moved on by every
+     * exercise finished on the phone since on an earlier day, in order, as the server will when
+     * the outbox arrives. Several days trained offline then get the same quests on both sides.
+     */
+    private suspend fun tracksFor(date: String, server: List<TrackProgressDto>, ops: List<SyncOpDto>, limitations: List<Limitation>): List<TrackState> {
+        val tracks = server.map { TrackState(Track.valueOf(it.track.uppercase()), it.stage, it.amounts, it.hits, it.hardStreak) }.toMutableList()
+        val finished = mutableSetOf<Pair<String, Int?>>()
+        for (op in ops) {
+            if (op.type != "exercise_rated" || op.date >= date || !finished.add(op.date to op.position)) continue
+            val rating = op.rating?.let { Rating.valueOf(it.uppercase()) } ?: continue
+            val q = quest(op.date) ?: continue
+            val e = q.exercises.firstOrNull { it.position == op.position } ?: continue
+            val i = tracks.indexOfFirst { it.track.key == e.track }
+            if (i < 0) continue // gentle mobility moves no track
+            val session = SessionResult(QuestKind.valueOf(q.kind.uppercase()), e.stage, e.amounts, e.done.map { it ?: 0 }, rating, e.adapted)
+            tracks[i] = gameData.engine.applySession(tracks[i], session, limitations).state
+        }
+        return tracks
+    }
+
     // ------------------------------------------------------------ actions (optimistic + outbox)
     suspend fun completeSet(date: String, position: Int, setIndex: Int, amount: Int) =
-        act(SyncOpDto(newOpId(), "set_done", date, position = position, setIndex = setIndex, amount = amount))
+        act(SyncOpDto(newOpId(), "set_done", date, questId = serverQuestId(date), position = position, setIndex = setIndex, amount = amount))
 
     /** Finishes an exercise. Returns the XP the player can expect (the server confirms on sync). */
     suspend fun rate(date: String, position: Int, rating: String, streak: Int): Int {
-        act(SyncOpDto(newOpId(), "exercise_rated", date, position = position, rating = rating, at = clock.nowMillis()))
+        act(SyncOpDto(newOpId(), "exercise_rated", date, questId = serverQuestId(date), position = position, rating = rating, at = clock.nowMillis()))
         val q = quest(date) ?: return 0
         val e = q.exercises.firstOrNull { it.position == position } ?: return 0
         val pct = gameData.engine.exerciseCompletion(e.amounts, e.done.map { it ?: 0 })
@@ -156,6 +181,9 @@ class QuestRepository @Inject constructor(
     }
 
     private fun QuestDto.started() = exercises.any { e -> e.finalized || e.done.any { it != null } }
+
+    /** The id of the server's quest for [date], if that's what the phone shows (not one it built itself). */
+    private suspend fun serverQuestId(date: String) = quest(date)?.id?.takeUnless { it.startsWith("local-") }
 
     private suspend fun act(op: SyncOpDto) {
         dao.addOp(PendingOpEntity(op.opId, json.encodeToString(SyncOpDto.serializer(), op), clock.nowMillis()))

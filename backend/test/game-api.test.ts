@@ -5,6 +5,7 @@ import { localDate } from "../src/lib/time";
 import { addDays, dayType, gameConfig } from "../src/domain/game";
 
 type Quest = {
+  id: string;
   date: string;
   kind: string;
   checkedIn: boolean;
@@ -199,6 +200,48 @@ describe("daily quests", () => {
       { opId: tooOld.opId, reason: "Check-ins are kept from 7 days ago to tomorrow." },
       { opId: beforeStart.opId, reason: "That day is before your Awakening." },
     ]);
+  });
+
+  it("sets go to the quest the phone showed, even when the server would build that day anew", async () => {
+    // A day trained offline and synced since moved the push track on: the server would build today anew.
+    const moveOn = async (token: string, q: Quest) => {
+      const me = (await call("/v1/me", { token })).body!;
+      await env.DB.batch([
+        env.DB.prepare("UPDATE track_progress SET amounts_json = ? WHERE user_id = ? AND track = 'push'").bind(
+          JSON.stringify(q.exercises[0]!.amounts.map((a) => a + 1)),
+          me.userId,
+        ),
+        env.DB.prepare("UPDATE player_stats SET state_version = state_version + 1 WHERE user_id = ?").bind(me.userId),
+      ]);
+    };
+    const firstSet = (q: Quest, questId?: string) => ({
+      opId: opId(),
+      type: "set_done",
+      date: q.date,
+      ...(questId ? { questId } : {}),
+      position: q.exercises[0]!.position,
+      setIndex: 0,
+      amount: q.exercises[0]!.amounts[0],
+    });
+    const todayOf = (body: Record<string, unknown>, date: string) =>
+      (body.quests as Quest[]).find((q) => q.date === date)!;
+
+    const u = await awakenedUser();
+    const shown = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    await moveOn(u.accessToken, shown);
+    const r = await call("/v1/sync", { token: u.accessToken, body: { ops: [firstSet(shown, shown.id)] } });
+    expect(todayOf(r.body!, shown.date).id).toBe(shown.id);
+    expect(todayOf(r.body!, shown.date).exercises[0]!.amounts).toEqual(shown.exercises[0]!.amounts);
+    // The track counters come with the status, so the phone can move its tracks on offline the same way.
+    expect(r.body!.status.tracks[0]).toMatchObject({ track: "push", hits: 0, hardStreak: 0 });
+
+    // Without the id (an older app), an untouched quest is still built anew first.
+    const old = await awakenedUser();
+    const before = ((await call("/v1/quests", { token: old.accessToken })).body!.quests as Quest[])[0]!;
+    await moveOn(old.accessToken, before);
+    const o = await call("/v1/sync", { token: old.accessToken, body: { ops: [firstSet(before)] } });
+    expect(todayOf(o.body!, before.date).id).not.toBe(before.id);
+    expect(todayOf(o.body!, before.date).exercises[0]!.amounts).toEqual(before.exercises[0]!.amounts.map((a) => a + 1));
   });
 
   it("implausible numbers are capped and flagged (no XP farming)", async () => {
