@@ -72,6 +72,7 @@ cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug :app:
 - `backend/.npmrc` has `legacy-peer-deps=true` (npm 10 crash on Vitest optional peers).
 - Progression rules exist in TS and Kotlin: change both and update `shared/test-vectors/` together.
 - D1 migrations are append-only; never edit a shipped one.
+- Room (the phone's database) likewise: a change to an `@Entity` needs a higher `RankZeroDatabase` version with a migration (`autoMigrations` when Room can work it out) and the new `core/data/schemas/<version>.json` committed. CI fails if a build changes a committed schema, since phones that update would fail to open their data.
 - Never write back a `player_stats` counter read earlier in the request: add the change (`xp = xp + ?`, `state_version = state_version + ?`), because a Rift bonus or a settings change may land meanwhile. `backend/test/d1-spy.ts` can stage such a race (a hook before each batch) and count round trips.
 - Rate-limit bindings and other non-inheritable bindings must be repeated per env in `wrangler.jsonc`. Limits use fixed 60 s windows: tests must not assume no rollover.
 - Testing live per-IP limits from a Claude cloud session: egress IPs rotate per connection, so reuse one connection (one `curl` with many URLs).
