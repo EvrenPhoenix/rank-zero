@@ -108,3 +108,85 @@ jobs:
           name: android-test-reports
           path: android/**/build/reports/
           retention-days: 7
+
+  android-device:
+    # The optimised (R8) build on a real Android system: catches what unit tests can't, such as a
+    # class R8 removed that is only looked up at run time, and times cold starts
+    # (scripts/android-smoke.sh; the numbers land in the job summary).
+    name: Android (optimised build on an emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Android changed?
+        id: changed
+        working-directory: .
+        # A pull request that touches nothing the app is built from skips the emulator.
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] \
+            || ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- android shared/game-config scripts/android-smoke.sh .github/workflows/ci.yml; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing the app is built from changed: no emulator run."
+          fi
+      - uses: actions/setup-java@v6
+        if: steps.changed.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.changed.outputs.run == 'true'
+      - name: Build the optimised APK
+        if: steps.changed.outputs.run == 'true'
+        run: ./gradlew :app:assembleStaging --console=plain
+        env:
+          RZ_API_BASE_URL: https://rank-zero-api-staging.assistant-service.workers.dev/ # as the phone test build
+      - name: Sign it with a throwaway key
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          pw=$(openssl rand -hex 16)
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/smoke.jks" -storepass "$pw" -keypass "$pw" \
+            -alias smoke -keyalg RSA -keysize 2048 -validity 2 -dname CN=rank-zero-smoke
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass "pass:$pw" \
+            --out "$RUNNER_TEMP/rank-zero-staging.apk" app/build/outputs/apk/staging/app-staging-unsigned.apk
+          rm "$RUNNER_TEMP/smoke.jks"
+      - name: Start an emulator
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          # GitHub's Linux runners have KVM; let the runner's user open it.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          [ -w /dev/kvm ] || { echo "::error::No KVM on this runner, so no emulator."; exit 1; }
+          image="system-images;android-35;google_apis;x86_64"
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd --force -n smoke -k "$image" -d pixel_6 > /dev/null
+          "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" wait-for-device
+          timeout 300 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')\" = 1 ]; do sleep 3; done"
+      - name: Open it like a person would, and time cold starts
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          ../scripts/android-smoke.sh "$RUNNER_TEMP/rank-zero-staging.apk" "$RUNNER_TEMP/android-smoke"
+          cat "$RUNNER_TEMP/android-smoke/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload what the emulator showed
+        if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-smoke
+          # Screenshots of each step, logcat, the numbers (summary.md) and the emulator's own log.
+          path: |
+            ${{ runner.temp }}/android-smoke/
+            ${{ runner.temp }}/emulator.log
+          if-no-files-found: warn
+          retention-days: 14
