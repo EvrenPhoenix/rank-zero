@@ -13,7 +13,7 @@ need a real device. Write down which build, which device and the date with every
 | APK size and where it goes | `cd android && ./gradlew :app:assembleStaging`, then `python3 scripts/apk-breakdown.py android/app/build/outputs/apk/staging/app-staging*.apk` (dex, resources, assets, native libs, method and class counts, baseline profile present or not). |
 | What R8 kept | `android/app/build/outputs/mapping/staging/` (`usage.txt` = removed, `seeds.txt` = kept by rules). |
 | Library weight | `./gradlew :app:dependencies --configuration stagingRuntimeClasspath`. |
-| Compose stability (what can't skip) | `./gradlew :app:assembleStaging -PcomposeReports=true`, then read `android/app/build/compose-reports/*-composables.txt` (search for `restartable` without `skippable`, and `unstable` params). |
+| Compose stability (what can't skip) | `./gradlew -PcomposeReports=true :app:compileStagingKotlin --rerun :core:designsystem:compileReleaseKotlin --rerun` (`--rerun` compiles every file: an incremental build reports only the files it recompiled), then read `android/app/build/compose-reports/*-composables.txt` and `android/core/designsystem/build/compose-reports/` (search for `restartable` without `skippable`, and `unstable` params). |
 | Work on the main thread at startup | Read `RankZeroApplication.onCreate`, `MainActivity.onCreate` and what `RootViewModel` creates; anything with disk, network, JSON or WorkManager there is a candidate to move off the main thread. |
 | Visual safety | `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'` must stay green (it compares every screen with the stored shots). |
 
