@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -226,6 +228,16 @@ open class ScreenshotTest {
         },
     ) { chat(Samples.chat(mode = "text")) }
 
+    @Test fun partyChatMenu() = shot(
+        "53-party-chat-menu",
+        // Hold a message from someone else: its menu opens below it.
+        open = { compose.onAllNodes(hasText("The Rift is under half", substring = true))[0].performTouchInput { longClick() } },
+    ) { chat(Samples.chat(mode = "text")) }
+
+    @Test fun partyMemberMenu() = shot("54-party-member-menu", open = { tap(hasContentDescription("Options for Wren")) }) {
+        party(PartyUi(loading = false, party = Samples.party(), myUserId = Samples.MY_ID))
+    }
+
     @Test fun settingsSignOutSaving() = shot("46-settings-signout-saving") {
         SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, signOutStep = SignOutStep.SAVING)
     }
@@ -370,13 +382,13 @@ open class ScreenshotTest {
         onFinish = {},
     )
 
-    /** Draws [content]; [open] then does what a person does to open a dialog over it (tap, hold). */
+    /** Draws [content]; [open] then does what a person does to open a dialog or menu over it (tap, hold). */
     private fun shot(name: String, save: Boolean = true, open: (() -> Unit)? = null, content: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false
         compose.setContent { RankZeroTheme { Box(Modifier.fillMaxSize().systemBackdrop()) { content() } } }
         // Let windows materialise, System lines finish typing and bars charge up.
         settle()
-        // A dialog's window composes a frame after the tap, so give it a second settle to ease into place.
+        // A dialog's or menu's window composes a frame after the tap, so give it a second settle to ease into place.
         open?.let { it(); settle(); settle() }
 
         val image = if (save) capture() else null
@@ -404,16 +416,30 @@ open class ScreenshotTest {
         Snapshot.sendApplyNotifications()
     }
 
-    /** The screen; with a dialog open (its own window), the dialog drawn over it behind a scrim, as on a phone. */
+    /**
+     * The screen as a phone shows it. A menu has its own window, placed beside what opened it, so it is
+     * drawn where that window sits; a dialog (its own window too) is drawn over the middle behind a scrim.
+     */
     private fun capture(): Bitmap {
-        val screen = compose.onAllNodes(isRoot()).filterToOne(!(isDialog() or hasAnyDescendant(isDialog()))).captureToImage().asAndroidBitmap()
+        val window = isDialog() or hasAnyDescendant(isDialog()) or isPopup() or hasAnyDescendant(isPopup())
+        val screenRoot = compose.onAllNodes(isRoot()).filterToOne(!window)
+        val screen = screenRoot.captureToImage().asAndroidBitmap()
+        val menus = compose.onAllNodes(isPopup())
         val dialogs = compose.onAllNodes(isDialog())
-        if (dialogs.fetchSemanticsNodes().isEmpty()) return screen
-        val box = dialogs.onFirst().captureToImage().asAndroidBitmap()
+        val menuCount = menus.fetchSemanticsNodes().size
+        if (menuCount == 0 && dialogs.fetchSemanticsNodes().isEmpty()) return screen
+        val origin = screenRoot.fetchSemanticsNode().positionOnScreen
         return screen.copy(Bitmap.Config.ARGB_8888, true).also { out ->
             Canvas(out).apply {
-                drawColor(SCRIM)
-                drawBitmap(box, (out.width - box.width) / 2f, (out.height - box.height) / 2f, null)
+                for (i in 0 until menuCount) {
+                    val at = menus[i].fetchSemanticsNode().positionOnScreen - origin
+                    drawBitmap(menus[i].captureToImage().asAndroidBitmap(), at.x, at.y, null)
+                }
+                if (dialogs.fetchSemanticsNodes().isNotEmpty()) {
+                    val box = dialogs.onFirst().captureToImage().asAndroidBitmap()
+                    drawColor(SCRIM)
+                    drawBitmap(box, (out.width - box.width) / 2f, (out.height - box.height) / 2f, null)
+                }
             }
         }
     }
@@ -457,9 +483,12 @@ open class ScreenshotTest {
             }
             node.children.forEach(::walk)
         }
-        // Behind an open dialog nothing is reachable, so only the dialog is read.
+        // An open dialog or menu takes the screen reader's focus (and behind a dialog nothing is reachable), so only it is read.
         val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
-        roots.filter { it.holdsDialog() }.ifEmpty { roots }.forEach(::walk)
+        roots.filter { it.holds(SemanticsProperties.IsDialog) }
+            .ifEmpty { roots.filter { it.holds(SemanticsProperties.IsPopup) } }
+            .ifEmpty { roots }
+            .forEach(::walk)
         if (reviewDir == null) File(OUT, "talkback/$name.txt").apply { parentFile?.mkdirs() }.writeText(stops.joinToString("\n", postfix = "\n"))
 
         assertWithMessage("$name has controls a screen reader can't name (give each a label)").that(unlabelled).isEmpty()
@@ -513,7 +542,8 @@ open class ScreenshotTest {
     private fun dim(c: Int): Int =
         (0xFF shl 24) or ((c ushr 16 and 0xFF) / 3 shl 16) or ((c ushr 8 and 0xFF) / 3 shl 8) or ((c and 0xFF) / 3)
 
-    private fun SemanticsNode.holdsDialog(): Boolean = SemanticsProperties.IsDialog in config || children.any { it.holdsDialog() }
+    /** Whether this node or one inside it marks a [window] of its own (a dialog's or a menu's). */
+    private fun SemanticsNode.holds(window: SemanticsPropertyKey<Unit>): Boolean = window in config || children.any { it.holds(window) }
 
     private fun visibleText(node: SemanticsNode): List<String> =
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
