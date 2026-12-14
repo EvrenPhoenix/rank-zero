@@ -343,7 +343,13 @@ export async function applyOps(db: D1Database, userId: string, ops: SyncOp[], to
 }
 
 async function applyCheckin(db: D1Database, userId: string, op: Extract<SyncOp, { type: "checkin" }>, today: string) {
-  if (Math.abs(daysBetween(today, op.date)) > 1) throw new AppError("bad_request", "Check-ins are for today.");
+  // The same days as quests: a check-in saved offline arrives with the training it came with,
+  // days later, and its day must still turn into the same quest the phone showed.
+  const off = daysBetween(today, op.date);
+  if (off > 1 || off < -7) throw new AppError("bad_request", "Check-ins are kept from 7 days ago to tomorrow.");
+  const { settings } = await requireReady(db, userId);
+  if (daysBetween(settings.startDate, op.date) < 0)
+    throw new AppError("bad_request", "That day is before your Awakening.");
   await db
     .prepare(
       `INSERT INTO checkins (user_id, local_date, energy, soreness, sleep, pain, pain_area, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)

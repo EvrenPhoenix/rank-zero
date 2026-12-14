@@ -27,6 +27,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -85,37 +86,47 @@ class QuestRepository @Inject constructor(
      */
     suspend fun ensureLocalQuest(today: String, me: MeDto?) {
         if (dao.quest(today) != null) return
-        val settings = me?.settings ?: return
-        val status = me.status ?: return
-        val startDate = settings.startDate ?: return
-        val history = dao.questsBefore(today).map(::decode).map { it.toDayRecord() }
-        val pain = dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }.any { it.type == "checkin" && it.date == today && it.pain == true }
+        buildLocal(today, me)?.let { store(replayPending(it), local = true) }
+    }
+
+    /**
+     * The quest the engine builds on the phone for [date], or null without the player's settings
+     * and tracks. Pain is the day's latest check-in answer and counts towards the days with pain
+     * in the last 7 (3 or more ask the Challenger to see a professional), as on the server.
+     */
+    private suspend fun buildLocal(date: String, me: MeDto?): QuestDto? {
+        val settings = me?.settings ?: return null
+        val status = me.status ?: return null
+        val startDate = settings.startDate ?: return null
+        val before = dao.questsBefore(date).map(::decode)
+        val pain = dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }
+            .lastOrNull { it.type == "checkin" && it.date == date }?.pain
+            ?: (quest(date)?.checkin?.pain == true)
+        val weekStart = LocalDate.parse(date).minusDays(7).toString()
+        val painBefore = before.count { it.date > weekStart && it.checkin?.pain == true }
         val q = gameData.engine.generateQuest(
             GenerateInput(
-                date = today,
+                date = date,
                 startDate = startDate,
                 trainingDays = settings.trainingDays,
                 limitations = settings.limitations.mapNotNull(::limitationOf),
                 tracks = status.tracks.map { TrackState(Track.valueOf(it.track.uppercase()), it.stage, it.amounts, 0, 0) },
-                history = history,
+                history = before.map { it.toDayRecord() },
                 painToday = pain,
-                painDaysLast7 = if (pain) 1 else 0,
+                painDaysLast7 = painBefore + if (pain) 1 else 0,
             ),
         )
-        store(
-            QuestDto(
-                id = "local-$today",
-                date = today,
-                kind = q.kind.name.lowercase(),
-                dayType = q.dayType.name.lowercase(),
-                messageKey = q.messageKey,
-                completion = 0,
-                exercises = q.exercises.mapIndexed { i, e ->
-                    QuestExerciseDto(i, e.track, e.exerciseId, e.stage, e.unit.name.lowercase(), e.perSide, e.amounts, e.restS, e.amounts.map { null }, null, false)
-                },
-                source = "rules_local",
-            ),
-            local = true,
+        return QuestDto(
+            id = "local-$date",
+            date = date,
+            kind = q.kind.name.lowercase(),
+            dayType = q.dayType.name.lowercase(),
+            messageKey = q.messageKey,
+            completion = 0,
+            exercises = q.exercises.mapIndexed { i, e ->
+                QuestExerciseDto(i, e.track, e.exerciseId, e.stage, e.unit.name.lowercase(), e.perSide, e.amounts, e.restS, e.amounts.map { null }, null, false)
+            },
+            source = "rules_local",
         )
     }
 
@@ -132,9 +143,19 @@ class QuestRepository @Inject constructor(
         return gameData.engine.exerciseXp(e.stage, pct, streak)
     }
 
-    suspend fun checkin(date: String, energy: Int?, soreness: Int?, sleep: Int?, pain: Boolean, painArea: String?) {
+    /**
+     * Saves the day's check-in. Pain changes the day, as on the server: a quest nobody has started
+     * turns into gentle mobility at once (and back when the answer changes), offline too, so the
+     * phone never shows training after pain and its sets match the quest the server builds.
+     */
+    suspend fun checkin(date: String, energy: Int?, soreness: Int?, sleep: Int?, pain: Boolean, painArea: String?, me: MeDto?) {
         act(SyncOpDto(newOpId(), "checkin", date, energy = energy, soreness = soreness, sleep = sleep, pain = pain, painArea = painArea?.takeIf { pain }))
+        val q = quest(date) ?: return
+        if (q.started() || (q.kind == "mobility") == pain) return
+        buildLocal(date, me)?.let { store(replayPending(it), local = true) }
     }
+
+    private fun QuestDto.started() = exercises.any { e -> e.finalized || e.done.any { it != null } }
 
     private suspend fun act(op: SyncOpDto) {
         dao.addOp(PendingOpEntity(op.opId, json.encodeToString(SyncOpDto.serializer(), op), clock.nowMillis()))
