@@ -1,6 +1,6 @@
 import { bundledProgression } from "../config/game-config";
 import { levelForTotalXp } from "../domain/leveling";
-import { gameConfig as cfg, RANKS, restDays } from "../domain/game";
+import { gameConfig as cfg, milestoneMet, milestoneNow, RANKS, restDays } from "../domain/game";
 import { restDaysLeftThisWeek } from "./game";
 import { getBests, getHistory, getSettings, getStats, getTracks, streakThrough } from "./player";
 
@@ -47,7 +47,12 @@ export async function buildStatus(db: D1Database, userId: string, today: string)
           minBestStreak: next.minBestStreak,
           bests: next.bests.map((b) => ({
             ...b,
-            met: bests.some((p) => p.track === b.track && p.stage >= b.minStage && p.amount >= b.minAmount),
+            met: milestoneMet(bests, b, settings.limitations),
+            ...milestoneNow(b, {
+              stage: tracks.find((t) => t.track === b.track)?.stage ?? 0,
+              bests,
+              limitations: settings.limitations,
+            }),
           })),
         }
       : null,

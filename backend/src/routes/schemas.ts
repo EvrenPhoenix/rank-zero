@@ -83,7 +83,17 @@ export const StatusSchema = z
         minLevel: z.number().int(),
         minBestStreak: z.number().int(),
         bests: z.array(
-          z.object({ track: TrackEnum, minStage: z.number().int(), minAmount: z.number().int(), met: z.boolean() }),
+          z.object({
+            track: TrackEnum,
+            minStage: z.number().int(),
+            minAmount: z.number().int(),
+            met: z.boolean(),
+            stage: z.number().int().openapi({
+              description:
+                "The stage this Challenger meets the milestone on (or works toward it on now): past the milestone's stage, or the last one their limitations allow",
+            }),
+            amount: z.number().int().openapi({ description: "The best set that meets it on `stage`" }),
+          }),
         ),
       })
       .nullable(),

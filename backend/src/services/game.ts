@@ -92,7 +92,8 @@ export type GameEvent =
     }
   | { type: "quest_completed"; date: string; completion: number };
 
-const MAX_SET = { reps: 200, seconds: 7200 } as const;
+/** The most one set may log, whatever was asked (a set also logs at most 3x what was asked). */
+export const MAX_SET = { reps: 200, seconds: 7200 } as const;
 const STAT_OF: Record<Track, "strength" | "agility" | "vitality" | "endurance"> = {
   push: "strength",
   legs: "agility",
@@ -530,10 +531,17 @@ async function finalizeExercise(
       slippingCompleted: stats.slippingCompleted,
       hardRatings: stats.hardRatings,
       lastCompletionHour: finished && completion >= cfg.streakMinPercent ? localHour(tz, nowMs) : undefined,
+      limitations: settings.limitations,
     },
     await getOwnedTitles(db, userId),
   );
-  const rank = evaluateRank({ level: stats.level, bests, bestStreak: stats.bestStreak, currentRank: stats.rank });
+  const rank = evaluateRank({
+    level: stats.level,
+    bests,
+    bestStreak: stats.bestStreak,
+    currentRank: stats.rank,
+    limitations: settings.limitations,
+  });
   const after: D1PreparedStatement[] = titles.map((t) =>
     db
       .prepare("INSERT OR IGNORE INTO player_titles (user_id, title_id, unlocked_at) VALUES (?, ?, ?)")

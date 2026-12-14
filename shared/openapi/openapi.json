@@ -529,13 +529,23 @@
                     },
                     "met": {
                       "type": "boolean"
+                    },
+                    "stage": {
+                      "type": "integer",
+                      "description": "The stage this Challenger meets the milestone on (or works toward it on now): past the milestone's stage, or the last one their limitations allow"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "description": "The best set that meets it on `stage`"
                     }
                   },
                   "required": [
                     "track",
                     "minStage",
                     "minAmount",
-                    "met"
+                    "met",
+                    "stage",
+                    "amount"
                   ]
                 }
               }

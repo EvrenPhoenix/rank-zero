@@ -71,8 +71,20 @@ data class TrackProgressDto(val track: String, val stage: Int, val exerciseId: S
 @Serializable
 data class StatsDto(val strength: Int, val endurance: Int, val agility: Int, val vitality: Int)
 
+/**
+ * A rank milestone: a best set at [minStage] of [track]. [stage] and [amount] say how this
+ * Challenger meets it, or works toward it now (a later stage, or the last one their limitations
+ * allow); older servers don't send them.
+ */
 @Serializable
-data class RankBestDto(val track: String, val minStage: Int, val minAmount: Int, val met: Boolean)
+data class RankBestDto(
+    val track: String,
+    val minStage: Int,
+    val minAmount: Int,
+    val met: Boolean,
+    val stage: Int? = null,
+    val amount: Int? = null,
+)
 
 @Serializable
 data class NextRankDto(val rank: String, val minLevel: Int, val minBestStreak: Int, val bests: List<RankBestDto>)
