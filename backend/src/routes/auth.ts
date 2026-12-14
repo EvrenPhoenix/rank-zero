@@ -48,7 +48,7 @@ const google = createRoute({
   path: "/v1/auth/google",
   tags: ["auth"],
   summary: "Sign in with a Google ID token (Android Credential Manager)",
-  request: { body: json(z.object({ idToken: z.string().min(20) })) },
+  request: { body: json(z.object({ idToken: z.string().min(20).max(8192) })) },
   responses: { 200: { description: "Signed in", ...json(TokenPairSchema) }, ...errors },
 });
 
@@ -86,7 +86,7 @@ const refresh = createRoute({
   path: "/v1/auth/refresh",
   tags: ["auth"],
   summary: "Rotate a refresh token (each works once; reuse revokes the session, unless the reply was lost)",
-  request: { body: json(z.object({ refreshToken: z.string().min(20) })) },
+  request: { body: json(z.object({ refreshToken: z.string().min(20).max(200) })) },
   responses: { 200: { description: "New tokens", ...json(TokenPairSchema) }, ...errors },
 });
 
@@ -95,7 +95,7 @@ const logout = createRoute({
   path: "/v1/auth/logout",
   tags: ["auth"],
   summary: "End this session",
-  request: { body: json(z.object({ refreshToken: z.string().min(20) })) },
+  request: { body: json(z.object({ refreshToken: z.string().min(20).max(200) })) },
   responses: { 204: { description: "Signed out" }, ...errors },
 });
 
