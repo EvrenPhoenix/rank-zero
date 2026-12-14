@@ -14,7 +14,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 - Staging E2E re-run after #15 (main `f7e9a2a`): 16/16 checks (sign-in → profile → settings → Awakening with a partial push-up → wall push-ups → tomorrow pre-cached as `normal`, not `recovery` → complete quest → 125 XP, level 2, streak 1, title → idempotent replay → export → no AI route → delete).
 - **Latest test APK (everything merged up to #141)**: Deploy staging run 49357974403 (main `2a2c27a`), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/49357974403/artifacts/16793921386 (download the zip, install `app-staging.apk` over the old app). Each merge to main builds a newer one: the latest green Deploy staging run on main.
 - Phase 2 test APK (12 Dec): Deploy staging run 48836074549 (main `bed7eb0`).
-- **Older Phase 1.5 test APK** (optimised, signed with the upload key; GitHub delivers it as a ~2 MB zip holding `app-staging.apk`, ~2.5 MB, which is expected for the R8 build): Deploy staging run 48795511124 (main `2a58c22`: Phase 1.5 + AI opt-in #36 + model fallback #37 + optimised build #38 + S monogram icon #40 + offline/first-day states #42 + Hairline UI look #44 + game-text fix #45 + screenshot-driven polish #48/#49 + Halo look #51; AI still off on staging until section 8 items 3 and 4), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16529120483 (expires about 2027-01-10; a newer Deploy staging run on main also works). Fallback if it misbehaves: the debuggable `rank-zero-debug-apk` from the same run, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16527108709.
+- **Older Phase 1.5 test APK** (optimised, signed with the upload key; GitHub delivers it as a ~2 MB zip holding `app-staging.apk`, ~2.5 MB, which is expected for the R8 build): Deploy staging run 48795511124 (main `2a58c22`: Phase 1.5 + AI opt-in #36 + model fallback #37 + optimised build #38 + S monogram icon #40 + offline/first-day states #42 + Hairline UI look #44 + game-text fix #45 + screenshot-driven polish #48/#49 + Halo look #51; AI was still off on staging then), artifact `rank-zero-test-apk`, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16529120483 (expires about 2027-01-10; a newer Deploy staging run on main also works). Fallback if it misbehaves: the debuggable `rank-zero-debug-apk` from the same run, https://github.com/EvrenPhoenix/rank-zero/actions/runs/48795511124/artifacts/16527108709.
 
 ## 3. Phase 1.5 PRs
 | PR | What | State |
@@ -36,7 +36,7 @@ Monorepo: `android/` (Kotlin/Compose), `backend/` (Cloudflare Worker, Hono, D1, 
 | 7 | Nudges via FCM: parked by Evren (2026-12-12, UI first); later needs "Firebase done" and OK on the Firebase app key | parked |
 | 8 | Matchmaking (migration 0009, `services/match.ts`, `POST/DELETE /v1/party/match`, `matchingSince` on `GET /v1/party`): 18+ opt-in "Find a party"; same rank band (E–D, C–B, A–S) and UTC offset within 3 h; never with a block either way or a party with anyone who may be under 18; fills an open matched party first, else pairs with the longest waiter, else waits up to 7 days. Matched parties chat in signals only and their invite code is 18+ only. Android: "Find a party" window, "Stop looking"; 1 screenshot | #56 |
 | 6 | Share cards (on-device image, share sheet) | |
-| 7 | Nudges via FCM (needs Evren's Firebase steps, section 8 item 4) | |
+| 7 | Nudges via FCM (needs Evren's Firebase steps, section 8 item 3) | |
 | 8 | Matchmaking (18+, signals only) | |
 
 ## 4. Next steps, in order
@@ -197,17 +197,6 @@ Decided (went with the recommendations):
 
 Still needs Evren, by hand:
 1. **Phone test** of the latest test APK (section 2): Today, the finish card, Status, Save check-in, Settings, and the Party tab (two accounts: create/join, Rift, chat, share card, Find a party).
-2. **Item 3, fresh NVIDIA key:**
-   - On build.nvidia.com (signed in), open **API Keys**, generate a new key and copy it. Never paste it into a chat.
-   - Cloudflare dashboard → **Workers & Pages** → `rank-zero-api-staging` → **Settings** → **Variables and Secrets** → **Add**.
-   - Choose type **Secret**, name `NVIDIA_API_KEY`, paste the key, and save/deploy. From a computer instead: in `backend/`, run `npx wrangler secret put NVIDIA_API_KEY --env staging`.
-   - Back on build.nvidia.com, **delete the older keys**: the one used for the model eval and the one shared in a chat earlier.
-   - Optional: remove the eval key's network secret (host `integrate.api.nvidia.com`) from the Default Claude cloud environment's settings.
-3. **Item 4, Cloudflare token:**
-   - Cloudflare dashboard → **My Profile** → **API Tokens** → find the token whose value is the GitHub secret `CLOUDFLARE_API_TOKEN` → **Edit**.
-   - Under **Permissions**, add **Account · Queues · Edit**, then **Continue to summary** → **Update token**.
-   - The token value doesn't change, so nothing changes in GitHub.
-
-Until both 2 and 3 are done, staging AI stays off on its own: `/health` shows `"ai":false`, and the Settings switch is hidden.
-4. **Firebase project for party nudges (parked by Evren on 2026-12-12: "Firebase not yet"; don't ask until Evren brings it back):** steps in `docs/deploy.md` "Push notifications (Firebase)". Also Evren's OK on ADR-0014's one exception: Firebase's app key ships inside the app (Google designs it to; it isn't a secret).
-5. **ADR-0014 defaults marked (Evren)** (parties of 2–5; free-text chat only when all members are 18+; matchmaking 18+ with signals only): the build follows them unless Evren says otherwise.
+2. **Items 3 and 4 (NVIDIA key, Cloudflare token): done.** Staging AI has been live since 2026-12-12 (`/health` shows `"ai":true`, checked again 2026-12-14). Only Evren can confirm the last bit: on build.nvidia.com, delete the older keys (the one used for the model eval and the one shared in a chat earlier), and optionally remove the eval key's network secret (host `integrate.api.nvidia.com`) from the Default Claude cloud environment.
+3. **Firebase project for party nudges (parked by Evren on 2026-12-12: "Firebase not yet"; don't ask until Evren brings it back):** steps in `docs/deploy.md` "Push notifications (Firebase)". Also Evren's OK on ADR-0014's one exception: Firebase's app key ships inside the app (Google designs it to; it isn't a secret).
+4. **ADR-0014 defaults marked (Evren)** (parties of 2–5; free-text chat only when all members are 18+; matchmaking 18+ with signals only): the build follows them unless Evren says otherwise.
