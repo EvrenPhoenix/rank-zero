@@ -2,6 +2,7 @@ package app.rankzero.core.data.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
 import app.rankzero.core.data.auth.AuthInterceptor
 import app.rankzero.core.data.auth.KeystoreTokenStore
 import app.rankzero.core.data.auth.TokenAuthenticator
@@ -14,6 +15,7 @@ import app.rankzero.core.data.network.AuthRefreshApi
 import app.rankzero.core.data.network.RankZeroApi
 import app.rankzero.core.data.repository.Clock
 import app.rankzero.core.data.repository.SyncScheduler
+import app.rankzero.core.data.repository.WriteTransaction
 import app.rankzero.core.data.sync.WorkManagerSyncScheduler
 import dagger.Binds
 import dagger.Module
@@ -88,6 +90,7 @@ object DataModule {
 
     @Provides fun configDao(db: RankZeroDatabase): ConfigDao = db.configDao()
     @Provides fun gameDao(db: RankZeroDatabase): GameDao = db.gameDao()
+    @Provides fun writeTransaction(db: RankZeroDatabase): WriteTransaction = WriteTransaction { block -> db.withTransaction { block() } }
     @Provides fun clock(): Clock = Clock { System.currentTimeMillis() }
 }
 

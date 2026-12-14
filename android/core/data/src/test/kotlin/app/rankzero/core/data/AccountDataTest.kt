@@ -61,7 +61,7 @@ class AccountDataTest {
         },
         Proxy.newProxyInstance(AuthRefreshApi::class.java.classLoader, arrayOf(AuthRefreshApi::class.java)) { _, m, _ -> error("unexpected call ${m.name}") } as AuthRefreshApi,
     )
-    private val quests = QuestRepository(server.api, dao, json, gameData, {}, { 0L })
+    private val quests = QuestRepository(server.api, dao, json, gameData, {}, { 0L }, FakeTransaction(dao))
     private val repo = PlayerRepository(server.api, dao, json, session, quests, { 0L })
 
     /** The phone as [account] left it: their profile, and one set done offline that hasn't synced. */

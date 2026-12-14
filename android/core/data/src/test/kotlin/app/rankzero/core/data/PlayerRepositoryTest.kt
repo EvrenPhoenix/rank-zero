@@ -57,7 +57,7 @@ class PlayerRepositoryTest {
         },
         Proxy.newProxyInstance(AuthRefreshApi::class.java.classLoader, arrayOf(AuthRefreshApi::class.java)) { _, m, _ -> error("unexpected call ${m.name}") } as AuthRefreshApi,
     )
-    private val repo = PlayerRepository(server.api, dao, json, session, QuestRepository(server.api, dao, json, gameData, {}, { 0L }), { 0L })
+    private val repo = PlayerRepository(server.api, dao, json, session, QuestRepository(server.api, dao, json, gameData, {}, { 0L }, FakeTransaction(dao)), { 0L })
 
     private suspend fun cache(zone: String?) = dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), me(zone)), updatedAtMillis = 0L))
 
