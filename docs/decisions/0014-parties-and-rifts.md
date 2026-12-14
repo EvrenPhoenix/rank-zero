@@ -22,7 +22,7 @@
   - It is the same for everyone. Wall push-ups hit as hard as full ones ("Everyone starts at zero").
   - Recovery and pain (mobility) quests count the same. Rest days need no hit.
   - Extra exercises add no damage, so the Rift never rewards doing more than the quest.
-- **Clear:** once damage ≥ HP, the Rift is cleared and every member who dealt damage that week gets a one-off **+150 XP** (an `xp_events` row, idempotent). The party's first clear also unlocks a title with an original name.
+- **Clear:** once damage ≥ HP, the Rift is cleared and every member who dealt damage that week gets a one-off **+150 XP** (an `xp_events` row, idempotent). The clear and its rewards are one D1 batch, each reward guarded by the claim id `cleared_by`, so a request cut off midway clears nothing and the next sync of the week clears it with its rewards (#125). The party's first clear also unlocks a title with an original name.
 - **No penalty.** A missed week just ends; the next Rift starts fresh. ("The Rift gets a bit stronger" for missed days is left out for now: the 70% HP already allows misses.)
 - The server owns the Rift: TypeScript only, no Kotlin mirror. The app shows the last state it fetched and refreshes after a sync.
 
