@@ -3,7 +3,8 @@
 Measure the **optimised** build (`staging`: R8 and resource shrinking like release, not
 debuggable). Debug builds are several times slower and say nothing about real performance.
 
-Some things can be measured in a cloud session (no phone, no KVM, so no emulator); the rest
+Some things can be measured in a cloud session (no phone, no KVM, so no emulator), some by CI's
+emulator job; the rest
 need a real device. Write down which build, which device and the date with every number.
 
 ## In a cloud session (no device)
@@ -16,6 +17,29 @@ need a real device. Write down which build, which device and the date with every
 | Compose stability (what can't skip) | `./gradlew -PcomposeReports=true :app:compileStagingKotlin --rerun :core:designsystem:compileReleaseKotlin --rerun` (`--rerun` compiles every file: an incremental build reports only the files it recompiled), then read `android/app/build/compose-reports/*-composables.txt` and `android/core/designsystem/build/compose-reports/` (search for `restartable` without `skippable`, and `unstable` params). |
 | Work on the main thread at startup | Read `RankZeroApplication.onCreate`, `MainActivity.onCreate` and what `RootViewModel` creates; anything with disk, network, JSON or WorkManager there is a candidate to move off the main thread. |
 | Visual safety | `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'` must stay green (it compares every screen with the stored shots). |
+
+## On an emulator (CI)
+
+CI's "Android (optimised build on an emulator)" job (`android-device` in `.github/workflows/ci.yml`)
+runs on every pull request that changes the app and on every push to `main`. It builds the
+staging APK against the staging server, signs it with a throwaway key and runs
+[`scripts/android-smoke.sh`](../../scripts/android-smoke.sh) on an API 35 emulator. GitHub's Linux
+runners have KVM, and minutes are free for this public repo. The job fails on a crash or ANR while
+the script:
+
+- answers the intro (Yes, Begin Awakening) and reaches sign-in;
+- turns the screen sideways and back, and reopens the app after Android stopped it.
+
+It writes three things to the job summary: the first launch, the median of 5 cold starts without
+compiled code and the median with the baseline profile, plus memory on sign-in. Screenshots of
+each step, logcat and the emulator's log are in the `android-smoke` artifact.
+
+Emulator times only compare builds with each other: the GPU is software and the CPU is shared.
+The emulator can't sign in either (no Google account, and the optimised build has no test
+sign-in), so it covers launch, intro and sign-in, not the tabs.
+
+The script works with any device on `adb`: `scripts/android-smoke.sh <signed staging apk> [out
+dir]`. It uninstalls the app first, so never run it on a phone whose Rank Zero data matters.
 
 ## On a device (needs the owner or a connected phone)
 
