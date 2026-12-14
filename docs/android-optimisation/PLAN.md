@@ -19,6 +19,7 @@ Optimised `staging` build (R8 + resource shrinking), measured in a cloud session
 | Main thread in `Application.onCreate` | WorkManager start + network/database graph (via `ReminderScheduler`) | **notification channel only** | same | The rest runs on the `rz-startup` thread. |
 | HTTP connection pools | 2 (plain + authed client) | **1** | same | The authed client is built from the plain one. |
 | Compose | Strong skipping and pausable composition on | same | every restartable composable skippable | Now `app` 107 composables (94 restartable, all skippable), `core:designsystem` 34 (29, all skippable). Count from a full compile: an incremental build reports only the files it recompiled (`MEASURE.md`). |
+| Cold start, memory (CI emulator) | not measured | not measured | **2,273 ms** cold start without compiled code, **2,045 ms** with the baseline profile (−10%); 32 MB total PSS on sign-in | API 35 x86_64 emulator, medians of 5, first run (#127, 2026-12-14); first launch after install 2,123 ms. Only for comparing builds. |
 | Cold start, jank, memory (device) | not measured yet | not measured yet | phone: not measured yet | Needs a phone: [`MEASURE.md`](MEASURE.md). Since #127 every CI run puts emulator cold starts (no compiled code / baseline profile) and memory in its job summary; they only compare builds. |
 
 ## Opportunities
