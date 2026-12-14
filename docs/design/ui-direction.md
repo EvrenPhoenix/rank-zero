@@ -108,6 +108,23 @@ Material's `AlertDialog` (a 28dp sheet in Material's colours):
   one first, when both labels fit on one line in half the row; otherwise they stack, the main one
   on top. Without a main action the safe choice spans the row.
 
+## Menus (`component/SystemMenu.kt`)
+
+A short list of choices that opens from a control (hold someone's chat message: Report, Block;
+a member's options button: Remove from party) is a `SystemMenu` of `SystemMenuItem`s, never
+Material's stock menu (a tinted sheet with a shadow):
+
+- A raised matte panel: `PanelHigh`, a shade lighter than the panels it covers, so it reads as
+  above them without a shadow; a crisp 1dp edge lit along the top (`RaisedEdge` in `Surfaces.kt`:
+  the light, then `Hairline`, a step brighter than a panel's line); 12dp corners; 168 to 280dp
+  wide.
+- Rows at least 48dp tall in `titleSmall`, as Settings rows, 16dp from the sides. A choice that
+  removes someone is `Danger` red with a red press ripple; the others are primary text with the
+  cyan one.
+- Material's menu still does the rest: it opens below its control (above when there is no room),
+  with its short scale and fade, closes on Back or a tap outside, and takes a screen reader's
+  focus.
+
 ## System prompts (`feature/intro/`)
 
 The System speaks in one window at a time, centred on the backdrop, `emphasis` on (it is the
