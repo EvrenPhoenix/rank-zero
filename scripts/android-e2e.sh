@@ -145,8 +145,9 @@ wait_for "NEXT UP" > /dev/null
 # 4. Every tab, each with something only its screen shows once the Worker answered.
 tap "Status"
 wait_for "PROFILE" > /dev/null
-wait_for "YOUR LADDERS" > /dev/null
 shot 6-status
+reveal "YOUR LADDERS" > /dev/null # below the fold
+shot 6-status-ladders
 tap "Party"
 wait_for "WITH FRIENDS" > /dev/null
 shot 7-party
