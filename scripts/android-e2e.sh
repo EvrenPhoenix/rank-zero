@@ -9,8 +9,11 @@
 #   3. does the first exercise of today's quest (every set, a rest skipped, a rating), and the
 #      daily check-in;
 #   4. opens every tab (Status, Party, Titles, Settings) and goes back to Today;
-#   5. checks on the Worker that the sets, the rating and the check-in arrived (SyncWorker).
-# Every screen it visits must name each control for a screen reader (check_names).
+#   5. does the rest of the quest (a timed set runs its timer out) and closes the notices it
+#      brings (the first title at least, from the Worker's answer);
+#   6. checks on the Worker that the whole quest, the ratings and the check-in arrived (SyncWorker).
+# Every screen it visits, each notice included, must name each control for a screen reader
+# (check_names).
 # Run the Worker first (cd backend && npx wrangler dev, with a JWT_SECRET; APP_ENV "dev" hands
 # back sign-in tokens). Uninstalls the app first, so never point it at a phone whose Rank Zero data
 # matters. Writes a screenshot per step, logcat and summary.md to the out dir.
@@ -58,6 +61,40 @@ hide_keyboard() {
     adb shell input keyevent KEYCODE_BACK
     sleep 1
   fi
+}
+
+# A notice (a new title, level, rank or stage) comes over any screen once a sync answers: each one
+# is photographed, must name its controls and is closed with Continue. Returns 1 when none shows.
+notices=0
+close_notice() {
+  local xy
+  xy=$(find_text "Continue")
+  [ -n "$xy" ] || return 1
+  notices=$((notices + 1))
+  shot "notice-$notices"
+  check_names "a notice"
+  # shellcheck disable=SC2086 # "x y"
+  adb shell input tap $xy
+  sleep 1
+}
+
+# Does every set of the open exercise (rests skipped, a timer run out, notices closed), then
+# rates it Okay.
+do_sets() {
+  local xy
+  for _ in $(seq 240); do
+    if [ -n "$(find_text "HOW DID THAT FEEL?")" ]; then break; fi
+    close_notice || true
+    for button in "Tap when done" "Start timer" "Skip"; do
+      xy=$(find_text "$button")
+      # shellcheck disable=SC2086 # "x y"
+      if [ -n "$xy" ]; then adb shell input tap $xy; fi
+    done
+    alive "doing a set"
+    sleep 1
+  done
+  # shellcheck disable=SC2046 # "x y"
+  adb shell input tap $(reveal "Okay")
 }
 
 # 1. A Challenger on the Worker (prints the email to sign in with and an access token).
@@ -108,17 +145,7 @@ tap "Start"
 wait_for "Tap when done" > /dev/null
 shot 3-exercise
 check_names "the exercise"
-for _ in $(seq 12); do
-  if [ -n "$(find_text "HOW DID THAT FEEL?")" ]; then break; fi
-  # shellcheck disable=SC2086 # "x y"
-  xy=$(find_text "Tap when done") && [ -z "$xy" ] || adb shell input tap $xy
-  # shellcheck disable=SC2086
-  xy=$(find_text "Skip") && [ -z "$xy" ] || adb shell input tap $xy
-  alive "doing a set"
-  sleep 1
-done
-# shellcheck disable=SC2046
-adb shell input tap $(reveal "Okay")
+do_sets
 wait_for "EXERCISE COMPLETE" > /dev/null
 shot 4-exercise-done
 check_names "the finished exercise"
@@ -160,20 +187,54 @@ adb shell input keyevent KEYCODE_BACK # another tab's Back goes to Today
 wait_for "NEXT UP" > /dev/null
 alive "walking the tabs"
 
-# 5. The Worker has the sets, the rating and the check-in.
+# 5. The rest of the quest, one exercise straight into the next, then the notices it brings.
+tap "Start"
+finish=""
+for _ in $(seq 8); do
+  do_sets
+  finish=""
+  for _ in $(seq 40); do
+    close_notice || true
+    if [ -n "$(find_text "QUEST COMPLETE")" ]; then finish=quest && break; fi
+    if [ -n "$(find_text "EXERCISE COMPLETE")" ]; then finish=exercise && break; fi
+    sleep 1
+  done
+  [ -n "$finish" ] || fail "an exercise never finished after its rating"
+  if [ "$finish" = quest ]; then break; fi
+  # shellcheck disable=SC2046 # "x y"
+  adb shell input tap $(wait_for "Next: " 20 contains)
+done
+[ "$finish" = quest ] || fail "today's quest never completed"
+shot 10-quest-complete
+check_names "the finished quest"
+# shellcheck disable=SC2046
+adb shell input tap $(reveal "Back to Today")
+# The first quest earns the first title (and XP): its notice comes with the Worker's answer.
+quiet=0
+for _ in $(seq 90); do
+  if close_notice; then quiet=0; else quiet=$((quiet + 1)); fi
+  if [ "$notices" -gt 0 ] && [ "$quiet" -ge 5 ]; then break; fi
+  alive "showing the notices"
+  sleep 1
+done
+[ "$notices" -gt 0 ] || fail "finishing the first quest brought no notice (its title)"
+shot 11-today-done
+check_names "Today, the quest done"
+
+# 6. The Worker has the whole quest, every rating and the check-in.
 synced=""
 for _ in $(seq 45); do
   if call GET /v1/quests "" "$access" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 q = next(q for q in d["quests"] if q["date"] == d["today"])
-first = min(q["exercises"], key=lambda e: e["position"])
-sys.exit(0 if q["checkedIn"] and first["rating"] == "okay" and None not in first["done"] else 1)'; then
+done = all(e["rating"] == "okay" and None not in e["done"] for e in q["exercises"])
+sys.exit(0 if q["checkedIn"] and done and q["completedAt"] else 1)'; then
     synced=yes && break
   fi
   sleep 2
 done
-[ -n "$synced" ] || fail "the Worker never got today's sets, rating and check-in from the app"
+[ -n "$synced" ] || fail "the Worker never got today's whole quest, its ratings and the check-in from the app"
 
 adb logcat -d -b crash > "$out/crash.txt" 2>/dev/null || true
 adb logcat -d > "$out/logcat.txt" 2>/dev/null || true
@@ -184,6 +245,7 @@ cat > "$out/summary.md" <<EOF
 ### Signed in on the optimised build
 
 Signed in against a local Worker, did today's first exercise and the check-in, opened every tab,
-and the Worker got the sets, the rating and the check-in. No crash, no ANR.
+then finished the quest and closed the $notices notices it brought (each checked for names), and
+the Worker got the whole quest, every rating and the check-in. No crash, no ANR.
 EOF
 cat "$out/summary.md"
