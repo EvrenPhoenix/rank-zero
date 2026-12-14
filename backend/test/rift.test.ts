@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, isoWeekday } from "../src/domain/game";
 import { CLEAR_XP, HP_PER_DAY, MIN_HP, weekStartOf } from "../src/services/rift";
+import { requestWith, spyD1 } from "./d1-spy";
 import { awakenedUser, call, env, todayUtc } from "./helpers";
 
 type Quest = { date: string; exercises: { position: number; amounts: number[] }[] };
@@ -130,6 +131,51 @@ describe("the weekly Rift", () => {
       .bind(`${partyId}:%`)
       .first<{ n: number }>();
     expect(again!.n).toBe(2);
+  });
+
+  it("a sync cut off as the Rift is cleared leaves it to the next one, rewards and all", async () => {
+    const { users, partyId } = await partyOf(2);
+    const [a, b] = users;
+    await completeToday(a!.accessToken);
+    await env.DB.prepare("UPDATE rifts SET hp_max = 200 WHERE party_id = ?").bind(partyId).run();
+    // b's sync clears it, but the request is cancelled (the phone disconnected) just as the
+    // rewards are about to be stored.
+    const quests = (await call("/v1/quests", { token: b!.accessToken })).body!.quests as Quest[];
+    const q = quests.find((x) => x.date === todayUtc())!;
+    const ops = q.exercises.flatMap((e) => [
+      ...e.amounts.map((amount, setIndex) => ({
+        opId: opId(),
+        type: "set_done",
+        date: q.date,
+        position: e.position,
+        setIndex,
+        amount,
+      })),
+      { opId: opId(), type: "exercise_rated", date: q.date, position: e.position, rating: "okay" },
+    ]);
+    const cut = spyD1(env.DB, async (sql) => {
+      if (sql.some((s) => s.includes("rift_clear"))) throw new Error("request cancelled");
+    });
+    expect((await requestWith(cut.db, "/v1/sync", b!.accessToken, { ops })).status).toBe(500);
+    expect((await riftOf(a!.accessToken)).clearedAt).toBeNull(); // nothing half done
+
+    // The phone sends the same ops again: the Rift is cleared, with everyone's rewards.
+    expect((await call("/v1/sync", { token: b!.accessToken, body: { ops } })).status).toBe(200);
+    expect((await riftOf(a!.accessToken)).clearedAt).not.toBeNull();
+    for (const u of [a!, b!]) {
+      const me = (await call("/v1/me", { token: u.accessToken })).body!;
+      const bonus = await env.DB.prepare(
+        "SELECT SUM(amount) AS xp FROM xp_events WHERE user_id = ? AND source = 'rift_clear'",
+      )
+        .bind(me.userId)
+        .first<{ xp: number }>();
+      expect(bonus!.xp).toBe(CLEAR_XP);
+      const titles = (await call("/v1/titles", { token: u.accessToken })).body!.titles as {
+        id: string;
+        unlocked: boolean;
+      }[];
+      expect(titles.find((t) => t.id === "rift_sealer")!.unlocked).toBe(true);
+    }
   });
 
   it("leaves solo Challengers alone", async () => {
