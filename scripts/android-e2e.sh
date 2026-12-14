@@ -11,7 +11,9 @@
 #   4. opens every tab (Status, Party, Titles, Settings) and goes back to Today;
 #   5. does the rest of the quest (a timed set runs its timer out) and closes the notices it
 #      brings (the first title at least, from the Worker's answer);
-#   6. checks on the Worker that the whole quest, the ratings and the check-in arrived (SyncWorker).
+#   6. makes a party, opens its chat (live over the Worker's socket) and sends a message;
+#   7. checks on the Worker that the whole quest, the ratings and the check-in arrived (SyncWorker),
+#      and that the message did.
 # Every screen it visits, each notice included, must name each control for a screen reader
 # (check_names).
 # Run the Worker first (cd backend && npx wrangler dev, with a JWT_SECRET; APP_ENV "dev" hands
@@ -225,7 +227,42 @@ done
 shot 11-today-done
 check_names "Today, the quest done"
 
-# 6. The Worker has the whole quest, every rating and the check-in.
+# 6. A party, its invite, and its chat: live, and a message out.
+tap "Party"
+tap "Create a party"
+wait_for "MEMBERS 1/5" > /dev/null
+shot 12-party
+check_names "the new party"
+call GET /v1/party "" "$access" | python3 -c '
+import json, sys
+p = json.load(sys.stdin)["party"]
+sys.exit(0 if p and len(p["inviteCode"] or "") == 8 and len(p["members"]) == 1 else 1)' ||
+  fail "the Worker has no party of one with an invite code for this Challenger"
+# shellcheck disable=SC2046 # "x y"
+adb shell input tap $(reveal "Open chat")
+wait_for "Live" 40 > /dev/null
+# shellcheck disable=SC2046
+adb shell input tap $(wait_for "Message")
+adb shell input text "Hello%sfrom%sthe%semulator"
+hide_keyboard
+tap "Send"
+sent=""
+for _ in $(seq 30); do
+  if call GET /v1/party/chat "" "$access" | python3 -c '
+import json, sys
+sys.exit(0 if any(m["body"] == "Hello from the emulator" for m in json.load(sys.stdin)["messages"]) else 1)'; then
+    sent=yes && break
+  fi
+  sleep 1
+done
+[ -n "$sent" ] || fail "the party chat message never reached the Worker"
+wait_for "Hello from the emulator" > /dev/null
+[ -z "$(find_text "Not sent. Tap to retry.")" ] || fail "the app says the chat message wasn't sent"
+shot 13-party-chat
+check_names "the party chat"
+alive "the party chat"
+
+# 7. The Worker has the whole quest, every rating and the check-in.
 synced=""
 for _ in $(seq 45); do
   if call GET /v1/quests "" "$access" | python3 -c '
@@ -249,7 +286,8 @@ cat > "$out/summary.md" <<EOF
 ### Signed in on the optimised build
 
 Signed in against a local Worker, did today's first exercise and the check-in, opened every tab,
-then finished the quest and closed the $notices notices it brought (each checked for names), and
-the Worker got the whole quest, every rating and the check-in. No crash, no ANR.
+then finished the quest and closed the $notices notices it brought (each checked for names), made
+a party and sent a message in its live chat, and the Worker got the whole quest, every rating, the
+check-in and the message. No crash, no ANR.
 EOF
 cat "$out/summary.md"
