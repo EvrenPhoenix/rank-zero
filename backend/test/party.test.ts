@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newInviteCode, normalizeCode, PARTY_MAX } from "../src/services/party";
+import { addMember, newInviteCode, normalizeCode, PARTY_MAX } from "../src/services/party";
 import { awakenedUser, call, env, signIn } from "./helpers";
 
 type Party = {
@@ -148,6 +148,21 @@ describe("parties", () => {
       .bind(party.id)
       .first<{ n: number }>();
     expect(left!.n).toBe(0);
+  });
+
+  it("let nobody into a party its last member just left (no error, no stray member)", async () => {
+    // A join reads the code, then the last member leaves and the party is deleted, then the join inserts.
+    const { leader, party } = await newParty();
+    const joiner = await awakenedUser();
+    const joinerId = (await call("/v1/me", { token: joiner.accessToken })).body!.userId as string;
+    expect((await call("/v1/party/leave", { method: "POST", token: leader.accessToken })).status).toBe(204);
+
+    expect(await addMember(env.DB, party.id, joinerId)).toBe("gone");
+    const stray = await env.DB.prepare("SELECT COUNT(*) AS n FROM party_members WHERE user_id = ?")
+      .bind(joinerId)
+      .first<{ n: number }>();
+    expect(stray!.n).toBe(0);
+    expect(await getParty(joiner.accessToken)).toBeNull();
   });
 
   it("drop a deleted account at once and include membership in the export", async () => {
