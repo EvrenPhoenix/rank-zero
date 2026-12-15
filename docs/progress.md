@@ -46,6 +46,7 @@ Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 20
   - The emulator also signs in (#145): an `e2e` build walks a first day and every tab against a local Worker. Its first run found dock tabs with no name for screen readers on a real phone (fixed). The local Worker starts again (#144), and the app ships a baseline profile recorded there (#147).
   - The emulator run now covers the whole first day, a party and its live chat (#148–#152), and found Today still saying "ready" over a finished quest (fixed, #151).
   - Requests that meet at the same moment (#153–#158): joining a party its last member just left, matchmaking when someone joins a party meanwhile, two Challengers taking one name, a double-tapped first sign-in and a sync sent again all answer properly instead of failing with a server error. Rebuilding a day's quest never deletes one the phone's sync has just started, so no set is lost. The Party tab reloads when the server refuses an action.
+  - Recovery after an outage (#160–#162): the emulator run does an exercise with the Worker out of reach and checks it arrives once the link is back; a sync waiting out its retry delay starts again when the app comes to the front; party chat messages go after 30 days in a quiet party too, not only when someone posts.
 
 **Next:** UI and experience polish first (Evren, 2026-12-12: "Firebase not yet"). Nudges (build step 7) are parked until Evren sets up the Firebase project and okays its app key; then Phase 2 is complete.
 
