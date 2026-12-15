@@ -250,7 +250,7 @@ sys.exit(0 if p and len(p["inviteCode"] or "") == 8 and len(p["members"]) == 1 e
   fail "the Worker has no party of one with an invite code for this Challenger"
 # shellcheck disable=SC2046 # "x y"
 adb shell input tap $(reveal "Open chat")
-wait_for "Live" 40 > /dev/null
+wait_for "LIVE" 40 > /dev/null # (the status shows in caps)
 # shellcheck disable=SC2046
 adb shell input tap $(wait_for "Message")
 adb shell input text "Hello%sfrom%sthe%semulator"
