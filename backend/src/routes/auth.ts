@@ -4,7 +4,7 @@ import { PURGE_AFTER_MS } from "../jobs/cleanup";
 import { verifyGoogleIdToken } from "../lib/auth/google";
 import { issueTokens, revokeByToken, rotateRefreshToken } from "../lib/auth/session";
 import { emailSenderFor } from "../lib/email";
-import { AppError, ErrorResponseSchema } from "../lib/errors";
+import { AppError, ErrorResponseSchema, isUniqueError } from "../lib/errors";
 import type { AppBindings } from "../lib/types";
 import { rateLimit } from "../middleware/rate-limit";
 import { TokenPairSchema } from "./schemas";
@@ -34,6 +34,7 @@ async function userFor(
   provider: "google" | "email",
   subject: string,
   email: string,
+  retried = false,
 ): Promise<{ userId: string; isNew: boolean }> {
   const found = await env.DB.prepare(
     "SELECT i.user_id, u.deleted_at FROM auth_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = ? AND i.subject = ?",
@@ -46,12 +47,19 @@ async function userFor(
   }
   const userId = uuid();
   const now = Date.now();
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO users (id, created_at, updated_at) VALUES (?, ?, ?)").bind(userId, now, now),
-    env.DB.prepare(
-      "INSERT INTO auth_identities (id, user_id, provider, subject, email, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).bind(uuid(), userId, provider, subject, email, now),
-  ]);
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users (id, created_at, updated_at) VALUES (?, ?, ?)").bind(userId, now, now),
+      env.DB.prepare(
+        "INSERT INTO auth_identities (id, user_id, provider, subject, email, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      ).bind(uuid(), userId, provider, subject, email, now),
+    ]);
+  } catch (e) {
+    // The same first sign-in arrived twice at once (a double tap): the other request made the account
+    // (this batch wrote nothing), so sign in to that one.
+    if (!retried && isUniqueError(e, "auth_identities")) return userFor(env, provider, subject, email, true);
+    throw e;
+  }
   return { userId, isNew: true };
 }
 
