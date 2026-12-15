@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes a Challenger on a local Worker (APP_ENV "dev", which hands back sign-in tokens): profile,
-# a schedule with today a training day, the Awakening. Prints "<email> <access token>".
+# a schedule with today a training day, the Awakening. Prints "<email> <access token> <refresh token>".
 # Used by scripts/android-e2e.sh and CI's baseline profile recording (baseline-profile.yml).
 #
 # Usage: scripts/e2e-challenger.sh [Worker URL, default http://localhost:8787]
@@ -26,7 +26,9 @@ field() { python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])
 # days on either side, so a phone a few hours off UTC still trains today).
 curl -sS --retry 10 --retry-delay 2 --retry-all-errors "$api/health" > /dev/null || fail "no Worker at $api"
 token=$(call POST /v1/auth/magic-link "{\"email\":\"$email\"}" | field devToken)
-access=$(call POST /v1/auth/magic-link/verify "{\"token\":\"$token\"}" | field accessToken)
+tokens=$(call POST /v1/auth/magic-link/verify "{\"token\":\"$token\"}")
+access=$(field accessToken <<< "$tokens")
+refresh=$(field refreshToken <<< "$tokens")
 days=$(python3 -c '
 import datetime
 wd = datetime.datetime.now(datetime.timezone.utc).isoweekday()
@@ -35,4 +37,4 @@ print(",".join(str(d) for d in range(1, 8) if d != skip))')
 call PUT /v1/me/profile "{\"username\":\"e2e_$RANDOM\",\"avatarId\":\"a01\",\"birthYear\":1995}" "$access" > /dev/null
 call PUT /v1/me/settings "{\"goals\":[\"habit\"],\"limitations\":[],\"trainingDays\":[$days],\"timezone\":\"UTC\",\"healthConsent\":true,\"reminderTime\":\"18:30\"}" "$access" > /dev/null
 call POST /v1/awakening '{"pushups":0,"pushupsPartial":true,"squats":6,"coreReps":3,"cardioMinutes":12,"cardioMode":"walk"}' "$access" > /dev/null
-echo "$email $access"
+echo "$email $access $refresh"
