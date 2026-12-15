@@ -43,3 +43,6 @@ export class AppError extends Error {
 export function errorBody(code: ErrorCode, message: string, requestId: string, details?: unknown) {
   return { error: { code, message, requestId, ...(details === undefined ? {} : { details }) } };
 }
+
+/** A D1 error from a UNIQUE constraint on `what` (e.g. "profiles.username_lower"). */
+export const isUniqueError = (e: unknown, what: string) => String(e).includes("UNIQUE") && String(e).includes(what);
