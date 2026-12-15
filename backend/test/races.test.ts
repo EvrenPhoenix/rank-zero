@@ -62,4 +62,25 @@ describe("requests at the same time", () => {
     expect(r.status).toBe(409);
     expect((r.body.error as { message: string }).message).toBe("That name is taken.");
   });
+
+  it("the same first sign-in twice at once makes one account, and both requests sign in to it", async () => {
+    const email = `c${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const link = async () => (await call("/v1/auth/magic-link", { body: { email } })).body!.devToken as string;
+    const [one, two] = [await link(), await link()];
+    let first: { accessToken: string } | undefined;
+    // Both found no account; the other request's account lands just before this one's.
+    const spy = spyD1(env.DB, async (sql) => {
+      if (first || !sql.some((q) => q.includes("INSERT INTO auth_identities"))) return;
+      first = (await call("/v1/auth/magic-link/verify", { body: { token: one } })).body as { accessToken: string };
+    });
+    const r = await requestWith(spy.db, "/v1/auth/magic-link/verify", "", { token: two });
+    expect(first).toBeDefined();
+    expect(r.status).toBe(200);
+    const idOf = async (token: string) => (await call("/v1/me", { token })).body!.userId as string;
+    expect(await idOf(r.body.accessToken as string)).toBe(await idOf(first!.accessToken));
+    const accounts = await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_identities WHERE subject = ?")
+      .bind(email)
+      .first<{ n: number }>();
+    expect(accounts!.n).toBe(1);
+  });
 });
