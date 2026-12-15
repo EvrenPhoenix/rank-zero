@@ -377,15 +377,18 @@ describe("one action, one transaction", () => {
     const quest = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
     const first = completeOps(quest).filter((o) => o.position === quest.exercises[0]!.position);
     const rated = first.at(-1)!;
-    // The rating's receipt can't be stored (its op id is taken), so its batch fails as a whole,
-    // as it would if the request were cancelled before the batch.
+    // The rating's receipt can't be stored (another Challenger's op has its id), so its batch fails
+    // as a whole, as it would if the request were cancelled before the batch; the rating is skipped.
     await env.DB.prepare(
       "INSERT INTO sync_ops (client_op_id, user_id, op_type, applied_at) VALUES (?, ?, 'exercise_rated', 0)",
     )
       .bind(rated.opId, other.userId)
       .run();
     const xpBefore = (await call("/v1/status", { token: u.accessToken })).body!.xp;
-    expect((await call("/v1/sync", { token: u.accessToken, body: { ops: first } })).status).toBe(500);
+    const r = await call("/v1/sync", { token: u.accessToken, body: { ops: first } });
+    expect(r.status).toBe(200);
+    expect(r.body!.applied).toEqual(first.slice(0, -1).map((o) => o.opId));
+    expect(r.body!.skipped).toEqual([{ opId: rated.opId, reason: "That action id is already used." }]);
 
     const after = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
     expect(after.exercises[0]).toMatchObject({ finalized: false, done: quest.exercises[0]!.amounts }); // sets kept
