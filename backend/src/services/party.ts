@@ -166,20 +166,29 @@ export async function joinParty(db: D1Database, userId: string, rawCode: string)
   // A matched party is strangers: 18+ only, however you got its code.
   if (party.matched && !(await isAdult(db, userId)))
     throw new AppError("forbidden", "This party was matched with strangers, so it's for Challengers 18 and over.");
-  if (!(await addMember(db, party.id, userId))) throw new AppError("conflict", "That party is full.");
+  const seat = await addMember(db, party.id, userId);
+  // Its last member left after the code was read: the party is gone, so the code is too.
+  if (seat === "gone") throw new AppError("not_found", "That invite code isn't valid. Ask for a new one.");
+  if (seat === "full") throw new AppError("conflict", "That party is full.");
   return loadParty(db, party.id, userId);
 }
 
-/** Adds a member if there's a seat (false when full); they leave the match queue. */
-export async function addMember(db: D1Database, partyId: string, userId: string): Promise<boolean> {
+/**
+ * Adds a member if the party still exists and has a seat; they leave the match queue.
+ * "gone" when its last member left meanwhile (the party is deleted), "full" when there's no seat.
+ */
+export async function addMember(db: D1Database, partyId: string, userId: string): Promise<"added" | "full" | "gone"> {
   const now = Date.now();
   let added: D1Result;
   try {
-    // Conditional insert: D1 runs writes one at a time, so two joins can't both take the last seat.
+    // Conditional insert: D1 runs writes one at a time, so two joins can't both take the last seat,
+    // and a party its last member just left (deleted) gets no new member instead of a foreign-key error.
     added = await db
       .prepare(
         `INSERT INTO party_members (party_id, user_id, role, joined_at)
-         SELECT ?1, ?2, 'member', ?3 WHERE (SELECT COUNT(*) FROM party_members WHERE party_id = ?1) < ?4`,
+         SELECT ?1, ?2, 'member', ?3
+         WHERE EXISTS (SELECT 1 FROM parties WHERE id = ?1)
+           AND (SELECT COUNT(*) FROM party_members WHERE party_id = ?1) < ?4`,
       )
       .bind(partyId, userId, now, PARTY_MAX)
       .run();
@@ -188,10 +197,13 @@ export async function addMember(db: D1Database, partyId: string, userId: string)
       throw new AppError("conflict", "You're already in a party. Leave it first.");
     throw e;
   }
-  if (!added.meta.changes) return false;
+  if (!added.meta.changes) {
+    const party = await db.prepare("SELECT 1 FROM parties WHERE id = ?").bind(partyId).first();
+    return party ? "full" : "gone";
+  }
   await db.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId).run();
   await onMemberJoined(db, partyId, userId);
-  return true;
+  return "added";
 }
 
 /**

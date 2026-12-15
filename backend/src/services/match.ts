@@ -62,7 +62,8 @@ export async function findMatch(db: D1Database, userId: string, now = Date.now()
       .all<{ id: string }>()
   ).results;
   for (const p of open) {
-    if (await addMember(db, p.id, userId)) return { status: "matched", party: await loadParty(db, p.id, userId) };
+    if ((await addMember(db, p.id, userId)) === "added")
+      return { status: "matched", party: await loadParty(db, p.id, userId) };
   }
 
   // 2. Someone already waiting: claim them (deleting their queue row), then make the party.
