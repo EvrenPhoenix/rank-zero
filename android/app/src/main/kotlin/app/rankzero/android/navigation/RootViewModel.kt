@@ -8,6 +8,7 @@ import app.rankzero.core.data.auth.SessionState
 import app.rankzero.core.data.repository.Celebration
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.QuestRepository
+import app.rankzero.core.data.sync.WorkManagerSyncScheduler
 import app.rankzero.core.data.system.DayStartStore
 import app.rankzero.core.data.system.needsDayStart
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +32,7 @@ class RootViewModel @Inject constructor(
     private val quests: QuestRepository,
     private val dayStart: DayStartStore,
     private val reminders: ReminderScheduler,
+    private val sync: WorkManagerSyncScheduler,
 ) : ViewModel() {
     private val loadFailed = MutableStateFlow(false)
 
@@ -92,7 +94,10 @@ class RootViewModel @Inject constructor(
      */
     fun onForeground() {
         today.value = localToday()
-        if (destination.value == Destination.MAIN) viewModelScope.launch { player.syncTimezone() }
+        if (destination.value != Destination.MAIN) return
+        viewModelScope.launch { player.syncTimezone() }
+        // Off the main thread: at launch WorkManager may still be starting on the startup thread.
+        viewModelScope.launch(Dispatchers.IO) { sync.resumeIfBackedOff() }
     }
 
     /** Yes to the System, on the first-launch notice or the daily question: today is started. */
