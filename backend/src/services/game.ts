@@ -30,7 +30,7 @@ import {
   type TrackState,
 } from "../domain/game";
 import { D1_CALLS_PER_REQUEST } from "../lib/d1-count";
-import { AppError } from "../lib/errors";
+import { AppError, isUniqueError } from "../lib/errors";
 import { uuid } from "../lib/auth/crypto";
 import { localHour } from "../lib/time";
 import { RIFT_HITS_MAX_CALLS } from "./rift";
@@ -575,6 +575,26 @@ export async function applyOps(
       events.push(...result.events);
       applied.push(op.opId);
     } catch (e) {
+      if (isUniqueError(e, "sync_ops.client_op_id")) {
+        // Another request stored this op meanwhile (the phone sent it again while the first request
+        // was still running); this one's batch wrote nothing. Answer as a replay. What this request
+        // read before is out of date now, so its day is read again and new ops wait for the next request.
+        const r = await db
+          .prepare("SELECT events_json AS eventsJson FROM sync_ops WHERE client_op_id = ? AND user_id = ?")
+          .bind(op.opId, userId)
+          .first<{ eventsJson: string | null }>();
+        quests.delete(op.date);
+        held = true;
+        if (!r) {
+          skipped.push({ opId: op.opId, reason: "That action id is already used." });
+          continue;
+        }
+        receipts.set(op.opId, r.eventsJson);
+        applied.push(op.opId);
+        dates.add(op.date);
+        if (r.eventsJson) events.push(...(JSON.parse(r.eventsJson) as GameEvent[]));
+        continue;
+      }
       if (!(e instanceof AppError)) throw e;
       skipped.push({ opId: op.opId, reason: e.message });
     }
