@@ -1,7 +1,8 @@
 /**
  * PartyRoom (ADR-0014): one Durable Object per party, holding its chat.
  *
- * - Messages live in the object's SQLite for 30 days (pruned on every post).
+ * - Messages live in the object's SQLite for 30 days: every read leaves older ones out and
+ *   deletes them, and an alarm at the oldest one's 30th day deletes them in a quiet party too.
  * - Clients send through the Worker's REST route (validated there); the room only
  *   stores, enforces the per-person pace (1 every 2 s, 200 a day) and pushes new
  *   messages to open WebSockets.
@@ -57,10 +58,29 @@ export class PartyRoom extends DurableObject<Env> {
     sql.exec("CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, created_at)");
   }
 
+  /** Deletes messages past the 30 days (the time index finds them). */
+  private prune(now = Date.now()): void {
+    this.ctx.storage.sql.exec("DELETE FROM messages WHERE created_at < ?", now - RETAIN_MS);
+  }
+
+  /** Wakes the room when its oldest message turns 30 days old, or clears the alarm when none are left. */
+  private async scheduleExpiry(): Promise<void> {
+    const oldest = this.ctx.storage.sql.exec<{ t: number | null }>("SELECT MIN(created_at) AS t FROM messages").one().t;
+    if (oldest === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(oldest + RETAIN_MS);
+  }
+
+  /** A quiet party's messages still go after 30 days, though nobody posts or reads. */
+  override async alarm(): Promise<void> {
+    this.prune();
+    await this.scheduleExpiry();
+  }
+
   /** Stores a message (idempotent by clientId) and pushes it to everyone connected who hasn't blocked the sender. */
   async post(input: { clientId: string; userId: string; kind: ChatKind; body: string }): Promise<PostResult> {
     const sql = this.ctx.storage.sql;
     const now = Date.now();
+    this.prune(now);
     const existing = sql
       .exec<{ id: string; user_id: string; kind: ChatKind; body: string; created_at: number }>(
         "SELECT id, user_id, kind, body, created_at FROM messages WHERE client_id = ?",
@@ -105,7 +125,7 @@ export class PartyRoom extends DurableObject<Env> {
       message.body,
       message.createdAt,
     );
-    sql.exec("DELETE FROM messages WHERE created_at < ?", now - RETAIN_MS);
+    if ((await this.ctx.storage.getAlarm()) === null) await this.scheduleExpiry();
 
     const frame = JSON.stringify({ type: "message", message });
     for (const ws of this.ctx.getWebSockets()) {
@@ -130,6 +150,7 @@ export class PartyRoom extends DurableObject<Env> {
     exclude?: string[];
     signalsOnly?: boolean;
   }): Promise<ChatMessage[]> {
+    this.prune();
     return this.ctx.storage.sql
       .exec<{ id: string; user_id: string; kind: ChatKind; body: string; created_at: number }>(
         `SELECT id, user_id, kind, body, created_at FROM messages
@@ -147,6 +168,7 @@ export class PartyRoom extends DurableObject<Env> {
   }
 
   async get(id: string): Promise<ChatMessage | null> {
+    this.prune();
     const r = this.ctx.storage.sql
       .exec<{ id: string; user_id: string; kind: ChatKind; body: string; created_at: number }>(
         "SELECT id, user_id, kind, body, created_at FROM messages WHERE id = ?",
@@ -158,6 +180,7 @@ export class PartyRoom extends DurableObject<Env> {
 
   /** A Challenger's own messages (data export). */
   async messagesOf(userId: string): Promise<ChatMessage[]> {
+    this.prune();
     return this.ctx.storage.sql
       .exec<{ id: string; user_id: string; kind: ChatKind; body: string; created_at: number }>(
         "SELECT id, user_id, kind, body, created_at FROM messages WHERE user_id = ? ORDER BY created_at",
@@ -199,6 +222,7 @@ export class PartyRoom extends DurableObject<Env> {
   /** The party ended: close everything and erase the room. */
   async destroy(): Promise<void> {
     for (const ws of this.ctx.getWebSockets()) ws.close(4002, "party ended");
+    await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.schema(); // a late request still finds an (empty) room
   }
