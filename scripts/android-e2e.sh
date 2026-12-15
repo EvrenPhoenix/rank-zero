@@ -99,9 +99,18 @@ do_sets() {
   adb shell input tap $(reveal "Okay")
 }
 
-# 1. A Challenger on the Worker (prints the email to sign in with and an access token).
-read -r email access <<< "$("$(dirname "$0")/e2e-challenger.sh" "$api")" || fail "could not set up a Challenger on $api"
+# 1. A Challenger on the Worker (prints the email to sign in with and the script's own tokens).
+read -r email access refresh <<< "$("$(dirname "$0")/e2e-challenger.sh" "$api")" || fail "could not set up a Challenger on $api"
 [ -n "${access:-}" ] || fail "could not set up a Challenger on $api"
+
+# An access token lasts 15 minutes and the walk takes longer: the checks on the Worker first swap
+# the script's own refresh token (not the app's) for a new pair.
+fresh_access() {
+  local tokens
+  tokens=$(call POST /v1/auth/refresh "{\"refreshToken\":\"$refresh\"}")
+  access=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["accessToken"])' <<< "$tokens")
+  refresh=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["refreshToken"])' <<< "$tokens")
+}
 
 adb wait-for-device
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
@@ -233,6 +242,7 @@ tap "Create a party"
 wait_for "MEMBERS 1/5" > /dev/null
 shot 12-party
 check_names "the new party"
+fresh_access
 call GET /v1/party "" "$access" | python3 -c '
 import json, sys
 p = json.load(sys.stdin)["party"]
@@ -263,6 +273,7 @@ check_names "the party chat"
 alive "the party chat"
 
 # 7. The Worker has the whole quest, every rating and the check-in.
+fresh_access
 synced=""
 for _ in $(seq 45); do
   if call GET /v1/quests "" "$access" | python3 -c '
