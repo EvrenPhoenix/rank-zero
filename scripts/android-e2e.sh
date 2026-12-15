@@ -9,7 +9,8 @@
 #   3. does the first exercise of today's quest (every set, a rest skipped, a rating), and the
 #      daily check-in;
 #   4. opens every tab (Status, Party, Titles, Settings) and goes back to Today;
-#   5. does the rest of the quest (a timed set runs its timer out) and closes the notices it
+#   5. does the rest of the quest, the first exercise of it with the Worker out of reach (the app keeps it
+#      and sends it once the Worker is back; a timed set runs its timer out), and closes the notices it
 #      brings (the first title at least, from the Worker's answer);
 #   6. makes a party, opens its chat (live over the Worker's socket) and sends a message;
 #   7. checks on the Worker that the whole quest, the ratings and the check-in arrived (SyncWorker),
@@ -202,7 +203,24 @@ adb shell input keyevent KEYCODE_BACK # another tab's Back goes to Today
 wait_for "NEXT UP" > /dev/null
 alive "walking the tabs"
 
-# 5. The rest of the quest, one exercise straight into the next, then the notices it brings.
+# 5. The rest of the quest, one exercise straight into the next, then the notices it brings. The first of
+#    these is done with the Worker out of reach (offline-first: the phone keeps each action and sends it later).
+finalized() { # how many of today's exercises the Worker has finished
+  call GET /v1/quests "" "$access" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+q = next(q for q in d["quests"] if q["date"] == d["today"])
+print(sum(1 for e in q["exercises"] if e["finalized"]))'
+}
+fresh_access
+before=$(finalized)
+adb reverse --remove tcp:8787 > /dev/null || fail "couldn't cut the app off from the Worker"
+offline=yes
+reconnect() {
+  [ "$(finalized)" = "$before" ] || fail "the Worker got an exercise while the app couldn't reach it"
+  adb reverse tcp:8787 "tcp:$port" > /dev/null || fail "adb reverse to the Worker failed"
+  offline=""
+}
 tap "Start"
 finish=""
 for _ in $(seq 8); do
@@ -215,6 +233,7 @@ for _ in $(seq 8); do
     sleep 1
   done
   [ -n "$finish" ] || fail "an exercise never finished after its rating"
+  if [ -n "$offline" ]; then shot 10-offline-exercise-done && reconnect; fi
   if [ "$finish" = quest ]; then break; fi
   # shellcheck disable=SC2046 # "x y"
   adb shell input tap $(wait_for "Next: " 20 contains)
@@ -224,9 +243,11 @@ shot 10-quest-complete
 check_names "the finished quest"
 # shellcheck disable=SC2046
 adb shell input tap $(reveal "Back to Today")
-# The first quest earns the first title (and XP): its notice comes with the Worker's answer.
+# The first quest earns the first title (and XP): its notice comes with the Worker's answer. The sync that
+# failed while the Worker was out of reach is retried with WorkManager's backoff (30 s, 60 s, 120 s, ...):
+# Android still saw a network, which a phone without one doesn't (its sync waits for the network instead).
 quiet=0
-for _ in $(seq 90); do
+for _ in $(seq 300); do
   if close_notice; then quiet=0; else quiet=$((quiet + 1)); fi
   if [ "$notices" -gt 0 ] && [ "$quiet" -ge 5 ]; then break; fi
   alive "showing the notices"
@@ -297,7 +318,8 @@ cat > "$out/summary.md" <<EOF
 ### Signed in on the optimised build
 
 Signed in against a local Worker, did today's first exercise and the check-in, opened every tab,
-then finished the quest and closed the $notices notices it brought (each checked for names), made
+then finished the quest (one exercise with the Worker out of reach, sent once it was back) and
+closed the $notices notices it brought (each checked for names), made
 a party and sent a message in its live chat, and the Worker got the whole quest, every rating, the
 check-in and the message. No crash, no ANR.
 EOF
