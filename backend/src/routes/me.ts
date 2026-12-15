@@ -3,7 +3,7 @@ import avatarsJson from "../../../shared/game-config/avatars.json";
 import banned from "../../../shared/game-config/banned-terms.json";
 import { gameConfig as cfg, placeAwakening, restDays, validateTrainingDays } from "../domain/game";
 import { revokeAllForUser } from "../lib/auth/session";
-import { AppError, ErrorResponseSchema } from "../lib/errors";
+import { AppError, ErrorResponseSchema, isUniqueError } from "../lib/errors";
 import { isValidTimeZone, localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { isAiEnabled } from "../ai/guard";
@@ -149,6 +149,7 @@ meRoutes.openapi(
       .first();
     if (taken) throw new AppError("conflict", "That name is taken.");
     const now = Date.now();
+    // Someone may take the name between that check and this write: the UNIQUE index decides.
     await c.env.DB.batch([
       c.env.DB.prepare(
         `INSERT INTO profiles (user_id, username, username_lower, avatar_id, visibility, updated_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -156,7 +157,10 @@ meRoutes.openapi(
            avatar_id = excluded.avatar_id, visibility = excluded.visibility, updated_at = excluded.updated_at`,
       ).bind(userId, b.username, b.username.toLowerCase(), b.avatarId, b.visibility, now),
       c.env.DB.prepare("UPDATE users SET birth_year = ?, updated_at = ? WHERE id = ?").bind(b.birthYear, now, userId),
-    ]);
+    ]).catch((e: unknown) => {
+      if (isUniqueError(e, "profiles.username_lower")) throw new AppError("conflict", "That name is taken.");
+      throw e;
+    });
     const eq = await c.env.DB.prepare("SELECT equipped_title_id FROM profiles WHERE user_id = ?")
       .bind(userId)
       .first<{ equipped_title_id: string | null }>();

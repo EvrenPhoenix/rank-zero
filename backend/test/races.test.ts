@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { requestWith, spyD1 } from "./d1-spy";
-import { awakenedUser, call, env } from "./helpers";
+import { awakenedUser, call, env, signIn } from "./helpers";
 
 type Quest = { date: string; exercises: { position: number; amounts: number[] }[] };
 
@@ -41,5 +41,25 @@ describe("requests at the same time", () => {
     expect(saved).toBe(true);
     // The exercise moved its track on (+1) and the settings change is kept (+1).
     expect(await version()).toBe(before + 2);
+  });
+
+  it("two Challengers taking the same name at once: the second is told it's taken, not a server error", async () => {
+    const first = await signIn();
+    const second = await signIn();
+    const name = `n_${crypto.randomUUID().slice(0, 8)}`;
+    const profile = { username: name, avatarId: "a01", birthYear: 1995 };
+    let taken = false;
+    // Both passed the "is it taken" check; the first one's write lands just before the second's.
+    const spy = spyD1(env.DB, async (sql) => {
+      if (taken || !sql.some((q) => q.includes("INSERT INTO profiles"))) return;
+      taken = true;
+      expect((await call("/v1/me/profile", { method: "PUT", token: first.accessToken, body: profile })).status).toBe(
+        200,
+      );
+    });
+    const r = await requestWith(spy.db, "/v1/me/profile", second.accessToken, profile, "PUT");
+    expect(taken).toBe(true);
+    expect(r.status).toBe(409);
+    expect((r.body.error as { message: string }).message).toBe("That name is taken.");
   });
 });

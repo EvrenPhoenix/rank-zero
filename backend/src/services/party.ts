@@ -8,7 +8,7 @@ import { bundledProgression } from "../config/game-config";
 import { addDays, gameConfig as cfg, isoWeekday, type DayRecord, type Limitation } from "../domain/game";
 import { levelForTotalXp } from "../domain/leveling";
 import { uuid } from "../lib/auth/crypto";
-import { AppError } from "../lib/errors";
+import { AppError, isUniqueError } from "../lib/errors";
 import { localDate } from "../lib/time";
 import { isAdult } from "./age";
 import {
@@ -87,8 +87,6 @@ export async function requireReady(db: D1Database, userId: string) {
 export async function requireNoParty(db: D1Database, userId: string) {
   if (await getMembership(db, userId)) throw new AppError("conflict", "You're already in a party. Leave it first.");
 }
-
-const isUniqueError = (e: unknown, what: string) => String(e).includes("UNIQUE") && String(e).includes(what);
 
 /** Writes a fresh invite code for the party, retrying on the (rare) clash with another party's code. */
 async function writeInvite(
