@@ -202,10 +202,10 @@ function toQuestRow(results: Record<string, string | number | null>[]): QuestRow
 export const touched = (q: StoredQuest) => q.exercises.some((e) => e.finalized || e.done.some((d) => d !== null));
 
 /**
- * Stores a quest, replacing the one for that day. With `replace`, the old quest
- * is only removed if it is still that exact, untouched quest at that state
- * version; otherwise the insert hits UNIQUE(user_id, local_date), the batch
- * rolls back and this throws (the caller keeps what's there).
+ * Stores a quest, replacing the one for that day if nobody has started it. With
+ * `replace`, the old quest is only removed if it is still that exact, untouched quest
+ * at that state version. When the old one stays, the insert hits UNIQUE(user_id,
+ * local_date), the batch rolls back and this throws (the caller keeps what's there).
  */
 async function insertQuest(
   db: D1Database,
@@ -225,7 +225,16 @@ async function insertQuest(
              AND NOT EXISTS (SELECT 1 FROM quest_exercises WHERE quest_id = ? AND (finalized_at IS NOT NULL OR done_json GLOB '*[0-9]*'))`,
         )
         .bind(replace.id, stateVersion, replace.id)
-    : db.prepare("DELETE FROM daily_quests WHERE user_id = ? AND local_date = ?").bind(userId, quest.date);
+    : // Only a quest nobody has started: a set stored meanwhile (the phone's sync) keeps its quest.
+      db
+        .prepare(
+          `DELETE FROM daily_quests WHERE user_id = ?1 AND local_date = ?2 AND completed_at IS NULL
+             AND NOT EXISTS (
+               SELECT 1 FROM quest_exercises x JOIN daily_quests q ON q.id = x.quest_id
+               WHERE q.user_id = ?1 AND q.local_date = ?2 AND (x.finalized_at IS NOT NULL OR x.done_json GLOB '*[0-9]*')
+             )`,
+        )
+        .bind(userId, quest.date);
   await db.batch([
     remove,
     db
@@ -344,7 +353,17 @@ export async function ensureQuest(
     painDaysLast7: painDays,
     asOf: today,
   });
-  const id = await insertQuest(db, userId, quest, stats.stateVersion, today);
+  let id: string;
+  try {
+    id = await insertQuest(db, userId, quest, stats.stateVersion, today);
+  } catch (e) {
+    // Another request started this day's quest (a set from the phone's sync) or built it meanwhile:
+    // keep that one.
+    if (!isUniqueError(e, "daily_quests")) throw e;
+    const kept = await loadQuestRow(db, userId, date);
+    if (!kept) throw e;
+    return kept.quest;
+  }
   // Exactly as stored (nothing done yet, with the day's check-in read above): no need to read it back.
   return {
     id,

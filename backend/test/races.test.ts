@@ -120,4 +120,41 @@ describe("requests at the same time", () => {
       .first<{ n: number }>();
     expect(xp!.n).toBe(1);
   });
+
+  it("a set stored while the day's quest is being rebuilt keeps its quest", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    type Stored = Quest & { id: string; exercises: { position: number; amounts: number[]; done: (number | null)[] }[] };
+    const today = async (token: string) => ((await call("/v1/quests", { token })).body!.quests as Stored[])[0]!;
+    const quest = await today(u.accessToken);
+    // The quest is out of date (a settings change moved the state on), so the next read rebuilds it.
+    await env.DB.prepare("UPDATE player_stats SET state_version = state_version + 1 WHERE user_id = ?")
+      .bind(me.userId)
+      .run();
+    const e = quest.exercises[0]!;
+    const set = {
+      opId: crypto.randomUUID(),
+      type: "set_done",
+      date: quest.date,
+      questId: quest.id,
+      position: e.position,
+      setIndex: 0,
+      amount: e.amounts[0]!,
+    };
+    let synced = false;
+    // The read decided to rebuild; the phone's set lands on the old quest just before the new one is stored.
+    const spy = spyD1(env.DB, async (sql) => {
+      if (synced || !sql.some((q) => q.includes("INSERT INTO daily_quests"))) return;
+      synced = true;
+      const r = await call("/v1/sync", { token: u.accessToken, body: { ops: [set] } });
+      expect(r.body!.applied).toEqual([set.opId]);
+    });
+    const r = await requestWith(spy.db, "/v1/quests", u.accessToken);
+    expect(synced).toBe(true);
+    expect(r.status).toBe(200);
+    const answered = (r.body.quests as Stored[])[0]!;
+    expect(answered.id).toBe(quest.id);
+    expect(answered.exercises[0]!.done[0]).toBe(e.amounts[0]);
+    expect((await today(u.accessToken)).exercises[0]!.done[0]).toBe(e.amounts[0]);
+  });
 });
