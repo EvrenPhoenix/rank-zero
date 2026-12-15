@@ -83,4 +83,41 @@ describe("requests at the same time", () => {
       .first<{ n: number }>();
     expect(accounts!.n).toBe(1);
   });
+
+  it("the phone sending a sync again while the first is still running applies each action once", async () => {
+    const u = await awakenedUser();
+    const me = (await call("/v1/me", { token: u.accessToken })).body!;
+    const quest = ((await call("/v1/quests", { token: u.accessToken })).body!.quests as Quest[])[0]!;
+    const e = quest.exercises[0]!;
+    const ops = [
+      ...e.amounts.map((amount, setIndex) => ({
+        opId: crypto.randomUUID(),
+        type: "set_done",
+        date: quest.date,
+        position: e.position,
+        setIndex,
+        amount,
+      })),
+      { opId: crypto.randomUUID(), type: "exercise_rated", date: quest.date, position: e.position, rating: "okay" },
+    ];
+    let first: { status: number; body: Record<string, unknown> | null } | undefined;
+    // Both requests found none of the ops applied; the other one stores them all just before this one's first.
+    const spy = spyD1(env.DB, async (sql) => {
+      if (first || !sql.some((q) => q.includes("INSERT INTO sync_ops"))) return;
+      first = await call("/v1/sync", { token: u.accessToken, body: { ops } });
+    });
+    const r = await requestWith(spy.db, "/v1/sync", u.accessToken, { ops });
+    expect(first!.status).toBe(200);
+    expect(first!.body!.applied).toEqual(ops.map((o) => o.opId));
+    expect(r.status).toBe(200);
+    // Its first op answers as a replay; the rest wait for the phone's next request, which replays them.
+    expect(r.body.applied).toEqual([ops[0]!.opId]);
+    expect(r.body.skipped).toEqual([]);
+    const again = await call("/v1/sync", { token: u.accessToken, body: { ops } });
+    expect(again.body!.applied).toEqual(ops.map((o) => o.opId));
+    const xp = await env.DB.prepare("SELECT COUNT(*) AS n FROM xp_events WHERE user_id = ? AND source = 'exercise'")
+      .bind(me.userId)
+      .first<{ n: number }>();
+    expect(xp!.n).toBe(1);
+  });
 });
