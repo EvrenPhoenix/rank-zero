@@ -11,6 +11,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.rankzero.core.data.auth.SessionManager
@@ -20,6 +21,7 @@ import app.rankzero.core.data.repository.SyncScheduler
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,15 +47,28 @@ class SyncWorker @AssistedInject constructor(
 class WorkManagerSyncScheduler @Inject constructor(@ApplicationContext private val context: Context) : SyncScheduler {
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
+    private fun request() = OneTimeWorkRequestBuilder<SyncWorker>()
+        .setConstraints(online)
+        .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+        .build()
+
     override fun requestSync() {
-        val req = OneTimeWorkRequestBuilder<SyncWorker>()
-            .setConstraints(online)
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
         // APPEND_OR_REPLACE: never cancel a sync that is already sending (REPLACE did, so on a slow
         // network every tap threw away the request in flight). The appended run picks up new ops.
-        WorkManager.getInstance(context).enqueueUniqueWork("sync-now", ExistingWorkPolicy.APPEND_OR_REPLACE, req)
+        WorkManager.getInstance(context).enqueueUniqueWork(SYNC_NOW, ExistingWorkPolicy.APPEND_OR_REPLACE, request())
+    }
+
+    /**
+     * The app came to the front: a sync waiting out its backoff (the server was down for a while,
+     * so the wait may have grown to many minutes) starts again now instead, with the first
+     * attempt's short wait. A sync that is sending, or nothing waiting, is left alone.
+     */
+    suspend fun resumeIfBackedOff() {
+        val work = WorkManager.getInstance(context)
+        val infos = work.getWorkInfosForUniqueWorkFlow(SYNC_NOW).first()
+        if (!backedOff(infos.map { it.state to it.runAttemptCount })) return
+        work.enqueueUniqueWork(SYNC_NOW, ExistingWorkPolicy.REPLACE, request())
     }
 
     /** Background refresh every 6 hours (pre-caches tomorrow's quest for offline use). */
@@ -62,3 +77,14 @@ class WorkManagerSyncScheduler @Inject constructor(@ApplicationContext private v
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync-periodic", ExistingPeriodicWorkPolicy.KEEP, req)
     }
 }
+
+private const val SYNC_NOW = "sync-now"
+
+/**
+ * True when the "sync-now" chain ([state] and run attempts of each request) has a sync waiting to
+ * try again after a failure and none sending: restarting it then loses nothing, since every run
+ * sends the whole outbox. Requests appended behind a waiting one are BLOCKED until it finishes.
+ */
+internal fun backedOff(chain: List<Pair<WorkInfo.State, Int>>): Boolean =
+    chain.none { it.first == WorkInfo.State.RUNNING } &&
+        chain.any { (state, attempts) -> state == WorkInfo.State.ENQUEUED && attempts > 0 }
