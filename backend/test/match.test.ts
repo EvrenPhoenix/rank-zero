@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { utcOffsetMinutes } from "../src/lib/time";
 import { bandOf, MATCH_WAIT_MS } from "../src/services/match";
+import { requestWith, spyD1 } from "./d1-spy";
 import { awakenedUser, call, env, signIn } from "./helpers";
 
 type User = { accessToken: string };
@@ -104,6 +105,46 @@ describe("find a party", () => {
     const r = await find(near);
     expect(r.body!.status).toBe("matched");
     expect(r.body!.party.members.map((m: { userId: string }) => m.userId)).toContain(await idOf(a));
+  });
+
+  it("gives a claimed Challenger their place back when the party can't be made", async () => {
+    // The searcher claims B from the queue; before the party is written, someone joins another party.
+    const raceWith = async (searcher: User, joiner: () => Promise<string>) => {
+      let staged = false;
+      const { db } = spyD1(env.DB, async (stmts) => {
+        if (staged || !stmts.some((q) => q.includes("INSERT INTO parties"))) return;
+        staged = true;
+        const host = await awakenedUser();
+        const p = (await call("/v1/party", { method: "POST", token: host.accessToken })).body!.party as Party;
+        await sql(
+          "INSERT INTO party_members (party_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)",
+          p.id,
+          await joiner(),
+          Date.now(),
+        );
+      });
+      return requestWith(db, "/v1/party/match", searcher.accessToken, {});
+    };
+
+    // The searcher joined a party meanwhile: B keeps their place (and wait), the searcher is told.
+    const a = await awakenedUser();
+    const b = await awakenedUser();
+    await find(b);
+    const since = (await party(b)).matchingSince;
+    const mine = await raceWith(a, () => idOf(a));
+    expect(mine.status).toBe(409);
+    expect((await party(b)).matchingSince).toBe(since);
+    await sql("DELETE FROM match_queue");
+
+    // The claimed Challenger joined a party meanwhile: they aren't queued again, the searcher waits.
+    const c = await awakenedUser();
+    const d = await awakenedUser();
+    await find(d);
+    const theirs = await raceWith(c, () => idOf(d));
+    expect(theirs.status).toBe(200);
+    expect(theirs.body.status).toBe("waiting");
+    expect((await party(d)).matchingSince).toBeNull();
+    expect((await party(c)).matchingSince).not.toBeNull();
   });
 
   it("forgets waits older than a week and lets you stop looking", async () => {

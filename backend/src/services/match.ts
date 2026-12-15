@@ -70,14 +70,14 @@ export async function findMatch(db: D1Database, userId: string, now = Date.now()
   for (let attempt = 0; attempt < 3; attempt++) {
     const other = await db
       .prepare(
-        `SELECT q.user_id AS userId, q.utc_offset AS offset FROM match_queue q JOIN users u ON u.id = q.user_id
+        `SELECT q.user_id AS userId, q.utc_offset AS offset, q.created_at AS since FROM match_queue q JOIN users u ON u.id = q.user_id
          WHERE q.band = ?2 AND ${NEAR("q.utc_offset", "?3")} AND q.user_id != ?1 AND q.created_at > ?4
            AND u.deleted_at IS NULL AND ${UNBLOCKED("q.user_id")}
            AND NOT EXISTS (SELECT 1 FROM party_members m WHERE m.user_id = q.user_id)
          ORDER BY q.created_at LIMIT 1`,
       )
       .bind(userId, band, offset, now - MATCH_WAIT_MS)
-      .first<{ userId: string; offset: number }>();
+      .first<{ userId: string; offset: number; since: number }>();
     if (!other) break;
     const claimed = await db.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(other.userId).run();
     if (!claimed.meta.changes) continue; // someone else matched them a moment ago
@@ -85,8 +85,20 @@ export async function findMatch(db: D1Database, userId: string, now = Date.now()
       const id = await insertParty(db, [other.userId, userId], { band, offset: other.offset });
       return { status: "matched", party: await loadParty(db, id, userId) };
     } catch (e) {
-      if (e instanceof AppError && e.code === "conflict") continue; // they joined a party meanwhile
-      throw e;
+      if (!(e instanceof AppError && e.code === "conflict")) throw e;
+      // One of you joined a party meanwhile, so none was made: they get their place in the queue back
+      // (unless it was them), and if it was you, you stop here instead of claiming someone else.
+      await db
+        .prepare(
+          `INSERT INTO match_queue (user_id, band, utc_offset, created_at)
+           SELECT ?1, ?2, ?3, ?4
+           WHERE NOT EXISTS (SELECT 1 FROM party_members WHERE user_id = ?1)
+             AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND deleted_at IS NULL)
+           ON CONFLICT(user_id) DO NOTHING`,
+        )
+        .bind(other.userId, band, other.offset, other.since)
+        .run();
+      await requireNoParty(db, userId);
     }
   }
 
