@@ -1,7 +1,7 @@
-import { runInDurableObject } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import type { PartyRoom } from "../src/do/party-room";
+import { type PartyRoom, RETAIN_MS } from "../src/do/party-room";
 import { ADULT_YEAR_GAP, cleanText, TEXT_MAX } from "../src/services/chat";
 import { awakenedUser, BASE, call, env, newIp } from "./helpers";
 
@@ -229,5 +229,43 @@ describe("party chat", () => {
 
     expect((await call("/v1/me", { method: "DELETE", token: a.accessToken })).status).toBe(204);
     expect((await page(b)).messages.map((m) => m.body)).toEqual(["theirs"]);
+  });
+
+  it("keeps messages 30 days even in a quiet party", async () => {
+    const { users, partyId } = await party(2);
+    const [a, b] = users as [User & { id: string }, User & { id: string }];
+    const fresh = (await send(a, { text: "fresh" })).body!.message as Msg;
+    const stub = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(partyId));
+    const addOld = (id: string) =>
+      runInDurableObject(stub, async (_room: PartyRoom, state) => {
+        state.storage.sql.exec(
+          "INSERT INTO messages (id, client_id, user_id, kind, body, created_at) VALUES (?, ?, ?, 'text', 'old', ?)",
+          id,
+          `c-${id}`,
+          a.id,
+          Date.now() - RETAIN_MS - 1000,
+        );
+      });
+    const stored = () =>
+      runInDurableObject(stub, async (_room: PartyRoom, state) => ({
+        bodies: state.storage.sql
+          .exec<{ body: string }>("SELECT body FROM messages")
+          .toArray()
+          .map((r) => r.body),
+        alarm: await state.storage.getAlarm(),
+      }));
+
+    // The first message set the alarm for its own 30th day.
+    expect((await stored()).alarm).toBe(fresh.createdAt + RETAIN_MS);
+
+    // Nobody posts or reads: the alarm deletes what is past 30 days and waits for the next one.
+    await addOld("old1");
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await stored()).toEqual({ bodies: ["fresh"], alarm: fresh.createdAt + RETAIN_MS });
+
+    // A read never shows an old message, and deletes it.
+    await addOld("old2");
+    expect((await page(b)).messages.map((m) => m.body)).toEqual(["fresh"]);
+    expect((await stored()).bodies).toEqual(["fresh"]);
   });
 });
