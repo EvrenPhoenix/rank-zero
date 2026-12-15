@@ -67,7 +67,7 @@ import app.rankzero.core.data.network.PartyMemberDto
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.data.repository.PartyRepository
 import app.rankzero.core.data.repository.PlayerRepository
-import app.rankzero.core.data.repository.refusedByServer
+import app.rankzero.core.data.repository.isRefusal
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
@@ -165,7 +165,7 @@ class PartyViewModel @Inject constructor(
      * what's on screen is out of date, so load the party again. The refusal's message stays shown.
      */
     private fun reloadIfRefused(r: Result<*>) {
-        if (r.exceptionOrNull()?.refusedByServer() == true) refresh()
+        if (r.exceptionOrNull()?.isRefusal() == true) refresh()
     }
 
     fun create() = act { parties.create() }
