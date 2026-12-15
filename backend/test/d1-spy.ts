@@ -44,11 +44,11 @@ export function spyD1(db: D1Database, beforeBatch?: (sql: string[]) => Promise<v
 }
 
 /** A request served with the given D1 in place of the real one. */
-export async function requestWith(db: D1Database, path: string, token: string, body?: unknown) {
+export async function requestWith(db: D1Database, path: string, token: string, body?: unknown, method?: string) {
   const res = await app.request(
     path,
     {
-      method: body === undefined ? "GET" : "POST",
+      method: method ?? (body === undefined ? "GET" : "POST"),
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "cf-connecting-ip": newIp() },
       body: body === undefined ? undefined : JSON.stringify(body),
     },
