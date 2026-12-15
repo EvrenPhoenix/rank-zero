@@ -67,6 +67,7 @@ import app.rankzero.core.data.network.PartyMemberDto
 import app.rankzero.core.data.repository.GameData
 import app.rankzero.core.data.repository.PartyRepository
 import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.data.repository.refusedByServer
 import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.AvatarSigil
 import app.rankzero.core.designsystem.component.AvatarSpec
@@ -143,6 +144,7 @@ class PartyViewModel @Inject constructor(
         val r = parties.findMatch()
         r.onSuccess(::onMatch)
         _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+        reloadIfRefused(r)
     }
 
     fun stopMatch() = viewModelScope.launch {
@@ -155,6 +157,15 @@ class PartyViewModel @Inject constructor(
         _ui.update { it.copy(busy = true, error = null) }
         val r = block()
         _ui.update { it.copy(busy = false, party = r.getOrElse { _ -> it.party }, error = r.exceptionOrNull()?.userMessage()) }
+        reloadIfRefused(r)
+    }
+
+    /**
+     * The server said no (removed from the party, joined one on another phone, the code was renewed):
+     * what's on screen is out of date, so load the party again. The refusal's message stays shown.
+     */
+    private fun reloadIfRefused(r: Result<*>) {
+        if (r.exceptionOrNull()?.refusedByServer() == true) refresh()
     }
 
     fun create() = act { parties.create() }

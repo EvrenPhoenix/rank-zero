@@ -42,6 +42,12 @@ fun Throwable.userMessage(): String {
     return "No connection. Try again when you're online."
 }
 
+/**
+ * The server answered and said no (a 4xx other than "too many requests"), so what the screen shows
+ * may be out of date: load it again.
+ */
+fun Throwable.refusedByServer(): Boolean = this is HttpException && code() in 400..499 && code() != 429
+
 @Singleton
 class PlayerRepository @Inject constructor(
     private val api: RankZeroApi,
