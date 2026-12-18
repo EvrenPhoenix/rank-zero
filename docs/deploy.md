@@ -4,19 +4,17 @@
 | Env | Worker name | Trigger |
 |---|---|---|
 | dev | local `wrangler dev` | you |
-| staging | `rank-zero-api-staging` | every merge to `main` (needs `CLOUDFLARE_API_TOKEN` secret) |
-| production | `rank-zero-api` | manual workflow, type `deploy production` |
+| staging | `rank-zero-api-staging` | manual workflow **Deploy** (`target: staging`) |
+| production | `rank-zero-api` | manual workflow **Deploy** (`target: staging-and-production`, type `deploy production`; staging runs first) |
 
 ## Staging
 - URL: **https://rank-zero-api-staging.assistant-service.workers.dev** (`/health`, `/v1/config`, `/openapi.json`)
 - Resources (free plan, test data only): D1 `rank-zero-staging` (`93f4f19e-…`), KV `rank-zero-config-staging`. IDs are in `backend/wrangler.jsonc`.
 - AI is **on** for Challengers who opt in (`AI_ENABLED="true"`, `AI_DAILY_CAP="50"`, the `NVIDIA_API_KEY` secret set by Evren; `/health` says `"ai": true`). See "Switching AI on". Every route is rate-limited per IP (120/min).
-- Deploys on every merge to `main` once the `CLOUDFLARE_API_TOKEN` secret exists; the workflow migrates D1, deploys, then smoke-tests `/health`.
+- Deployed manually from `main` via **Actions → Deploy → Run workflow** (`.github/workflows/deploy.yml`), which uses the `production` environment (`CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable), runs lint, format, typecheck, tests, contract checks and a reference dry-run build, migrates D1, deploys, verifies `index.js` byte for byte (plus source-map semantic content), and smoke-tests `/health` and `/v1/me`. Nothing deploys automatically on push. As a fallback, run `cd backend && npm run deploy:staging` locally.
 
 ### Cloudflare API token (for CI)
-Cloudflare dashboard → profile icon → **My Profile → API Tokens → Create Token** → template **Edit Cloudflare Workers** → **Use template** → under Permissions **+ Add more**: *Account · D1 · Edit* → Account Resources: your account → Zone Resources: *All zones* → **Continue to summary → Create Token** → copy it.
-Then GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret** → name `CLOUDFLARE_API_TOKEN`.
-`account_id` is in `wrangler.jsonc` (not a secret), so no account-ID secret is needed.
+Store a scoped account token (`github-actions-rank-zero`: *Workers Scripts Read/Write*, *Account Settings Read*, *D1 Read/Write*, *Workers KV Storage Read/Write*, *Queues Read/Write*, expiring in 1 year) as the `CLOUDFLARE_API_TOKEN` secret inside the **`production`** GitHub environment (restricted to `main`), with `CLOUDFLARE_ACCOUNT_ID` as an environment variable.
 
 ## Google Sign-In
 - Google Cloud project `rank-zero-517304`, consent screen **External / Testing** (only listed test users can sign in until it's published, which needs the owner's OK).
