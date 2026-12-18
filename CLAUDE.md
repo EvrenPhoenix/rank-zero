@@ -15,7 +15,7 @@ Read `docs/progress.md` first (where we are), then `docs/architecture.md` and `d
 - Update `docs/progress.md` (and this file if conventions change) at the end of every phase.
 
 ## Secrets (never commit, never paste in chat)
-- `backend/.dev.vars` (git-ignored) for local; `wrangler secret put` for deployed; GitHub Actions secrets for CI.
+- `backend/.dev.vars` (git-ignored) for local; `wrangler secret put` for deployed; GitHub Actions `production` environment secrets (restricted to `main`) for Worker deploys. Nothing deploys automatically on push: run **Actions → Deploy** (`.github/workflows/deploy.yml`, staging first), or `npm run deploy:staging` locally as a fallback.
 - The Android app must never contain API keys. Only the Worker calls the AI.
 - Run `./scripts/install-hooks.sh` once; the pre-commit hook + CI block `nvapi-…`, private keys, keystores.
 - Before every commit also check: `git diff --cached | grep nvapi-` must be empty.

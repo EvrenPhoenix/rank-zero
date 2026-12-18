@@ -20,7 +20,7 @@ Rifts, dungeons and raids with other Challengers.
 | `shared/test-vectors/` | Golden test cases that both the Kotlin and TypeScript logic must pass |
 | `shared/openapi/` | OpenAPI 3.1 contract, generated from the backend's Zod schemas |
 | `docs/` | Product spec, architecture, decisions (ADRs), deploy, security, demo notes |
-| `.github/workflows/` | CI (every PR), staging deploy (merge to main), production deploy (manual) |
+| `.github/workflows/` | CI (every PR), manual Worker deploy (staging then production), manual Android release build |
 
 ## Prerequisites
 
@@ -67,9 +67,8 @@ cd android && ./gradlew :core:domain:test testDebugUnitTest :app:lintDebug
 
 ## Deploy
 
-- **Staging**: every merge to `main` (once staging is switched on, see [docs/deploy.md](docs/deploy.md)).
-- **Production**: Actions → *Deploy production* → Run workflow → type `deploy production`.
-- **Android**: each merge to `main` produces a signed release **AAB** and a **debug APK** as workflow artifacts.
+- **Staging / Production Worker**: **Actions → Deploy → Run workflow** on `main` (`.github/workflows/deploy.yml`). Choose `staging` (default) or `staging-and-production` (requires typing `deploy production`, runs staging first). Nothing deploys automatically on push. As a fallback, run `cd backend && npm run deploy:staging` (or `deploy:production`) locally.
+- **Android**: **Actions → Android release build → Run workflow** on `main` (`.github/workflows/deploy-staging.yml`) produces a signed release **AAB**, optimised test APK, and **debug APK** as workflow artifacts.
 
 ## Docs
 
