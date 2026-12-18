@@ -1,0 +1,278 @@
+# Manual Worker deploy only (never runs on push).
+# Run from Actions -> Deploy -> Run workflow on main.
+# Deploys staging first; production runs only after staging passes and requires typing "deploy production".
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which environment(s) to deploy"
+        type: choice
+        required: true
+        default: staging
+        options:
+          - staging
+          - staging-and-production
+      confirm:
+        description: 'Type "deploy production" when target is staging-and-production'
+        required: false
+        default: ""
+
+concurrency:
+  group: deploy-rank-zero-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  STAGING_API_BASE_URL: https://rank-zero-api-staging.assistant-service.workers.dev/
+
+jobs:
+  staging:
+    name: Deploy staging Worker
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER_NAME: rank-zero-api-staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Check deployment credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN secret or CLOUDFLARE_ACCOUNT_ID variable in the production environment."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run openapi:check
+      - run: npm run vectors:check
+      - name: Build staging Worker (reference build)
+        run: npx wrangler deploy --dry-run --env staging --outdir dist/verify-staging
+      - name: Record current staging version ID
+        run: |
+          node --input-type=module -e '
+            const res = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${process.env.WORKER_NAME}/deployments`,
+              { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } },
+            );
+            if (!res.ok) throw new Error(`Deployments API returned ${res.status}`);
+            const json = await res.json();
+            const current = json.result?.deployments?.[0]?.versions?.map((v) => `${v.version_id}@${v.percentage}%`).join(", ") ?? "unknown";
+            console.log(`Previous staging version: ${current}`);
+          '
+      - name: Apply D1 migrations (staging)
+        run: npx wrangler d1 migrations apply DB --remote --env staging
+      - name: Deploy staging
+        run: npx wrangler deploy --env staging
+      - name: Ensure JWT_SECRET exists
+        run: |
+          if npx wrangler secret list --env staging | grep -q '"JWT_SECRET"'; then
+            echo "JWT_SECRET already set"
+          else
+            openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put JWT_SECRET --env staging
+          fi
+      - name: Verify deployed staging Worker matches build byte for byte
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import crypto from "node:crypto";
+
+            const res = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${process.env.WORKER_NAME}`,
+              { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } },
+            );
+            if (!res.ok) throw new Error(`Script download returned ${res.status}`);
+            const rawBuf = Buffer.from(await res.arrayBuffer());
+            const firstLineEnd = rawBuf.indexOf(Buffer.from("\r\n"));
+            const delim = rawBuf.subarray(0, firstLineEnd);
+            const parts = new Map();
+            let pos = 0;
+            while (pos < rawBuf.length) {
+              const start = rawBuf.indexOf(delim, pos);
+              if (start === -1) break;
+              let bodyStart = start + delim.length;
+              if (rawBuf[bodyStart] === 0x2d && rawBuf[bodyStart + 1] === 0x2d) break;
+              if (rawBuf[bodyStart] === 0x0d && rawBuf[bodyStart + 1] === 0x0a) bodyStart += 2;
+              const next = rawBuf.indexOf(delim, bodyStart);
+              if (next === -1) break;
+              let partBuf = rawBuf.subarray(bodyStart, next);
+              if (partBuf.length >= 2 && partBuf[partBuf.length - 2] === 0x0d && partBuf[partBuf.length - 1] === 0x0a) {
+                partBuf = partBuf.subarray(0, partBuf.length - 2);
+              }
+              const headerEnd = partBuf.indexOf(Buffer.from("\r\n\r\n"));
+              const headers = partBuf.subarray(0, headerEnd).toString("utf8");
+              const content = partBuf.subarray(headerEnd + 4);
+              const name = headers.match(/filename="([^"]+)"/)?.[1] || headers.match(/name="([^"]+)"/)?.[1];
+              if (name) parts.set(name, content);
+              pos = next;
+            }
+
+            const localJs = fs.readFileSync("dist/verify-staging/index.js");
+            const remoteJs = parts.get("index.js");
+            let failed = false;
+            if (!remoteJs) {
+              console.error("MISSING remote part: index.js");
+              failed = true;
+            } else {
+              const lh = crypto.createHash("sha256").update(localJs).digest("hex");
+              const rh = crypto.createHash("sha256").update(remoteJs).digest("hex");
+              console.log(`index.js: local=${localJs.length}B (${lh}) | remote=${remoteJs.length}B (${rh})`);
+              if (!localJs.equals(remoteJs)) {
+                console.error("MISMATCH: index.js");
+                failed = true;
+              }
+            }
+            const localMapPath = "dist/verify-staging/index.js.map";
+            if (fs.existsSync(localMapPath)) {
+              const remoteMapBuf = parts.get("index.js.map");
+              if (!remoteMapBuf) {
+                console.error("MISSING remote part: index.js.map");
+                failed = true;
+              } else {
+                const lMap = JSON.parse(fs.readFileSync(localMapPath, "utf8"));
+                const rMap = JSON.parse(remoteMapBuf.toString("utf8"));
+                if (
+                  lMap.mappings !== rMap.mappings ||
+                  JSON.stringify(lMap.names) !== JSON.stringify(rMap.names) ||
+                  JSON.stringify(lMap.sourcesContent) !== JSON.stringify(rMap.sourcesContent)
+                ) {
+                  console.error("MISMATCH: index.js.map content differs");
+                  failed = true;
+                } else {
+                  console.log("index.js.map: mappings, names and sourcesContent match.");
+                }
+              }
+            }
+            if (failed) process.exit(1);
+            console.log("Staging verification passed.");
+          '
+      - name: Record new staging version ID
+        run: |
+          node --input-type=module -e '
+            const res = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${process.env.WORKER_NAME}/deployments`,
+              { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } },
+            );
+            if (!res.ok) throw new Error(`Deployments API returned ${res.status}`);
+            const json = await res.json();
+            const current = json.result?.deployments?.[0]?.versions?.map((v) => `${v.version_id}@${v.percentage}%`).join(", ") ?? "unknown";
+            console.log(`New staging version: ${current}`);
+          '
+      - name: Smoke test staging
+        run: |
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -fsS "${STAGING_API_BASE_URL}health" || true)
+            echo "Attempt $i: $body"
+            if echo "$body" | grep -q '"env":"staging"' && echo "$body" | grep -Eq '"ai":(true|false)'; then
+              code=$(curl -s -o /dev/null -w "%{http_code}" "${STAGING_API_BASE_URL}v1/me")
+              [ "$code" = "401" ] && exit 0 || { echo "::error::/v1/me should need auth (got $code)"; exit 1; }
+            fi
+            sleep 10
+          done
+          echo "::error::Staging health check failed"; exit 1
+
+  production:
+    name: Deploy production Worker
+    needs: staging
+    if: github.ref == 'refs/heads/main' && inputs.target == 'staging-and-production' && inputs.confirm == 'deploy production'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER_NAME: rank-zero-api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Verify production resource IDs are configured
+        run: |
+          if grep -q 'REPLACE_WITH_PRODUCTION_' wrangler.jsonc; then
+            echo "::error::Production D1/KV IDs in backend/wrangler.jsonc are still placeholders."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run openapi:check
+      - run: npm run vectors:check
+      - name: Build production Worker (reference build)
+        run: npx wrangler deploy --dry-run --env production --outdir dist/verify-production
+      - name: Apply D1 migrations (production)
+        run: npx wrangler d1 migrations apply DB --remote --env production
+      - name: Deploy production
+        run: npx wrangler deploy --env production
+      - name: Verify deployed production Worker matches build byte for byte
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import crypto from "node:crypto";
+
+            const res = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${process.env.WORKER_NAME}`,
+              { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } },
+            );
+            if (!res.ok) throw new Error(`Script download returned ${res.status}`);
+            const rawBuf = Buffer.from(await res.arrayBuffer());
+            const firstLineEnd = rawBuf.indexOf(Buffer.from("\r\n"));
+            const delim = rawBuf.subarray(0, firstLineEnd);
+            const parts = new Map();
+            let pos = 0;
+            while (pos < rawBuf.length) {
+              const start = rawBuf.indexOf(delim, pos);
+              if (start === -1) break;
+              let bodyStart = start + delim.length;
+              if (rawBuf[bodyStart] === 0x2d && rawBuf[bodyStart + 1] === 0x2d) break;
+              if (rawBuf[bodyStart] === 0x0d && rawBuf[bodyStart + 1] === 0x0a) bodyStart += 2;
+              const next = rawBuf.indexOf(delim, bodyStart);
+              if (next === -1) break;
+              let partBuf = rawBuf.subarray(bodyStart, next);
+              if (partBuf.length >= 2 && partBuf[partBuf.length - 2] === 0x0d && partBuf[partBuf.length - 1] === 0x0a) {
+                partBuf = partBuf.subarray(0, partBuf.length - 2);
+              }
+              const headerEnd = partBuf.indexOf(Buffer.from("\r\n\r\n"));
+              const headers = partBuf.subarray(0, headerEnd).toString("utf8");
+              const content = partBuf.subarray(headerEnd + 4);
+              const name = headers.match(/filename="([^"]+)"/)?.[1] || headers.match(/name="([^"]+)"/)?.[1];
+              if (name) parts.set(name, content);
+              pos = next;
+            }
+
+            const localJs = fs.readFileSync("dist/verify-production/index.js");
+            const remoteJs = parts.get("index.js");
+            if (!remoteJs || !localJs.equals(remoteJs)) {
+              console.error("MISMATCH or MISSING: index.js");
+              process.exit(1);
+            }
+            console.log(`index.js matches byte for byte (${localJs.length}B).`);
+          '
