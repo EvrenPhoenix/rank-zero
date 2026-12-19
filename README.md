@@ -7,6 +7,11 @@ Real workouts are run by an in-game **System**: small daily quests that adapt
 every day, XP and stats, ranks from **E** to **S**, and (later) parties, guilds,
 Rifts, dungeons and raids with other Challengers.
 
+> **Proprietary software — All rights reserved**  
+> You may view and study Rank Zero here. Copying, modifying, redistributing or using the code in another product or for commercial purposes requires prior written permission, except where applicable law, GitHub’s terms or existing licences permit it. See the [full terms](LICENSE).
+>
+> For licensing, partnerships or commercial enquiries, contact [Evren Phoenix](https://github.com/EvrenPhoenix).
+
 > Status: **Phase 1 (solo MVP) done; Phase 1.5 (AI quests) next.** See [docs/progress.md](docs/progress.md) and [docs/roadmap.md](docs/roadmap.md).
 > Staging API: https://rank-zero-api-staging.assistant-service.workers.dev/health
 
