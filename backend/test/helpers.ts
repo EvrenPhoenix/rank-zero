@@ -40,7 +40,7 @@ export async function awakenedUser(awakening: Record<string, unknown> = {}, sett
   const t = await signIn();
   const wd = isoWeekday(todayUtc());
   const trainingDays = [wd, (wd % 7) + 1, ((wd + 2) % 7) + 1].sort();
-  const name = `c_${crypto.randomUUID().slice(0, 8)}`;
+  const name = `c${crypto.randomUUID().slice(0, 8)}`;
   const p = await call("/v1/me/profile", {
     method: "PUT",
     token: t.accessToken,

@@ -35,11 +35,20 @@ data class GameStringsDto(
 )
 
 // ------------------------------------------------------------------ auth
+// Kept for easy future reinstatement of Google Sign-In.
 @Serializable data class GoogleSignInRequest(val idToken: String)
 @Serializable data class MagicLinkRequest(val email: String)
 @Serializable data class MagicLinkResponse(val sent: Boolean, val devToken: String? = null)
 @Serializable data class MagicVerifyRequest(val token: String)
 @Serializable data class RefreshRequest(val refreshToken: String)
+@Serializable data class UsernameAvailabilityDto(val username: String, val available: Boolean, val valid: Boolean, val message: String)
+@Serializable data class RegisterPasswordRequest(val username: String, val accountPassword: String, val ownershipPassword: String)
+@Serializable data class LoginPasswordRequest(val username: String, val accountPassword: String)
+@Serializable data class ResetPasswordRequest(val username: String, val ownershipPassword: String, val newAccountPassword: String)
+@Serializable data class ResetPasswordResponse(val reset: Boolean)
+@Serializable data class ChangeAccountPasswordRequest(val ownershipPassword: String, val newAccountPassword: String)
+@Serializable data class ChangeOwnershipPasswordRequest(val currentOwnershipPassword: String, val accountPassword: String, val newOwnershipPassword: String)
+@Serializable data class DeleteAccountRequest(val ownershipPassword: String? = null)
 
 @Serializable
 data class TokenPairDto(val accessToken: String, val refreshToken: String, val expiresIn: Int, val isNewUser: Boolean = false)
@@ -119,6 +128,8 @@ data class StatusDto(
 data class MeDto(
     val userId: String,
     val email: String? = null,
+    val accountUsername: String? = null,
+    val authMethod: String? = null,
     val profile: ProfileDto? = null,
     val settings: SettingsDto? = null,
     val awakened: Boolean,

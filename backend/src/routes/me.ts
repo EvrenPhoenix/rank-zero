@@ -1,36 +1,47 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import avatarsJson from "../../../shared/game-config/avatars.json";
-import banned from "../../../shared/game-config/banned-terms.json";
 import { gameConfig as cfg, placeAwakening, restDays, validateTrainingDays } from "../domain/game";
+import { validateUsername } from "../lib/auth/password";
 import { AppError, ErrorResponseSchema, isUniqueError } from "../lib/errors";
 import { isValidTimeZone, localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { isAiEnabled } from "../ai/guard";
 import { requireAuth } from "../middleware/auth";
+import { rateLimit } from "../middleware/rate-limit";
 import { deleteChatOf, exportChatOf, afterMembersChanged, partyEnded } from "../services/chat";
+import {
+  changeAccountPassword,
+  changeOwnershipPassword,
+  getPasswordCredentialForUser,
+  isUsernameTaken,
+  verifyOwnershipPasswordForUser,
+} from "../services/password-auth";
 import { leaveParty } from "../services/party";
 import { getSettings, readTogether, saveTrackStmt, settingsRead } from "../services/player";
 import { buildStatus } from "../services/status";
-import { LimitationEnum, MeSchema, ProfileSchema, SettingsSchema, StatusSchema, TrackStateSchema } from "./schemas";
+import {
+  LimitationEnum,
+  MeSchema,
+  ProfileSchema,
+  SettingsSchema,
+  StatusSchema,
+  TokenPairSchema,
+  TrackStateSchema,
+} from "./schemas";
+
+export { validateUsername };
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const errors = {
   400: { description: "Bad request", ...json(ErrorResponseSchema) },
   401: { description: "Not signed in", ...json(ErrorResponseSchema) },
+  403: { description: "Forbidden", ...json(ErrorResponseSchema) },
   409: { description: "Conflict", ...json(ErrorResponseSchema) },
+  429: { description: "Too many requests", ...json(ErrorResponseSchema) },
 };
 const security = [{ bearer: [] }];
 const AVATAR_IDS = avatarsJson.avatars.map((a) => a.id) as [string, ...string[]];
 const GOALS = ["strength", "energy", "habit", "mobility", "confidence", "stress"] as const;
-const RESERVED = ["admin", "system", "rankzero", "rank_zero", "support", "moderator", "official", "staff"];
-
-export function validateUsername(name: string) {
-  if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) throw new AppError("bad_request", "3-20 letters, numbers or _");
-  const lower = name.toLowerCase();
-  if (RESERVED.some((r) => lower.includes(r))) throw new AppError("bad_request", "That name is reserved.");
-  if (banned.terms.some((t) => !t.includes(" ") && lower.includes(t.replace(/\s/g, ""))))
-    throw new AppError("bad_request", "Please choose another name.");
-}
 
 /** The signed-in player's local date (`requireAuth` read their time zone). */
 function today(c: { get: (k: "timezone") => string }) {
@@ -42,6 +53,9 @@ meRoutes.use("/v1/me", requireAuth);
 meRoutes.use("/v1/me/*", requireAuth);
 meRoutes.use("/v1/awakening", requireAuth);
 meRoutes.use("/v1/status", requireAuth);
+meRoutes.use("/v1/me/password", rateLimit("RL_AUTH"));
+meRoutes.use("/v1/me/ownership-password", rateLimit("RL_AUTH"));
+meRoutes.use("/v1/me/delete", rateLimit("RL_AUTH"));
 
 meRoutes.openapi(
   createRoute({
@@ -56,12 +70,16 @@ meRoutes.openapi(
     const userId = c.get("userId");
     const db = c.env.DB;
     // One round trip for these, one for the status.
-    const [identity, p, s] = await readTogether(db, [
+    const [identity, pwCred, p, s] = await readTogether(db, [
       {
         stmt: db
-          .prepare("SELECT email FROM auth_identities WHERE user_id = ? ORDER BY created_at LIMIT 1")
+          .prepare("SELECT email, provider FROM auth_identities WHERE user_id = ? ORDER BY created_at LIMIT 1")
           .bind(userId),
-        parse: (rows) => rows[0] as { email: string | null } | undefined,
+        parse: (rows) => rows[0] as { email: string | null; provider: "google" | "email" } | undefined,
+      },
+      {
+        stmt: db.prepare("SELECT username FROM password_credentials WHERE user_id = ?").bind(userId),
+        parse: (rows) => rows[0] as { username: string } | undefined,
       },
       {
         stmt: db
@@ -85,6 +103,8 @@ meRoutes.openapi(
       {
         userId,
         email: identity?.email ?? null,
+        accountUsername: pwCred?.username ?? p?.username ?? null,
+        authMethod: pwCred ? ("password" as const) : (identity?.provider ?? null),
         profile: p
           ? {
               username: p.username,
@@ -143,10 +163,15 @@ meRoutes.openapi(
     validateUsername(b.username);
     if (new Date().getUTCFullYear() - b.birthYear < 13)
       throw new AppError("forbidden", "Rank Zero is for ages 13 and up.");
-    const taken = await c.env.DB.prepare("SELECT user_id FROM profiles WHERE username_lower = ? AND user_id != ?")
-      .bind(b.username.toLowerCase(), userId)
-      .first();
-    if (taken) throw new AppError("conflict", "That name is taken.");
+    const pwCred = await c.env.DB.prepare("SELECT username FROM password_credentials WHERE user_id = ?")
+      .bind(userId)
+      .first<{ username: string }>();
+    if (pwCred && b.username !== pwCred.username) {
+      throw new AppError("bad_request", "Username is locked to your account credentials.");
+    }
+    if (await isUsernameTaken(c.env, b.username.toLowerCase(), userId)) {
+      throw new AppError("conflict", "Username already taken");
+    }
     const now = Date.now();
     // Someone may take the name between that check and this write: the UNIQUE index decides.
     await c.env.DB.batch([
@@ -157,7 +182,7 @@ meRoutes.openapi(
       ).bind(userId, b.username, b.username.toLowerCase(), b.avatarId, b.visibility, now),
       c.env.DB.prepare("UPDATE users SET birth_year = ?, updated_at = ? WHERE id = ?").bind(b.birthYear, now, userId),
     ]).catch((e: unknown) => {
-      if (isUniqueError(e, "profiles.username_lower")) throw new AppError("conflict", "That name is taken.");
+      if (isUniqueError(e, "profiles.username_lower")) throw new AppError("conflict", "Username already taken");
       throw e;
     });
     const eq = await c.env.DB.prepare("SELECT equipped_title_id FROM profiles WHERE user_id = ?")
@@ -521,9 +546,79 @@ export const EXPORT_TABLES = [
  */
 export const NOT_EXPORTED: Record<string, string> = {
   "refresh_tokens.user_id": "sign-in credentials (hashes of the tokens), not data about the Challenger",
+  "password_credentials.user_id": "sign-in credentials (salted password hashes and lockout counters), never exported",
   "chat_authors.user_id": "which party chats hold their messages; the messages themselves are exported",
   "blocks.blocked_id": "who blocked them belongs to the one who blocked",
 };
+
+async function deleteAccountForUser(env: Env, userId: string): Promise<void> {
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(now, now, userId),
+    env.DB.prepare("UPDATE profiles SET visibility = 'private' WHERE user_id = ?").bind(userId),
+    env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind(
+      now,
+      userId,
+    ),
+    env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId),
+  ]);
+  // Gone from the party at once (a leader hands over), not only at the 30-day purge,
+  // and their chat messages with it (ADR-0014).
+  const left = await leaveParty(env.DB, userId);
+  if (left?.ended) await partyEnded(env, left.partyId);
+  else if (left) await afterMembersChanged(env, left.partyId, userId);
+  await deleteChatOf(env, userId);
+}
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/me/password",
+    tags: ["me"],
+    security,
+    summary: "Change account password (requires ownership password; rotates all sessions)",
+    request: {
+      body: json(
+        z.object({
+          ownershipPassword: z.string().min(1).max(128),
+          newAccountPassword: z.string().min(1).max(128),
+        }),
+      ),
+    },
+    responses: { 200: { description: "Password changed and session rotated", ...json(TokenPairSchema) }, ...errors },
+  }),
+  async (c) => {
+    const tokens = await changeAccountPassword(c.env, c.get("userId"), c.req.valid("json"));
+    return c.json(tokens, 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/me/ownership-password",
+    tags: ["me"],
+    security,
+    summary: "Change ownership password (requires current ownership password and account password)",
+    request: {
+      body: json(
+        z.object({
+          currentOwnershipPassword: z.string().min(1).max(128),
+          accountPassword: z.string().min(1).max(128),
+          newOwnershipPassword: z.string().min(1).max(128),
+        }),
+      ),
+    },
+    responses: {
+      200: { description: "Ownership password changed and session rotated", ...json(TokenPairSchema) },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const tokens = await changeOwnershipPassword(c.env, c.get("userId"), c.req.valid("json"));
+    return c.json(tokens, 200);
+  },
+);
 
 meRoutes.openapi(
   createRoute({
@@ -560,6 +655,33 @@ meRoutes.openapi(
 
 meRoutes.openapi(
   createRoute({
+    method: "post",
+    path: "/v1/me/delete",
+    tags: ["me"],
+    security,
+    summary: "Delete your account (requires ownership password for password-based accounts)",
+    request: {
+      body: json(z.object({ ownershipPassword: z.string().min(1).max(128).optional() })),
+    },
+    responses: { 204: { description: "Deleted" }, ...errors },
+  }),
+  async (c) => {
+    const userId = c.get("userId");
+    const { ownershipPassword } = c.req.valid("json");
+    const pwCred = await getPasswordCredentialForUser(c.env, userId);
+    if (pwCred) {
+      if (!ownershipPassword) {
+        throw new AppError("forbidden", "Ownership password required to delete this account.");
+      }
+      await verifyOwnershipPasswordForUser(c.env, userId, ownershipPassword);
+    }
+    await deleteAccountForUser(c.env, userId);
+    return c.body(null, 204);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
     method: "delete",
     path: "/v1/me",
     tags: ["me"],
@@ -569,22 +691,11 @@ meRoutes.openapi(
   }),
   async (c) => {
     const userId = c.get("userId");
-    const now = Date.now();
-    await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE users SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(now, now, userId),
-      c.env.DB.prepare("UPDATE profiles SET visibility = 'private' WHERE user_id = ?").bind(userId),
-      c.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind(
-        now,
-        userId,
-      ),
-      c.env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId),
-    ]);
-    // Gone from the party at once (a leader hands over), not only at the 30-day purge,
-    // and their chat messages with it (ADR-0014).
-    const left = await leaveParty(c.env.DB, userId);
-    if (left?.ended) await partyEnded(c.env, left.partyId);
-    else if (left) await afterMembersChanged(c.env, left.partyId, userId);
-    await deleteChatOf(c.env, userId);
+    const pwCred = await getPasswordCredentialForUser(c.env, userId);
+    if (pwCred) {
+      throw new AppError("forbidden", "Ownership password required to delete this account.");
+    }
+    await deleteAccountForUser(c.env, userId);
     return c.body(null, 204);
   },
 );

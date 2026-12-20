@@ -34,8 +34,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import app.rankzero.android.feature.auth.AuthMode
 import app.rankzero.android.feature.auth.SignInContent
 import app.rankzero.android.feature.auth.SignInUi
+import app.rankzero.android.feature.auth.UsernameStatus
 import app.rankzero.android.feature.awakening.AwakeningContent
 import app.rankzero.android.feature.awakening.AwkStep
 import app.rankzero.android.feature.awakening.AwkUi
@@ -181,32 +183,32 @@ open class ScreenshotTest {
     @Test fun checkinPain() = shot("14-checkin-pain") { CheckinContent(saving = false, initial = QuestCheckinDto(energy = 2, soreness = 3, sleep = 2, pain = true, painArea = "Left knee")) { _, _, _, _, _ -> } }
 
     @Test fun settings() = shot("15-settings") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
     }
 
     @Test fun settingsAiOn() = shot("16-settings-ai-on") {
-        SettingsContent(Samples.meWithSettings(aiTuning = true, aiPersonal = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+        SettingsContent(Samples.meWithSettings(aiTuning = true, aiPersonal = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
     }
 
     @Test fun settingsNotificationsOff() = shot("35-settings-notifications-off") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, notificationsBlocked = true)
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, notificationsBlocked = true)
     }
 
     @Test fun settingsInfo() = shot("40-settings-info") {
-        SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, openInfo = "System tuning")
+        SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, openInfo = "System tuning")
     }
 
     @Test fun settingsSignOutUnsaved() = shot("45-settings-signout-unsaved") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, signOutStep = SignOutStep.UNSAVED)
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, signOutStep = SignOutStep.UNSAVED)
     }
 
     // Dialogs (SystemDialog), opened the way a person opens them.
     @Test fun settingsDelete() = shot("47-settings-delete", open = { tap(hasText("Delete my account")) }) {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
     }
 
     @Test fun settingsAiConsent() = shot("48-settings-ai-consent", open = { tap(hasContentDescription("System tuning")) }) {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {})
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
     }
 
     @Test fun partyLeave() = shot("49-party-leave", open = { tap(hasText("Leave party")) }) {
@@ -244,10 +246,24 @@ open class ScreenshotTest {
     }
 
     @Test fun settingsSignOutSaving() = shot("46-settings-signout-saving") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = {}, signOutStep = SignOutStep.SAVING)
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, signOutStep = SignOutStep.SAVING)
     }
 
-    @Test fun signIn() = shot("17-sign-in") { SignInContent(SignInUi(), showDev = false, onGoogle = {}, onDevSend = {}, onDevToken = {}, onDevVerify = {}) }
+    @Test fun signIn() = shot("17-sign-in") { SignInContent(SignInUi()) }
+
+    @Test fun signInRegister() = shot("56-sign-in-register") {
+        SignInContent(
+            SignInUi(
+                mode = AuthMode.REGISTER,
+                username = "Kestrel99",
+                usernameStatus = UsernameStatus.Available("Kestrel99", "Username available"),
+            ),
+        )
+    }
+
+    @Test fun signInRecover() = shot("57-sign-in-recover") {
+        SignInContent(SignInUi(mode = AuthMode.RECOVER, username = "Kestrel99"))
+    }
 
     @Test fun onboardingProfile() = shot("18-onboarding-profile") { onboarding(OnbUi(username = "Kestrel", birthYear = "1996")) }
 

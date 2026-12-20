@@ -1,0 +1,233 @@
+# Manual confirmation-gated reset for STAGING user data ONLY (`rank-zero-staging`).
+# Defaults to `dry-run` (read-only table inspection and row counts).
+# Never targets production. Never deletes schema, indexes, d1_migrations, KV, queues, or secrets.
+name: Reset staging user data
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run (read-only scope check) or execute-reset (permanent deletion)"
+        type: choice
+        required: true
+        default: dry-run
+        options:
+          - dry-run
+          - execute-reset
+      confirm:
+        description: 'Type "RESET STAGING USER DATA" only when mode is execute-reset'
+        required: false
+        default: ""
+
+concurrency:
+  group: reset-rank-zero-staging-data
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reset-staging:
+    name: Staging D1 user-data scope & reset
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      RESET_MODE: ${{ inputs.mode }}
+      RESET_CONFIRM: ${{ inputs.confirm }}
+      STAGING_DB_NAME: rank-zero-staging
+      STAGING_KV_NAMESPACE_ID: 9433f935562c474991b2575c206c515c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Check credentials & confirmation gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN secret or CLOUDFLARE_ACCOUNT_ID variable in the production environment."
+            exit 1
+          fi
+          if [ "$RESET_MODE" = "execute-reset" ] && [ "$RESET_CONFIRM" != "RESET STAGING USER DATA" ]; then
+            echo "::error::Refusing to execute reset without exact confirmation string: RESET STAGING USER DATA"
+            exit 1
+          fi
+          echo "Target D1 database: $STAGING_DB_NAME (mode=$RESET_MODE)"
+      - run: npm ci
+      - name: Inspect staging scope (and delete only when confirmed)
+        run: |
+          node --input-type=module <<'EOF'
+          import { execFileSync } from "node:child_process";
+          import fs from "node:fs";
+
+          const mode = process.env.RESET_MODE;
+          const confirm = process.env.RESET_CONFIRM;
+          const isExecute = mode === "execute-reset" && confirm === "RESET STAGING USER DATA";
+
+          // Explicit FK-safe deletion order for user/player/auth/party tables ONLY.
+          const ALLOWLIST = [
+            "quest_exercises",
+            "daily_quests",
+            "checkins",
+            "awakening_results",
+            "track_progress",
+            "personal_bests",
+            "xp_events",
+            "player_stats",
+            "rank_history",
+            "player_titles",
+            "sync_ops",
+            "ai_generations",
+            "rift_hits",
+            "rifts",
+            "party_members",
+            "chat_authors",
+            "blocks",
+            "reports",
+            "match_queue",
+            "parties",
+            "refresh_tokens",
+            "magic_links",
+            "auth_identities",
+            "password_credentials",
+            "profiles",
+            "player_settings",
+            "users",
+          ];
+
+          function d1Query(command) {
+            const raw = execFileSync(
+              "npx",
+              ["wrangler", "d1", "execute", "DB", "--remote", "--env", "staging", "--json", "--command", command],
+              { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+            );
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed) || parsed.some((r) => r.success === false)) {
+              throw new Error(`D1 query failed: ${raw}`);
+            }
+            return parsed;
+          }
+
+          function tableCounts(tables) {
+            const counts = {};
+            for (const table of tables) {
+              const res = d1Query(`SELECT COUNT(*) AS n FROM "${table}";`);
+              counts[table] = Number(res[0]?.results?.[0]?.n ?? 0);
+            }
+            return counts;
+          }
+
+          const masterRes = d1Query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;",
+          );
+          const allTables = (masterRes[0]?.results ?? []).map((r) => String(r.name));
+          const internalPrefixes = ["sqlite_", "_cf_"];
+          const isInternal = (name) =>
+            name === "d1_migrations" || internalPrefixes.some((p) => name.startsWith(p));
+
+          const userTablesPresent = allTables.filter((name) => !isInternal(name));
+          const unexpected = userTablesPresent.filter((name) => !ALLOWLIST.includes(name));
+          if (unexpected.length > 0) {
+            throw new Error(`Unexpected non-allowlisted tables in staging D1: ${unexpected.join(", ")}`);
+          }
+
+          const orderedPresent = ALLOWLIST.filter((name) => userTablesPresent.includes(name));
+          const migrationsBefore = allTables.includes("d1_migrations")
+            ? Number(d1Query("SELECT COUNT(*) AS n FROM d1_migrations;")[0]?.results?.[0]?.n ?? 0)
+            : 0;
+
+          const before = tableCounts(orderedPresent);
+          const totalBefore = Object.values(before).reduce((a, b) => a + b, 0);
+
+          let partyRoomIds = [];
+          if (orderedPresent.includes("parties") && orderedPresent.includes("chat_authors")) {
+            const rooms = d1Query(
+              "SELECT DISTINCT party_id FROM chat_authors UNION SELECT id AS party_id FROM parties;",
+            );
+            partyRoomIds = (rooms[0]?.results ?? []).map((r) => String(r.party_id));
+          } else if (orderedPresent.includes("parties")) {
+            const rooms = d1Query("SELECT id AS party_id FROM parties;");
+            partyRoomIds = (rooms[0]?.results ?? []).map((r) => String(r.party_id));
+          }
+
+          // Read-only KV key count check (never mutated).
+          let kvKeyCount = "unknown";
+          try {
+            const kvRaw = execFileSync(
+              "npx",
+              ["wrangler", "kv", "key", "list", "--namespace-id", process.env.STAGING_KV_NAMESPACE_ID, "--remote"],
+              { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+            );
+            const kvKeys = JSON.parse(kvRaw);
+            kvKeyCount = Array.isArray(kvKeys) ? String(kvKeys.length) : "unknown";
+          } catch (err) {
+            kvKeyCount = `check-skipped (${err.message.split("\n")[0]})`;
+          }
+
+          const lines = [
+            `# Staging D1 Reset Report (${mode})`,
+            "",
+            `- **Database:** \`${process.env.STAGING_DB_NAME}\` (staging ONLY)`,
+            `- **Preserved:** schema, indexes, \`d1_migrations\` (${migrationsBefore} rows), \`CONFIG_KV\` (${kvKeyCount} keys), \`AI_QUEUE\`, secrets, Worker bindings`,
+            `- **Durable Object PartyRoom IDs referenced:** ${partyRoomIds.length}${partyRoomIds.length ? ` (${partyRoomIds.join(", ")})` : ""}`,
+            `- **Total rows in scope:** ${totalBefore}`,
+            "",
+            "| Table | Rows before |",
+            "| --- | ---: |",
+            ...orderedPresent.map((t) => `| \`${t}\` | ${before[t]} |`),
+          ];
+
+          if (!isExecute) {
+            lines.push("", "> Dry-run only. No data was modified or deleted.");
+            const md = lines.join("\n");
+            console.log(md);
+            if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
+            process.exit(0);
+          }
+
+          // Execute FK-safe DELETE statements against staging D1 ONLY.
+          const sql = orderedPresent.map((t) => `DELETE FROM "${t}";`).join("\n");
+          fs.writeFileSync("/tmp/reset-staging.sql", sql + "\n", "utf8");
+          execFileSync(
+            "npx",
+            ["wrangler", "d1", "execute", "DB", "--remote", "--env", "staging", "--file", "/tmp/reset-staging.sql"],
+            { stdio: "inherit" },
+          );
+          fs.unlinkSync("/tmp/reset-staging.sql");
+
+          const after = tableCounts(orderedPresent);
+          const totalAfter = Object.values(after).reduce((a, b) => a + b, 0);
+          const migrationsAfter = allTables.includes("d1_migrations")
+            ? Number(d1Query("SELECT COUNT(*) AS n FROM d1_migrations;")[0]?.results?.[0]?.n ?? 0)
+            : 0;
+
+          lines.push(
+            "",
+            "## Post-reset verification",
+            "",
+            `- **Total rows after reset:** ${totalAfter}`,
+            `- **\`d1_migrations\` after reset:** ${migrationsAfter} (was ${migrationsBefore})`,
+            "",
+            "| Table | Rows after |",
+            "| --- | ---: |",
+            ...orderedPresent.map((t) => `| \`${t}\` | ${after[t]} |`),
+          );
+
+          const md = lines.join("\n");
+          console.log(md);
+          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
+
+          if (totalAfter !== 0 || migrationsAfter !== migrationsBefore) {
+            throw new Error(`Post-reset assertion failed: totalAfter=${totalAfter}, migrations=${migrationsBefore}->${migrationsAfter}`);
+          }
+          EOF

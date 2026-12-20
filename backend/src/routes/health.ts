@@ -8,7 +8,11 @@ export const HealthResponseSchema = z
     service: z.literal("rank-zero-api"),
     env: z.string().openapi({ example: "staging" }),
     db: z.enum(["ok", "error"]),
-    features: z.object({ ai: z.boolean().openapi({ description: "Whether AI quest features are switched on" }) }),
+    features: z.object({
+      ai: z.boolean().openapi({ description: "Whether AI quest features are switched on" }),
+      passwordAuth: z.boolean().openapi({ description: "Whether temporary username/password auth is enabled" }),
+      googleAuth: z.boolean().openapi({ description: "Whether Google Sign-In is enabled" }),
+    }),
     time: z.string().openapi({ example: "2026-12-08T12:00:00.000Z" }),
   })
   .openapi("HealthResponse");
@@ -37,7 +41,11 @@ export const healthRoutes = new OpenAPIHono<AppBindings>().openapi(route, async 
     service: "rank-zero-api" as const,
     env: c.env.APP_ENV,
     db,
-    features: { ai: isAiEnabled(c.env) },
+    features: {
+      ai: isAiEnabled(c.env),
+      passwordAuth: c.env.PASSWORD_AUTH_ENABLED === "true",
+      googleAuth: c.env.GOOGLE_AUTH_ENABLED === "true",
+    },
     time: new Date().toISOString(),
   };
   return db === "ok" ? c.json(body, 200) : c.json(body, 503);

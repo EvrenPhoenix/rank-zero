@@ -71,8 +71,8 @@ internal enum class ActionTone { PRIMARY, SECONDARY, DANGER }
  * 160dp minimum width, so two can share a row.
  */
 @Composable
-internal fun DialogButton(text: String, onClick: () -> Unit, tone: ActionTone, modifier: Modifier = Modifier) {
-    PillButton(text, onClick, modifier, enabled = true, loading = false, primary = tone == ActionTone.PRIMARY, minWidth = 0.dp, danger = tone == ActionTone.DANGER)
+internal fun DialogButton(text: String, onClick: () -> Unit, tone: ActionTone, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    PillButton(text, onClick, modifier, enabled = enabled, loading = false, primary = tone == ActionTone.PRIMARY, minWidth = 0.dp, danger = tone == ActionTone.DANGER)
 }
 
 @Composable
