@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a bug, crash, or unexpected behaviour in Rank Zero.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security vulnerabilities or exposed secrets, **do not open an issue** — follow [SECURITY.md](../../SECURITY.md).
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Release tag or APK version (e.g. `v0.1.0`)
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Android version & device
+      description: Device model and Android OS version
+      placeholder: Pixel 8 · Android 16
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Sign-in / Onboarding / Awakening
+        - Today / Daily Quests / Offline Sync
+        - Exercise / Rest & Hold Timers
+        - Status / Ranks / Titles
+        - Party / Rift / Live Chat / Matchmaking
+        - Settings / Reminders / Export & Delete
+        - Backend Worker / API
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behaviour
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or notes (optional)
+      description: Do not paste personal health notes, emails, or tokens.

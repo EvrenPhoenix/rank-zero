@@ -1,19 +1,90 @@
-Rank Zero — Proprietary Software
+Rank Zero — Proprietary Software License
 Copyright © 2026 Evren Phoenix. All rights reserved.
 
-You may view and study the original Rank Zero source code and documentation
-in this public repository for demonstration and portfolio purposes.
+1. Ownership and Intellectual Property
+Evren Phoenix ("the Copyright Holder") retains all right, title, and interest in
+and to Rank Zero, including but not limited to all original source code,
+compiled binaries (APKs, AABs, and Worker bundles), the "Obsidian" UI/UX design
+system, visual assets, icons and brand materials (including docs/brand/),
+procedural and vector artwork, game configuration and progression ladders,
+original terminology ("Rank Zero", "Everyone starts at zero.", "Challenger",
+"Rift"), schemas, test vectors, and documentation (collectively, "the Software").
+No ownership rights or licences are transferred to you except as expressly set
+out below.
 
-Unless otherwise permitted below, you must obtain prior written permission
-from the copyright holder to copy, modify, redistribute, sublicense, sell
-or otherwise commercially exploit these materials, in whole or in part,
-or to incorporate them into another project or product.
+2. Permitted Use
+Subject to full compliance with this Licence, you are granted a limited,
+revocable, non-exclusive, non-transferable permission to:
+  (a) view and study the source code and documentation displayed in this public
+      GitHub repository for personal, educational, and portfolio-review purposes;
+      and
+  (b) download, install, and use official, unmodified Rank Zero binaries
+      distributed directly by the Copyright Holder (via GitHub Releases or
+      authorised app stores) for personal, non-commercial use.
 
-This notice does not restrict rights granted by applicable law or GitHub's
-Terms of Service, including the right to fork this repository on GitHub.
-It does not revoke or limit rights previously granted under the MIT licence
-or any other existing licence. Third-party materials remain subject to
-their respective licences.
+3. Prohibited Uses
+Except as expressly permitted by Section 2, Section 5, Section 6, or mandatory
+applicable law, you must NOT, without prior written permission from the
+Copyright Holder:
+  (a) Copying: copy, reproduce, scrape, or mirror any portion of the Software or
+      its assets outside GitHub's built-in viewing and forking features.
+  (b) Modification and Reverse Engineering: modify, adapt, translate, build
+      derivative works from, decompile, disassemble, or reverse engineer any
+      portion of the Software or its distributed binaries.
+  (c) Redistribution: redistribute, publish, host, repackage, sublicense, or
+      mirror source code, assets, or binaries — including uploading Rank Zero
+      APKs or AABs to third-party app stores, APK mirrors, or download sites.
+  (d) Commercial Exploitation: sell, rent, lease, monetise, offer as a hosted or
+      SaaS service (including deploying the Cloudflare Worker backend for third
+      parties), or incorporate any portion of the Software into another product,
+      application, or commercial service.
+  (e) Rebranding and Passing Off: rebrand, white-label, remove or alter any
+      copyright, authorship, or licence notice, or use the "Rank Zero" name,
+      tagline, logo, app icon, or the Copyright Holder's name to pass off
+      another project or imply affiliation or endorsement.
+  (f) Automated Model Training: use the proprietary source code, visual assets,
+      or documentation to train, fine-tune, or evaluate third-party AI or
+      machine-learning models without prior written consent.
 
-For licensing, partnerships or commercial enquiries, contact Evren Phoenix
-via https://github.com/EvrenPhoenix.
+4. Attribution and Preservation of Notices
+Any permitted quotation, legally authorised reproduction, or GitHub fork must
+preserve all copyright, authorship ("Evren Phoenix"), trademark, and licence
+notices intact, and must clearly attribute Rank Zero to Evren Phoenix
+(https://github.com/EvrenPhoenix/rank-zero).
+
+5. GitHub Terms of Service and Statutory Rights
+Nothing in this Licence restricts rights granted by mandatory applicable law or
+GitHub's Terms of Service, including your right to view and fork this
+repository on GitHub. Forking this repository on GitHub does not grant any
+additional licence to copy, modify, redistribute, deploy, or commercially
+exploit the Software outside GitHub's Terms of Service.
+
+6. Historical Licence Boundary (Non-Retroactivity)
+Commits from ebbfad5 (17 December 2026) up to and immediately prior to commit
+ede85a3 (19 December 2026) were previously distributed under the MIT License.
+Rights lawfully obtained by recipients under those specific historical commits
+are not retroactively revoked and remain governed by the MIT License text
+contained in those commits. All commits, modifications, additions, assets,
+documentation, and compiled binaries from commit ede85a3 onward are governed
+exclusively by this Proprietary Software License.
+
+7. Third-Party Software
+Rank Zero incorporates third-party open-source libraries and tooling, each of
+which remains licensed exclusively under its own terms and is not restricted by
+this Licence. See THIRD_PARTY_NOTICES.md for attributions and licence summaries.
+
+8. Disclaimer of Warranty, Liability, and Health Notice
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT
+PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE
+FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Health Notice: Rank Zero is a fitness game and is not medical advice. Stop
+immediately if you experience pain, and consult a qualified healthcare
+professional before starting or modifying an exercise programme.
+
+9. Licensing, Permissions, and Commercial Enquiries
+For written permission, commercial licensing, partnerships, or takedown/brand
+enquiries, contact Evren Phoenix via https://github.com/EvrenPhoenix.

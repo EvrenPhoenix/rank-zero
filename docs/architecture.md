@@ -7,8 +7,8 @@ Android app (Compose, offline-first)          Cloudflare
 │ core:designsystem (theme, UI) │           │  ├─ D1 (SQLite): players, quests │
 │ core:data (Room, Retrofit)    │           │  ├─ KV: config overrides, caches │
 │ core:domain (pure Kotlin)     │           │  ├─ Cron + Queue (AI tuning)     │
-└───────────────────────────────┘           │  ├─ Durable Objects (Phase 2/3)  │
-            ▲                               │  └─ AI via NVIDIA (off for now)  │
+└───────────────────────────────┘           │  ├─ Durable Objects (PartyRoom)    │
+            ▲                               │  └─ AI via NVIDIA (opt-in/stg)   │
             │ shared/ (contracts)           └──────────────────────────────────┘
             └── game-config · test-vectors · openapi
 ```
@@ -28,7 +28,7 @@ Android app (Compose, offline-first)          Cloudflare
 - `migrations/`: D1 SQL migrations (STRICT tables, epoch-ms timestamps, local dates as `YYYY-MM-DD`). Never edit a shipped migration.
 - Tests run inside the real Workers runtime (`@cloudflare/vitest-plugin`) against migrated D1/KV.
 
-### Endpoints (Phase 1)
+### Endpoints
 Full contract: `shared/openapi/openapi.json` (also served at `/openapi.json`).
 
 | Area | Routes |
@@ -37,6 +37,7 @@ Full contract: `shared/openapi/openapi.json` (also served at `/openapi.json`).
 | Auth (rate-limited) | `POST /v1/auth/google`, `/v1/auth/refresh`, `/v1/auth/logout`; dev/staging only: `/v1/auth/magic-link`, `/v1/auth/magic-link/verify` |
 | Me | `GET /v1/me`, `PUT /v1/me/profile`, `PUT /v1/me/settings`, `PUT /v1/me/timezone`, `PUT /v1/me/title`, `GET /v1/me/export`, `DELETE /v1/me` |
 | Game | `POST /v1/awakening`, `GET /v1/status`, `GET /v1/quests`, `POST /v1/sync`, `GET /v1/titles` |
+| Party & Social | `POST/GET /v1/party`, `/v1/party/join`, `/v1/party/leave`, `/v1/party/invite/renew`, `DELETE /v1/party/members/{userId}`, `POST/DELETE /v1/party/match`, `GET/POST /v1/party/chat`, `GET /v1/party/chat/ws`, `POST /v1/party/chat/{id}/report`, `GET/PUT/DELETE /v1/blocks` |
 
 ### AI-tuned quests (Phase 1.5, [ADR-0013](decisions/0013-ai-quests.md))
 The rule engine always writes the quest first. When AI is on, it tunes the quest in the background:
@@ -53,10 +54,11 @@ Game state lives in D1 (`track_progress`, `daily_quests` + `quest_exercises`, `x
 - `build-logic/`: convention plugins (`rankzero.android.application/library/compose`, `rankzero.hilt`, `rankzero.jvm.library`) and the game-strings generator.
 - `core:domain`: pure Kotlin/JVM, fastest tests.
 - `core:data`: Retrofit + kotlinx.serialization, Room (schemas exported to `core/data/schemas`), repositories, Hilt module.
-- `core:designsystem`: dark-only theme, `SystemWindow`, `GlowButton`, `EnergyBar`, `StatRow`, `RankBadge`, generated game strings.
+- `core:designsystem`: dark-only Obsidian theme, `SystemWindow`, `GlowButton`, `EnergyBar`, `StatRow`, `RankBadge`, generated game strings.
 - `core:data` also holds sessions (Keystore-encrypted refresh token, refresh on 401), the offline outbox + `SyncWorker`, and the bundled game config (ADR-0012).
+- `baselineprofile`: Macrobenchmark module used on demand by CI to record the app's baseline profile into `app/src/main/generated/baselineProfiles/`.
 - `app`: root navigation (intro → sign-in → onboarding → Awakening → tabs), feature screens (`feature/*`), reminders (`notifications/`). Feature modules can be split out when they grow.
 - Min SDK 26, target/compile SDK 37 (compile 37.1).
 
 ## Data model
-See `backend/migrations/0001_init.sql` (Phase 0/1 tables): users, auth identities, magic links (dev/staging only), rotating refresh tokens, profiles, player settings, Awakening results, track progress, daily quests + exercises, check-ins, XP ledger, player stats, rank history, titles, sync ops. Later migrations: `0002`-`0003` (Phase 1 game state), `0004` (`ai_generations` log, `quest_exercises.adapted`), `0005` (`player_settings.ai_tuning_at`: AI opt-in).
+See `backend/migrations/0001_init.sql` (Phase 0/1 tables): users, auth identities, magic links (dev/staging only), rotating refresh tokens, profiles, player settings, Awakening results, track progress, daily quests + exercises, check-ins, XP ledger, player stats, rank history, titles, sync ops. Later migrations: `0002`–`0003` (Phase 1 game state), `0004` (`ai_generations` log, `quest_exercises.adapted`), `0005` (`player_settings.ai_tuning_at`: AI opt-in), `0006` (parties and invites), `0007` (weekly Rifts), `0008` (party chat, blocks, reports), `0009` (18+ matchmaking), `0010` (`ai_personal_at`: AI Personalisation opt-in), `0011` (Rank F starting rank), `0012` (`sync_ops.events_json` replay receipts), `0013` (`rifts.cleared_by` atomic clear claim).

@@ -1,0 +1,149 @@
+# Automated GitHub Release workflow.
+# Triggered by pushing a semver tag (e.g. v0.1.1) or running manually from Actions -> Release.
+# Publishes signed rank-zero.apk (canonical URL for /releases/latest/download/rank-zero.apk),
+# versioned rank-zero-<tag>.apk, and SHA256SUMS.txt.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v0.1.1)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as prerelease (does not update /releases/latest)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: github-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  STAGING_API_BASE_URL: https://rank-zero-api-staging.assistant-service.workers.dev/
+
+jobs:
+  release:
+    name: Build, verify & publish GitHub Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Resolve and validate tag
+        id: meta
+        working-directory: .
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid semver tag '$TAG'. Expected format like v0.1.1 or v0.2.0-beta.1."
+            exit 1
+          fi
+          IS_PRE="false"
+          if [ "$INPUT_PRERELEASE" = "true" ] || [[ "$TAG" == *-* ]]; then
+            IS_PRE="true"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
+          echo "version_code=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Restore upload keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RZ_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RZ_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::RZ_UPLOAD_KEYSTORE_BASE64 and RZ_UPLOAD_KEYSTORE_PASSWORD are required to publish a signed release."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "path=$RUNNER_TEMP/upload.jks" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release AAB and optimised APK
+        run: ./gradlew :app:bundleRelease :app:assembleStaging --console=plain
+        env:
+          RZ_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          RZ_API_BASE_URL: ${{ env.STAGING_API_BASE_URL }}
+          RZ_UPLOAD_KEYSTORE: ${{ steps.keystore.outputs.path }}
+          RZ_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.RZ_UPLOAD_KEYSTORE_PASSWORD }}
+
+      - name: Verify APK game strings and signatures
+        run: |
+          APK=$(ls app/build/outputs/apk/staging/*.apk | head -n 1)
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -n 1)
+          ../scripts/check-apk-game-strings.sh "$APK"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+          jarsigner -verify "$AAB" | tail -n 1
+
+      - name: Stage release assets and checksums
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          APK=$(ls app/build/outputs/apk/staging/*.apk | head -n 1)
+          mkdir -p "$RUNNER_TEMP/release"
+          cp "$APK" "$RUNNER_TEMP/release/rank-zero.apk"
+          cp "$APK" "$RUNNER_TEMP/release/rank-zero-${TAG}.apk"
+          (cd "$RUNNER_TEMP/release" && sha256sum rank-zero.apk "rank-zero-${TAG}.apk" > SHA256SUMS.txt)
+          cat "$RUNNER_TEMP/release/SHA256SUMS.txt"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rank-zero-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          IS_PRE: ${{ steps.meta.outputs.prerelease }}
+          SHA: ${{ github.sha }}
+        run: |
+          FLAGS=(--target "$SHA" --title "Rank Zero ${TAG}" --generate-notes)
+          if [ "$IS_PRE" = "true" ]; then
+            FLAGS+=(--prerelease)
+          else
+            FLAGS+=(--latest)
+          fi
+          gh release create "$TAG" "${FLAGS[@]}" \
+            "$RUNNER_TEMP/release/rank-zero.apk" \
+            "$RUNNER_TEMP/release/rank-zero-${TAG}.apk" \
+            "$RUNNER_TEMP/release/SHA256SUMS.txt"
