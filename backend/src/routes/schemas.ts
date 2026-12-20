@@ -109,6 +109,8 @@ export const MeSchema = z
   .object({
     userId: z.string(),
     email: z.string().nullable(),
+    accountUsername: z.string().nullable(),
+    authMethod: z.enum(["password", "google", "email"]).nullable(),
     profile: ProfileSchema.nullable(),
     settings: SettingsSchema.nullable(),
     awakened: z.boolean(),

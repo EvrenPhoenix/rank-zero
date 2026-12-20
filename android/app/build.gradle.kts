@@ -151,9 +151,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services)
-    implementation(libs.googleid)
+    // Temporarily removed while username + dual-password testing auth replaces Google Sign-In.
+    // Re-add androidx.credentials, androidx.credentials.play.services and googleid to reinstate Google auth.
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
@@ -164,5 +163,7 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.room.runtime) // WriteTransactionTest opens an in-memory database
+    testImplementation(libs.okhttp) // SignInViewModelTest implements RankZeroApi directly
+    testImplementation(libs.retrofit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

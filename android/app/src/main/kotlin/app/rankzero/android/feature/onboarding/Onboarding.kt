@@ -85,6 +85,7 @@ enum class OnbStep { PROFILE, GOALS, LIMITS, SCHEDULE, SAFETY }
 data class OnbUi(
     val step: OnbStep = OnbStep.PROFILE,
     val username: String = "",
+    val usernameLocked: Boolean = false,
     val birthYear: String = "",
     val avatarId: String = "a01",
     val goals: Set<String> = setOf("habit"),
@@ -110,7 +111,19 @@ class OnboardingViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val me = player.cachedMe()
-            if (me?.profile != null) _ui.update { it.copy(step = OnbStep.GOALS, username = me.profile!!.username, avatarId = me.profile!!.avatarId) }
+            when {
+                me?.profile != null -> _ui.update {
+                    it.copy(
+                        step = OnbStep.GOALS,
+                        username = me.profile!!.username,
+                        usernameLocked = me.authMethod == "password",
+                        avatarId = me.profile!!.avatarId,
+                    )
+                }
+                me?.accountUsername != null -> _ui.update {
+                    it.copy(username = me.accountUsername!!, usernameLocked = true)
+                }
+            }
         }
     }
 
@@ -125,6 +138,12 @@ class OnboardingViewModel @Inject constructor(
         if (s.busy) return
         when (s.step) {
             OnbStep.PROFILE -> {
+                if (!s.usernameLocked) {
+                    app.rankzero.android.feature.auth.AuthValidation.validateUsername(s.username)?.let { msg ->
+                        _ui.update { it.copy(error = msg) }
+                        return
+                    }
+                }
                 val year = s.birthYear.toIntOrNull()
                 if (year == null || year !in 1900..java.time.Year.now().value) {
                     _ui.update { it.copy(error = "Enter your birth year") }
@@ -189,7 +208,14 @@ internal fun OnboardingContent(
         StepProgress(stringResource(R.string.onb_step, ui.step.ordinal + 1, OnbStep.entries.size), ui.step.ordinal + 1, OnbStep.entries.size)
         when (ui.step) {
             OnbStep.PROFILE -> SystemWindow(label = stringResource(R.string.onb_profile_title)) {
-                RzTextField(ui.username, { v -> onEdit { it.copy(username = v.take(20)) } }, stringResource(R.string.onb_username), Modifier.fillMaxWidth(), supportingText = stringResource(R.string.onb_username_help))
+                RzTextField(
+                    ui.username,
+                    { v -> if (!ui.usernameLocked) onEdit { it.copy(username = v.take(20)) } },
+                    stringResource(R.string.onb_username),
+                    Modifier.fillMaxWidth(),
+                    enabled = !ui.usernameLocked,
+                    supportingText = stringResource(if (ui.usernameLocked) R.string.onb_username_locked else R.string.onb_username_help),
+                )
                 RzTextField(ui.birthYear, { v -> onEdit { it.copy(birthYear = v.filter(Char::isDigit).take(4)) } }, stringResource(R.string.onb_birth_year), Modifier.fillMaxWidth(), numeric = true, supportingText = stringResource(R.string.onb_age_note))
                 Text(stringResource(R.string.onb_avatar), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
                 // Even rows of six (of four on narrow phones), so the grid never ends ragged.

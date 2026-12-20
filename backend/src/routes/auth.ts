@@ -1,12 +1,18 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { randomToken, sha256Hex, uuid } from "../lib/auth/crypto";
-import { PURGE_AFTER_MS } from "../jobs/cleanup";
 import { verifyGoogleIdToken } from "../lib/auth/google";
 import { issueTokens, revokeByToken, rotateRefreshToken } from "../lib/auth/session";
 import { emailSenderFor } from "../lib/email";
 import { AppError, ErrorResponseSchema, isUniqueError } from "../lib/errors";
 import type { AppBindings } from "../lib/types";
 import { rateLimit } from "../middleware/rate-limit";
+import {
+  checkUsernameAvailability,
+  deletedAccountMessage,
+  loginWithPassword,
+  registerWithPassword,
+  resetAccountPassword,
+} from "../services/password-auth";
 import { TokenPairSchema } from "./schemas";
 
 const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
@@ -14,21 +20,19 @@ const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json
 const errors = {
   400: { description: "Bad request", ...json(ErrorResponseSchema) },
   401: { description: "Not signed in", ...json(ErrorResponseSchema) },
+  403: { description: "Forbidden", ...json(ErrorResponseSchema) },
+  404: { description: "Disabled on this server", ...json(ErrorResponseSchema) },
+  409: { description: "Conflict", ...json(ErrorResponseSchema) },
   429: { description: "Too many requests", ...json(ErrorResponseSchema) },
 };
-
-/** Find or create the user behind an identity (Google sub, or email for magic links). */
-const DAY_MS = 24 * 3600 * 1000;
 
 /**
  * A deleted account can't sign in until the daily cleanup erases it (30 days
  * on, at its next run), so the person learns when they can start again.
  */
-export function deletedMessage(deletedAt: number, now: number): string {
-  const days = Math.max(1, Math.ceil((deletedAt + PURGE_AFTER_MS - now) / DAY_MS) + 1);
-  return `This account was deleted. It is erased within ${days} day${days === 1 ? "" : "s"}; after that you can start again with the same sign-in.`;
-}
+export { deletedAccountMessage as deletedMessage };
 
+/** Find or create the user behind an identity (Google sub, or email for magic links). */
 async function userFor(
   env: Env,
   provider: "google" | "email",
@@ -42,7 +46,7 @@ async function userFor(
     .bind(provider, subject)
     .first<{ user_id: string; deleted_at: number | null }>();
   if (found) {
-    if (found.deleted_at !== null) throw new AppError("forbidden", deletedMessage(found.deleted_at, Date.now()));
+    if (found.deleted_at !== null) throw new AppError("forbidden", deletedAccountMessage(found.deleted_at, Date.now()));
     return { userId: found.user_id, isNew: false };
   }
   const userId = uuid();
@@ -63,11 +67,82 @@ async function userFor(
   return { userId, isNew: true };
 }
 
+const UsernameAvailabilitySchema = z
+  .object({
+    username: z.string(),
+    available: z.boolean(),
+    valid: z.boolean(),
+    message: z.string(),
+  })
+  .openapi("UsernameAvailability");
+
+const usernameAvailable = createRoute({
+  method: "get",
+  path: "/v1/auth/username-available",
+  tags: ["auth"],
+  summary: "Check if a username is valid and available (case-insensitive uniqueness)",
+  request: { query: z.object({ username: z.string().min(1).max(40) }) },
+  responses: { 200: { description: "Availability status", ...json(UsernameAvailabilitySchema) }, ...errors },
+});
+
+const registerPassword = createRoute({
+  method: "post",
+  path: "/v1/auth/register",
+  tags: ["auth"],
+  summary: "Create a temporary testing account with a username, account password and ownership password",
+  request: {
+    body: json(
+      z.object({
+        username: z.string().min(1).max(40),
+        accountPassword: z.string().min(1).max(128),
+        ownershipPassword: z.string().min(1).max(128),
+      }),
+    ),
+  },
+  responses: { 201: { description: "Account created and signed in", ...json(TokenPairSchema) }, ...errors },
+});
+
+const loginPassword = createRoute({
+  method: "post",
+  path: "/v1/auth/login",
+  tags: ["auth"],
+  summary: "Sign in with username (case-insensitive) and account password",
+  request: {
+    body: json(
+      z.object({
+        username: z.string().min(1).max(40),
+        accountPassword: z.string().min(1).max(128),
+      }),
+    ),
+  },
+  responses: { 200: { description: "Signed in", ...json(TokenPairSchema) }, ...errors },
+});
+
+const resetPassword = createRoute({
+  method: "post",
+  path: "/v1/auth/reset-password",
+  tags: ["auth"],
+  summary: "Reset the account password using the ownership password (revokes all existing sessions)",
+  request: {
+    body: json(
+      z.object({
+        username: z.string().min(1).max(40),
+        ownershipPassword: z.string().min(1).max(128),
+        newAccountPassword: z.string().min(1).max(128),
+      }),
+    ),
+  },
+  responses: {
+    200: { description: "Account password reset", ...json(z.object({ reset: z.literal(true) })) },
+    ...errors,
+  },
+});
+
 const google = createRoute({
   method: "post",
   path: "/v1/auth/google",
   tags: ["auth"],
-  summary: "Sign in with a Google ID token (Android Credential Manager)",
+  summary: "Sign in with a Google ID token (Android Credential Manager; temporarily disabled)",
   request: { body: json(z.object({ idToken: z.string().min(20).max(8192) })) },
   responses: { 200: { description: "Signed in", ...json(TokenPairSchema) }, ...errors },
 });
@@ -76,14 +151,13 @@ const magicStart = createRoute({
   method: "post",
   path: "/v1/auth/magic-link",
   tags: ["auth"],
-  summary: "Dev/staging only: send a sign-in link (written to the server log; no email provider yet)",
+  summary: "Dev only: send a sign-in link (written to the server log; no email provider yet)",
   request: { body: json(z.object({ email: z.string().email().max(254) })) },
   responses: {
     202: {
       description: "Link sent (logged)",
       ...json(z.object({ sent: z.literal(true), devToken: z.string().optional() })),
     },
-    404: { description: "Disabled on this server", ...json(ErrorResponseSchema) },
     ...errors,
   },
 });
@@ -92,11 +166,10 @@ const magicVerify = createRoute({
   method: "post",
   path: "/v1/auth/magic-link/verify",
   tags: ["auth"],
-  summary: "Dev/staging only: exchange a magic-link token for a session",
+  summary: "Dev only: exchange a magic-link token for a session",
   request: { body: json(z.object({ token: z.string().min(20).max(200) })) },
   responses: {
     200: { description: "Signed in", ...json(TokenPairSchema) },
-    404: { description: "Disabled", ...json(ErrorResponseSchema) },
     ...errors,
   },
 });
@@ -120,9 +193,54 @@ const logout = createRoute({
 });
 
 export const authRoutes = new OpenAPIHono<AppBindings>();
-authRoutes.use("/v1/auth/*", rateLimit("RL_AUTH"));
+
+// Real-time username availability checks get the higher social rate limit (30/min per IP);
+// all mutating authentication routes keep the strict RL_AUTH limit (10/min per IP).
+authRoutes.use("/v1/auth/username-available", rateLimit("RL_SOCIAL"));
+for (const path of [
+  "/v1/auth/register",
+  "/v1/auth/login",
+  "/v1/auth/reset-password",
+  "/v1/auth/google",
+  "/v1/auth/magic-link",
+  "/v1/auth/magic-link/verify",
+  "/v1/auth/refresh",
+  "/v1/auth/logout",
+]) {
+  authRoutes.use(path, rateLimit("RL_AUTH"));
+}
+
+function requirePasswordAuth(env: Env): void {
+  if (env.PASSWORD_AUTH_ENABLED !== "true") {
+    throw new AppError("not_found", "Username authentication is disabled.");
+  }
+}
+
+authRoutes.openapi(usernameAvailable, async (c) => {
+  requirePasswordAuth(c.env);
+  const { username } = c.req.valid("query");
+  return c.json(await checkUsernameAvailability(c.env, username), 200);
+});
+
+authRoutes.openapi(registerPassword, async (c) => {
+  requirePasswordAuth(c.env);
+  return c.json(await registerWithPassword(c.env, c.req.valid("json")), 201);
+});
+
+authRoutes.openapi(loginPassword, async (c) => {
+  requirePasswordAuth(c.env);
+  return c.json(await loginWithPassword(c.env, c.req.valid("json")), 200);
+});
+
+authRoutes.openapi(resetPassword, async (c) => {
+  requirePasswordAuth(c.env);
+  return c.json(await resetAccountPassword(c.env, c.req.valid("json")), 200);
+});
 
 authRoutes.openapi(google, async (c) => {
+  if (c.env.GOOGLE_AUTH_ENABLED !== "true") {
+    throw new AppError("not_found", "Google sign-in is temporarily disabled.");
+  }
   const { idToken } = c.req.valid("json");
   const id = await verifyGoogleIdToken(idToken, c.env.GOOGLE_WEB_CLIENT_ID);
   const { userId, isNew } = await userFor(c.env, "google", id.sub, id.email);

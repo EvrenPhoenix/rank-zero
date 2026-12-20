@@ -47,6 +47,7 @@ fun SystemDialog(
     text: String? = null,
     confirmLabel: String? = null,
     onConfirm: () -> Unit = {},
+    confirmEnabled: Boolean = true,
     destructive: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -75,7 +76,7 @@ fun SystemDialog(
                 Modifier.padding(top = 8.dp),
                 safe = { DialogButton(dismissLabel, onDismiss, ActionTone.SECONDARY) },
                 main = confirmLabel?.let { label ->
-                    { DialogButton(label, onConfirm, if (destructive) ActionTone.DANGER else ActionTone.PRIMARY) }
+                    { DialogButton(label, onConfirm, if (destructive) ActionTone.DANGER else ActionTone.PRIMARY, enabled = confirmEnabled) }
                 },
             )
         }

@@ -42,12 +42,13 @@ describe("onboarding", () => {
     const t = await signIn();
     const put = (body: object) => call("/v1/me/profile", { method: "PUT", token: t.accessToken, body });
     expect((await put({ username: "a", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
-    expect((await put({ username: "System_Admin", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
+    expect((await put({ username: "bad_name", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
+    expect((await put({ username: "SystemAdmin", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
     expect(
-      (await put({ username: "young_one", avatarId: "a01", birthYear: new Date().getUTCFullYear() - 10 })).status,
+      (await put({ username: "youngOne", avatarId: "a01", birthYear: new Date().getUTCFullYear() - 10 })).status,
     ).toBe(403);
-    expect((await put({ username: "ok_name", avatarId: "zz9", birthYear: 1990 })).status).toBe(400);
-    const name = `dup_${crypto.randomUUID().slice(0, 6)}`;
+    expect((await put({ username: "okName", avatarId: "zz9", birthYear: 1990 })).status).toBe(400);
+    const name = `dup${crypto.randomUUID().slice(0, 6)}`;
     expect((await put({ username: name, avatarId: "a02", birthYear: 1990 })).status).toBe(200);
     const other = await signIn();
     expect(
