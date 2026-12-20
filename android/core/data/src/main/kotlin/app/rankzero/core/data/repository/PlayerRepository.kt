@@ -8,18 +8,25 @@ import app.rankzero.core.data.files.SharedFiles
 import app.rankzero.core.data.network.AiTuningRequest
 import app.rankzero.core.data.network.AwakeningRequest
 import app.rankzero.core.data.network.AwakeningResultDto
+import app.rankzero.core.data.network.ChangeAccountPasswordRequest
+import app.rankzero.core.data.network.ChangeOwnershipPasswordRequest
+import app.rankzero.core.data.network.DeleteAccountRequest
 import app.rankzero.core.data.network.EquipTitleRequest
 import app.rankzero.core.data.network.GoogleSignInRequest
+import app.rankzero.core.data.network.LoginPasswordRequest
 import app.rankzero.core.data.network.MagicLinkRequest
 import app.rankzero.core.data.network.MagicVerifyRequest
 import app.rankzero.core.data.network.MeDto
 import app.rankzero.core.data.network.ProfileRequest
 import app.rankzero.core.data.network.RankZeroApi
 import app.rankzero.core.data.network.RefreshRequest
+import app.rankzero.core.data.network.RegisterPasswordRequest
+import app.rankzero.core.data.network.ResetPasswordRequest
 import app.rankzero.core.data.network.SettingsRequest
 import app.rankzero.core.data.network.TimezoneRequest
 import app.rankzero.core.data.network.TitleDto
 import app.rankzero.core.data.network.TokenPairDto
+import app.rankzero.core.data.network.UsernameAvailabilityDto
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -70,7 +77,40 @@ class PlayerRepository @Inject constructor(
         api.me().also { dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), it), updatedAtMillis = clock.nowMillis())) }
     }
 
-    // auth
+    // auth (temporary modular username + dual-password testing system)
+    suspend fun checkUsernameAvailable(username: String): Result<UsernameAvailabilityDto> =
+        runCatchingIo { api.checkUsernameAvailable(username) }
+
+    suspend fun registerWithPassword(username: String, accountPassword: String, ownershipPassword: String): Result<MeDto> =
+        signedIn { api.registerWithPassword(RegisterPasswordRequest(username, accountPassword, ownershipPassword)) }
+
+    suspend fun loginWithPassword(username: String, accountPassword: String): Result<MeDto> =
+        signedIn { api.loginWithPassword(LoginPasswordRequest(username.trim(), accountPassword)) }
+
+    suspend fun resetAccountPassword(username: String, ownershipPassword: String, newAccountPassword: String): Result<Unit> =
+        runCatchingIo {
+            api.resetAccountPassword(ResetPasswordRequest(username.trim(), ownershipPassword, newAccountPassword))
+        }.map {}
+
+    suspend fun changeAccountPassword(ownershipPassword: String, newAccountPassword: String): Result<Unit> =
+        runCatchingIo {
+            val tokens = api.changeAccountPassword(ChangeAccountPasswordRequest(ownershipPassword, newAccountPassword))
+            session.onSignedIn(tokens)
+        }
+
+    suspend fun changeOwnershipPassword(
+        currentOwnershipPassword: String,
+        accountPassword: String,
+        newOwnershipPassword: String,
+    ): Result<Unit> = runCatchingIo {
+        val tokens = api.changeOwnershipPassword(
+            ChangeOwnershipPasswordRequest(currentOwnershipPassword, accountPassword, newOwnershipPassword),
+        )
+        session.onSignedIn(tokens)
+    }
+
+    // Temporarily unused while username + dual-password auth replaces Google Sign-In; kept for easy reinstatement.
+    @Suppress("unused")
     suspend fun signInWithGoogle(idToken: String) = signedIn { api.signInWithGoogle(GoogleSignInRequest(idToken)) }
     suspend fun requestMagicLink(email: String) = runCatchingIo { api.requestMagicLink(MagicLinkRequest(email)) }
     suspend fun verifyMagicLink(token: String) = signedIn { api.verifyMagicLink(MagicVerifyRequest(token.trim())) }
@@ -135,8 +175,12 @@ class PlayerRepository @Inject constructor(
 
     suspend fun exportData(): Result<String> = runCatchingIo { api.export().string() }
 
-    suspend fun deleteAccount(): Result<Unit> = runCatchingIo {
-        api.deleteAccount()
+    suspend fun deleteAccount(ownershipPassword: String? = null): Result<Unit> = runCatchingIo {
+        if (ownershipPassword != null || cachedMe()?.authMethod == "password") {
+            api.deleteAccountWithPassword(DeleteAccountRequest(ownershipPassword))
+        } else {
+            api.deleteAccount()
+        }
         clearLocal()
     }
 

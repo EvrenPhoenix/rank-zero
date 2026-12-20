@@ -46,7 +46,7 @@ describe("requests at the same time", () => {
   it("two Challengers taking the same name at once: the second is told it's taken, not a server error", async () => {
     const first = await signIn();
     const second = await signIn();
-    const name = `n_${crypto.randomUUID().slice(0, 8)}`;
+    const name = `n${crypto.randomUUID().slice(0, 8)}`;
     const profile = { username: name, avatarId: "a01", birthYear: 1995 };
     let taken = false;
     // Both passed the "is it taken" check; the first one's write lands just before the second's.
@@ -60,7 +60,7 @@ describe("requests at the same time", () => {
     const r = await requestWith(spy.db, "/v1/me/profile", second.accessToken, profile, "PUT");
     expect(taken).toBe(true);
     expect(r.status).toBe(409);
-    expect((r.body.error as { message: string }).message).toBe("That name is taken.");
+    expect((r.body.error as { message: string }).message).toBe("Username already taken");
   });
 
   it("the same first sign-in twice at once makes one account, and both requests sign in to it", async () => {

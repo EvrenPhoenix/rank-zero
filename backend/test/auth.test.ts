@@ -35,30 +35,49 @@ async function googleToken(claims: Record<string, unknown> = {}, audience: strin
     .sign(privateKey);
 }
 
-describe("Google Sign-In", () => {
-  it("creates the account on first sign-in, then signs the same account in", async () => {
-    const first = await call("/v1/auth/google", { body: { idToken: await googleToken() } });
-    expect(first.status).toBe(200);
-    expect(first.body).toMatchObject({ isNewUser: true, expiresIn: 900 });
-    const again = await call("/v1/auth/google", { body: { idToken: await googleToken() } });
-    expect(again.body!.isNewUser).toBe(false);
-    const me = await call("/v1/me", { token: again.body!.accessToken });
-    expect(me.body).toMatchObject({ email: "challenger@example.com", awakened: false, profile: null });
+describe("Google Sign-In (temporarily disabled, reversible via flag)", () => {
+  const postGoogle = async (idToken: string, enabled: string) => {
+    const { app } = await import("../src/app");
+    const res = await app.request(
+      "/v1/auth/google",
+      {
+        method: "POST",
+        body: JSON.stringify({ idToken }),
+        headers: { "content-type": "application/json", "cf-connecting-ip": "10.99.0.1" },
+      },
+      { ...env, GOOGLE_AUTH_ENABLED: enabled },
+    );
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  };
+
+  it("is disabled by default while temporary username auth is active", async () => {
+    const res = await call("/v1/auth/google", { body: { idToken: await googleToken() } });
+    expect(res.status).toBe(404);
+    expect(JSON.stringify(res.body)).toContain("disabled");
   });
 
-  it("rejects tokens for another app, unverified emails and forgeries", async () => {
-    expect(
-      (
-        await call("/v1/auth/google", {
-          body: { idToken: await googleToken({}, "someone-else.apps.googleusercontent.com") },
-        })
-      ).status,
-    ).toBe(401);
-    expect(
-      (await call("/v1/auth/google", { body: { idToken: await googleToken({ email_verified: false }) } })).status,
-    ).toBe(401);
+  it("creates the account on first sign-in, then signs the same account in when re-enabled", async () => {
+    const first = await postGoogle(await googleToken(), "true");
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ isNewUser: true, expiresIn: 900 });
+    const again = await postGoogle(await googleToken(), "true");
+    expect(again.body.isNewUser).toBe(false);
+    const me = await call("/v1/me", { token: again.body.accessToken as string });
+    expect(me.body).toMatchObject({
+      email: "challenger@example.com",
+      authMethod: "google",
+      awakened: false,
+      profile: null,
+    });
+  });
+
+  it("rejects tokens for another app, unverified emails and forgeries when re-enabled", async () => {
+    expect((await postGoogle(await googleToken({}, "someone-else.apps.googleusercontent.com"), "true")).status).toBe(
+      401,
+    );
+    expect((await postGoogle(await googleToken({ email_verified: false }), "true")).status).toBe(401);
     const forged = (await googleToken()).slice(0, -4) + "AAAA";
-    expect((await call("/v1/auth/google", { body: { idToken: forged } })).status).toBe(401);
+    expect((await postGoogle(forged, "true")).status).toBe(401);
   });
 });
 

@@ -13,7 +13,7 @@ describe("GET /health", () => {
       service: "rank-zero-api",
       env: "dev",
       db: "ok",
-      features: { ai: false },
+      features: { ai: false, passwordAuth: true, googleAuth: false },
     });
     expect(typeof body.time).toBe("string");
   });

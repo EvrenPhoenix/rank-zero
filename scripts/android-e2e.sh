@@ -100,9 +100,32 @@ do_sets() {
   adb shell input tap $(reveal "Okay")
 }
 
-# 1. A Challenger on the Worker (prints the email to sign in with and the script's own tokens).
-read -r email access refresh <<< "$("$(dirname "$0")/e2e-challenger.sh" "$api")" || fail "could not set up a Challenger on $api"
+# 1. A Challenger on the Worker (prints username, account password and the script's own tokens).
+read -r username account_pw access refresh <<< "$("$(dirname "$0")/e2e-challenger.sh" "$api")" || fail "could not set up a Challenger on $api"
 [ -n "${access:-}" ] || fail "could not set up a Challenger on $api"
+
+# Finds the bottom-most node matching $1 (used when the mode chip and submit button share "Sign in").
+find_bottom_text() {
+  adb shell uiautomator dump /sdcard/rz-ui.xml > /dev/null 2>&1 || return 0
+  adb exec-out cat /sdcard/rz-ui.xml 2> /dev/null | python3 -c '
+import re, sys
+import xml.etree.ElementTree as ET
+want = sys.argv[1]
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+best = None
+for node in root.iter("node"):
+    texts = [t for t in (node.get("text"), node.get("content-desc")) if t]
+    if any(t == want for t in texts):
+        x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.get("bounds", "")))
+        if best is None or y2 > best[0]:
+            best = (y2, (x1 + x2) // 2, (y1 + y2) // 2)
+if best:
+    print(best[1], best[2])
+' "$1"
+}
 
 # An access token lasts 15 minutes and the walk takes longer: the checks on the Worker first swap
 # the script's own refresh token (not the app's) for a new pair.
@@ -125,23 +148,26 @@ port=${port##*:}
 adb reverse tcp:8787 "tcp:$port" > /dev/null || fail "adb reverse to the Worker failed"
 adb logcat -c
 
-# 2. Intro, then the test sign-in.
+# 2. Intro, then username + account password sign-in.
 adb shell am start -W -n "$activity" > /dev/null
 tap "Yes"
 tap "Begin Awakening"
-wait_for "Continue with Google" > /dev/null
+wait_for "Sign in with your username and account password." > /dev/null
 # shellcheck disable=SC2046 # "x y"
-adb shell input tap $(reveal "Email")
+adb shell input tap $(reveal "Username")
 sleep 1
-adb shell input text "$email"
+adb shell input text "$username"
+# shellcheck disable=SC2046 # "x y"
+adb shell input tap $(reveal "Account password")
+sleep 1
+adb shell input text "$account_pw"
 hide_keyboard
-# shellcheck disable=SC2046
-adb shell input tap $(reveal "Send test link")
-wait_for "Sign in with token" > /dev/null
 shot 1-sign-in
-check_names "sign-in (test sign-in open)"
-# shellcheck disable=SC2046
-adb shell input tap $(reveal "Sign in with token")
+check_names "sign-in"
+submit_xy=$(find_bottom_text "Sign in")
+[ -n "$submit_xy" ] || fail "Sign in submit button not found"
+# shellcheck disable=SC2086 # "x y"
+adb shell input tap $submit_xy
 
 # Home (asking first about the new day if the phone thinks one began).
 home=""
