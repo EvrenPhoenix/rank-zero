@@ -7,7 +7,7 @@ import { localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
 import { applyOps, ensureQuests, syncAnswerCalls, type StoredQuest, type SyncOp } from "../services/game";
-import { getBests, getOwnedTitles, getStats, getTracks } from "../services/player";
+import { bestsRead, ownedTitlesRead, readTogether, statsRead, tracksRead } from "../services/player";
 import { recordRiftHits } from "../services/rift";
 import { countD1 } from "../lib/d1-count";
 import { buildStatus } from "../services/status";
@@ -155,11 +155,11 @@ questRoutes.openapi(
   async (c) => {
     const db = c.env.DB;
     const userId = c.get("userId");
-    const [owned, stats, tracks, bests] = await Promise.all([
-      getOwnedTitles(db, userId),
-      getStats(db, userId),
-      getTracks(db, userId),
-      getBests(db, userId),
+    const [owned, stats, tracks, bests] = await readTogether(db, [
+      ownedTitlesRead(db, userId),
+      statsRead(db, userId),
+      tracksRead(db, userId),
+      bestsRead(db, userId),
     ]);
     const facts = stats && {
       questsCompleted: stats.questsCompleted,

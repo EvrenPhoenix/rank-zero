@@ -43,11 +43,13 @@ class ContractTest {
         val a = json.decodeFromString(MeDto.serializer(), now)
         val b = json.decodeFromString(MeDto.serializer(), old)
 
+        val aSettings = requireNotNull(a.settings)
+        val bSettings = requireNotNull(b.settings)
         assertThat(a.aiAvailable).isTrue()
-        assertThat(a.settings!!.aiTuning).isTrue()
-        assertThat(a.settings!!.aiPersonal).isTrue()
-        assertThat(b.settings!!.aiPersonal).isFalse()
+        assertThat(aSettings.aiTuning).isTrue()
+        assertThat(aSettings.aiPersonal).isTrue()
+        assertThat(bSettings.aiPersonal).isFalse()
         assertThat(b.aiAvailable).isFalse()
-        assertThat(b.settings!!.aiTuning).isFalse()
+        assertThat(bSettings.aiTuning).isFalse()
     }
 }

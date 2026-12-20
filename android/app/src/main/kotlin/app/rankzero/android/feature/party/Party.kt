@@ -139,25 +139,42 @@ class PartyViewModel @Inject constructor(
 
     private fun onMatch(r: MatchResultDto) = _ui.update { it.copy(party = r.party ?: it.party, matchingSince = r.waitingSince) }
 
-    fun findMatch() = viewModelScope.launch {
+    fun findMatch() {
+        if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, error = null) }
-        val r = parties.findMatch()
-        r.onSuccess(::onMatch)
-        _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
-        reloadIfRefused(r)
+        viewModelScope.launch {
+            val r = parties.findMatch()
+            r.onSuccess(::onMatch)
+            _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+            reloadIfRefused(r)
+        }
     }
 
-    fun stopMatch() = viewModelScope.launch {
+    fun stopMatch() {
+        if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, error = null) }
-        val r = parties.stopMatch()
-        _ui.update { it.copy(busy = false, matchingSince = if (r.isSuccess) null else it.matchingSince, error = r.exceptionOrNull()?.userMessage()) }
+        viewModelScope.launch {
+            val r = parties.stopMatch()
+            _ui.update { it.copy(busy = false, matchingSince = if (r.isSuccess) null else it.matchingSince, error = r.exceptionOrNull()?.userMessage()) }
+        }
     }
 
-    private fun act(block: suspend () -> Result<PartyDto?>) = viewModelScope.launch {
+    private fun act(block: suspend () -> Result<PartyDto?>) {
+        if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, error = null) }
-        val r = block()
-        _ui.update { it.copy(busy = false, party = r.getOrElse { _ -> it.party }, error = r.exceptionOrNull()?.userMessage()) }
-        reloadIfRefused(r)
+        viewModelScope.launch {
+            val r = block()
+            _ui.update {
+                val nextParty = r.getOrElse { _ -> it.party }
+                it.copy(
+                    busy = false,
+                    party = nextParty,
+                    matchingSince = if (r.isSuccess && nextParty != null) null else it.matchingSince,
+                    error = r.exceptionOrNull()?.userMessage(),
+                )
+            }
+            reloadIfRefused(r)
+        }
     }
 
     /**
@@ -197,7 +214,7 @@ fun PartyScreen(onOpenChat: () -> Unit = {}, vm: PartyViewModel = hiltViewModel(
         onShare = {
             shareText?.let { text ->
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                context.startActivity(Intent.createChooser(send, null))
+                runCatching { context.startActivity(Intent.createChooser(send, null)) }
             }
         },
         onRenew = vm::renewInvite,

@@ -1,8 +1,11 @@
 package app.rankzero.android.feature.settings
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -99,6 +102,7 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
      * one request, and a newer tap cancels an older save. If the save fails, the saved time comes back.
      */
     fun setReminder(hour: Int?) {
+        _message.value = null
         _reminderDraft.value = ReminderDraft(hour)
         reminderSave?.cancel()
         reminderSave = viewModelScope.launch {
@@ -114,14 +118,33 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
-    fun export(context: Context) = viewModelScope.launch {
-        player.exportData()
-            .onSuccess { json ->
-                val file = SharedFiles.of(context).write("rank-zero-export.json") { it.write(json.toByteArray()) }
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+    private var exporting = false
+    private var deleting = false
+
+    fun export(context: Context) {
+        if (exporting) return
+        exporting = true
+        _message.value = null
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            try {
+                player.exportData()
+                    .onSuccess { json ->
+                        val file = SharedFiles.of(appContext).write("rank-zero-export.json") { it.write(json.toByteArray()) }
+                        val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.files", file)
+                        val send = Intent(Intent.ACTION_SEND)
+                            .setType("application/json")
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            .apply { clipData = ClipData.newRawUri("", uri) }
+                        val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { appContext.startActivity(chooser) }
+                    }
+                    .onFailure { _message.value = it.userMessage() }
+            } finally {
+                exporting = false
             }
-            .onFailure { _message.value = it.userMessage() }
+        }
     }
 
     /** The AI switch as tapped, while the server records the choice; null = show the saved one. */
@@ -135,6 +158,7 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     /** The switch moves at once with a "Saving…" line; it goes back if the server can't record it. */
     fun setAiTuning(on: Boolean) {
         if (_aiDraft.value != null || _personalDraft.value != null) return // one change at a time
+        _message.value = null
         _aiDraft.value = on
         viewModelScope.launch {
             player.setAiTuning(on).onFailure { _message.value = it.userMessage() }
@@ -145,6 +169,7 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     /** Like [setAiTuning], for Personalisation (only while System tuning is on). */
     fun setAiPersonal(on: Boolean) {
         if (_aiDraft.value != null || _personalDraft.value != null) return
+        _message.value = null
         _personalDraft.value = on
         viewModelScope.launch {
             player.setAiPersonal(on).onFailure { _message.value = it.userMessage() }
@@ -152,8 +177,17 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
-    fun delete() = viewModelScope.launch {
-        player.deleteAccount().onSuccess { reminders.cancel() }.onFailure { _message.value = it.userMessage() }
+    fun delete() {
+        if (deleting) return
+        deleting = true
+        _message.value = null
+        viewModelScope.launch {
+            try {
+                player.deleteAccount().onSuccess { reminders.cancel() }.onFailure { _message.value = it.userMessage() }
+            } finally {
+                deleting = false
+            }
+        }
     }
 
     private val _signOut = MutableStateFlow(SignOutStep.IDLE)
@@ -165,6 +199,7 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
      */
     fun signOut(dropUnsaved: Boolean = false) {
         if (_signOut.value == SignOutStep.SAVING) return
+        _message.value = null
         _signOut.value = SignOutStep.SAVING
         viewModelScope.launch {
             if (dropUnsaved || player.saveBeforeSignOut()) {
@@ -216,9 +251,19 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         personalDraft = personalDraft,
         notificationsBlocked = !notificationsOn,
         onOpenNotificationSettings = {
-            context.startActivity(
-                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
-            )
+            try {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            } catch (_: ActivityNotFoundException) {
+                runCatching {
+                    context.startActivity(
+                        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(Uri.fromParts("package", context.packageName, null)),
+                    )
+                }
+            }
         },
         onSetReminder = { hour ->
             // A reminder needs notifications: ask once (Android 13+), like onboarding does.
@@ -287,9 +332,9 @@ internal fun SettingsContent(
         }
         // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
-            val on = aiDraft ?: (me?.settings?.aiTuning == true)
+            val on = aiDraft ?: (me.settings?.aiTuning == true)
             // Personalisation needs System tuning; switching tuning off switches it off too (the server does the same).
-            val personal = personalDraft ?: (on && me?.settings?.aiPersonal == true)
+            val personal = personalDraft ?: (on && me.settings?.aiPersonal == true)
             val aiTitle = stringResource(R.string.settings_ai_row)
             val personalTitle = stringResource(R.string.settings_ai_personal_title)
             SettingsWindow(stringResource(R.string.settings_section_ai)) {

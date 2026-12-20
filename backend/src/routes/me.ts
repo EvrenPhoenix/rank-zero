@@ -2,7 +2,6 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import avatarsJson from "../../../shared/game-config/avatars.json";
 import banned from "../../../shared/game-config/banned-terms.json";
 import { gameConfig as cfg, placeAwakening, restDays, validateTrainingDays } from "../domain/game";
-import { revokeAllForUser } from "../lib/auth/session";
 import { AppError, ErrorResponseSchema, isUniqueError } from "../lib/errors";
 import { isValidTimeZone, localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
@@ -574,15 +573,18 @@ meRoutes.openapi(
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE users SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(now, now, userId),
       c.env.DB.prepare("UPDATE profiles SET visibility = 'private' WHERE user_id = ?").bind(userId),
+      c.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind(
+        now,
+        userId,
+      ),
+      c.env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId),
     ]);
-    await revokeAllForUser(c.env, userId);
     // Gone from the party at once (a leader hands over), not only at the 30-day purge,
     // and their chat messages with it (ADR-0014).
     const left = await leaveParty(c.env.DB, userId);
     if (left?.ended) await partyEnded(c.env, left.partyId);
     else if (left) await afterMembersChanged(c.env, left.partyId, userId);
     await deleteChatOf(c.env, userId);
-    await c.env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId).run();
     return c.body(null, 204);
   },
 );

@@ -325,7 +325,18 @@ open class ScreenshotTest {
 
     @Composable
     private fun exercise(e: QuestExerciseDto, xp: Int? = null, restAtStart: Int = 0) =
-        ExerciseContent(e, Samples.nextExercise(), xp, onClose = {}, onNext = {}, onSetDone = { _, _ -> }, onRate = {}, step = 1 to 4, restAtStart = restAtStart)
+        ExerciseContent(
+            e,
+            Samples.nextExercise(),
+            xp,
+            onClose = {},
+            onNext = {},
+            onSetDone = { _, _ -> },
+            onRate = {},
+            step = 1 to 4,
+            restAtStart = restAtStart,
+            clockMs = { compose.mainClock.currentTime },
+        )
 
     private val gameData by lazy { GameData(RuntimeEnvironment.getApplication()) }
 

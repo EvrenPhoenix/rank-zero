@@ -15,6 +15,8 @@ data class AvatarDef(val id: String, val shape: String, val palette: List<String
 @Serializable
 private data class AvatarsFile(val avatars: List<AvatarDef>)
 
+private val avatarsJson = Json { ignoreUnknownKeys = true }
+
 /**
  * Game config bundled as assets from shared/game-config (same files as the
  * backend), so the engine works offline from the first launch.
@@ -25,5 +27,5 @@ class GameData(read: (String) -> String) {
 
     val config: GameConfig = GameConfig.fromJson(read("ladders.json"), read("rules.json"), read("progression.json"))
     val engine = GameEngine(config)
-    val avatars: List<AvatarDef> = Json { ignoreUnknownKeys = true }.decodeFromString(AvatarsFile.serializer(), read("avatars.json")).avatars
+    val avatars: List<AvatarDef> = avatarsJson.decodeFromString(AvatarsFile.serializer(), read("avatars.json")).avatars
 }

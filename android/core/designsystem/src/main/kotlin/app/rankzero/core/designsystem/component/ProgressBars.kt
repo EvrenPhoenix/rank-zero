@@ -60,8 +60,11 @@ fun EnergyBar(
     // Fills from empty when it first appears, then glides to each new value.
     // Read only in the draw phase below, so the animation never recomposes.
     val target = fraction.coerceIn(0f, 1f)
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(target) { anim.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
+    val instant = reducedMotion()
+    val anim = remember { Animatable(if (instant) target else 0f) }
+    LaunchedEffect(target, instant) {
+        if (instant) anim.snapTo(target) else anim.animateTo(target, tween(900, easing = FastOutSlowInEasing))
+    }
     Canvas(
         modifier
             .fillMaxWidth()
@@ -74,15 +77,19 @@ fun EnergyBar(
         val stepW = (size.width - gap * (steps - 1)) / steps
         val filled = anim.value * size.width
         // The gradient runs across the filled part, so even a short bar ends in bright cyan.
-        val fill = color?.let { Brush.linearGradient(listOf(it, it)) }
-            ?: Brush.horizontalGradient(listOf(RzColors.Azure, RzColors.Cyan), startX = 0f, endX = filled.coerceAtLeast(h))
+        val fill = if (color == null) {
+            Brush.horizontalGradient(listOf(RzColors.Azure, RzColors.Cyan), startX = 0f, endX = filled.coerceAtLeast(h))
+        } else {
+            null
+        }
         for (i in 0 until steps) {
             val x = i * (stepW + gap)
             drawRoundRect(RzColors.Track, Offset(x, 0f), Size(stepW, h), radius)
             val w = (filled - x).coerceIn(0f, stepW)
             if (w > 0f) {
                 val fw = w.coerceAtLeast(h)
-                drawRoundRect(fill, Offset(x, 0f), Size(fw, h), radius)
+                if (fill != null) drawRoundRect(fill, Offset(x, 0f), Size(fw, h), radius)
+                else drawRoundRect(color!!, Offset(x, 0f), Size(fw, h), radius)
             }
         }
     }
@@ -171,8 +178,11 @@ fun ProgressRing(
 ) {
     // Same motion as the bar: fills from empty, then glides; read only in the draw phase.
     val target = fraction.coerceIn(0f, 1f)
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(target) { anim.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
+    val instant = reducedMotion()
+    val anim = remember { Animatable(if (instant) target else 0f) }
+    LaunchedEffect(target, instant) {
+        if (instant) anim.snapTo(target) else anim.animateTo(target, tween(900, easing = FastOutSlowInEasing))
+    }
     Box(
         modifier.size(size),
         contentAlignment = Alignment.Center,
@@ -188,10 +198,14 @@ fun ProgressRing(
             if (sweep <= 0f) return@Canvas
             // The gradient runs along the filled part (like the bar), so the arc always ends in cyan.
             val end = (sweep / 360f).coerceAtLeast(0.02f)
-            val fill = color?.let { Brush.linearGradient(listOf(it, it)) }
-                ?: Brush.sweepGradient(0f to RzColors.Azure, end to RzColors.Cyan, 1f to RzColors.Cyan)
+            val stroke = Stroke(w, cap = StrokeCap.Round)
             rotate(-90f) {
-                drawArc(fill, 0f, sweep, false, topLeft, arcSize, style = Stroke(w, cap = StrokeCap.Round))
+                if (color != null) {
+                    drawArc(color, 0f, sweep, false, topLeft, arcSize, style = stroke)
+                } else {
+                    val fill = Brush.sweepGradient(0f to RzColors.Azure, end to RzColors.Cyan, 1f to RzColors.Cyan)
+                    drawArc(fill, 0f, sweep, false, topLeft, arcSize, style = stroke)
+                }
             }
         }
         content()

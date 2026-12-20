@@ -40,4 +40,23 @@ class ReminderDelayTest {
         assertThat(firesAt("02:30", at("2026-03-08T01:00"))).isEqualTo(LocalTime.of(3, 30))
         assertThat(firesAt("00:01", at("2026-11-01T23:59"))).isEqualTo(LocalTime.of(0, 1))
     }
+
+    @Test
+    fun `firing slightly early schedules tomorrow instead of repeating today`() {
+        val minDelay = Duration.ofMinutes(5)
+        assertThat(ReminderScheduler.delayUntil(LocalTime.of(18, 0), at("2026-12-13T17:59"), minDelay))
+            .isEqualTo(Duration.ofHours(24).plusMinutes(1))
+        assertThat(ReminderScheduler.delayUntil(LocalTime.of(0, 1), at("2026-12-13T00:00"), minDelay))
+            .isEqualTo(Duration.ofHours(24).plusMinutes(1))
+    }
+
+    @Test
+    fun `parses valid reminder times and ignores malformed values`() {
+        assertThat(ReminderScheduler.parseReminderTime("05:00")).isEqualTo(LocalTime.of(5, 0))
+        assertThat(ReminderScheduler.parseReminderTime("22:30")).isEqualTo(LocalTime.of(22, 30))
+        assertThat(ReminderScheduler.parseReminderTime(null)).isNull()
+        assertThat(ReminderScheduler.parseReminderTime("bad")).isNull()
+        assertThat(ReminderScheduler.parseReminderTime("25:00")).isNull()
+        assertThat(ReminderScheduler.parseReminderTime("18:99")).isNull()
+    }
 }
