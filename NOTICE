@@ -1,0 +1,23 @@
+Rank Zero
+Copyright © 2026 Evren Phoenix. All rights reserved.
+
+Official Repository: https://github.com/EvrenPhoenix/rank-zero
+Author / Owner:      Evren Phoenix (https://github.com/EvrenPhoenix)
+
+Ownership & Brand Notice
+"Rank Zero", the tagline "Everyone starts at zero.", the XP Ring app icon
+and related brand assets (docs/brand/), the "Obsidian" UI design system, and
+all original source code, documentation, artwork, progression ladders, and
+game wording (including "Challenger" and "Rift" in this context) are the
+proprietary property of Evren Phoenix.
+
+Permitted & Prohibited Uses
+This repository is published for viewing, study, and personal use of official
+binaries only. Copying, modification, redistribution, rebranding, hosting,
+and commercial exploitation without prior written permission are prohibited.
+See LICENSE for full terms, including the non-retroactive historical MIT
+boundary for commits prior to ede85a3.
+
+Third-Party Components
+Third-party open-source dependencies remain governed by their respective
+licences. See THIRD_PARTY_NOTICES.md for attributions.

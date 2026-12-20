@@ -5,8 +5,8 @@
 - Sign in with a Google account that is a **test user** on the consent screen (other accounts are refused while the app is in Testing).
 
 ## Install
-1. GitHub → rank-zero → Actions → latest **Deploy staging** run on `main` → Artifacts → `rank-zero-debug-apk` (this build is signed for Google Sign-In).
-2. Uninstall the old Rank Zero (debug), then install the new APK.
+1. Download [`rank-zero.apk`](https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk) from the latest [GitHub Release](https://github.com/EvrenPhoenix/rank-zero/releases/latest) (fallback: **Actions → Android release build → latest run on `main` → Artifacts → `rank-zero-test-apk`**).
+2. Allow **Install unknown apps** when prompted, then install (same upload key supports in-place updates).
 
 ## Checklist
 1. Watch the intro → **Begin Awakening** → **Continue with Google** → pick your account.
