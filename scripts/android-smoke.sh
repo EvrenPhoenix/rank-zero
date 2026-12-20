@@ -59,7 +59,7 @@ wait_for "Begin Awakening" > /dev/null
 shot 2-accepted
 check_names "the accepted intro"
 tap "Begin Awakening"
-wait_for "Continue with Google" > /dev/null
+wait_for "Sign in with your username and account password." > /dev/null
 shot 3-sign-in
 check_names "sign-in"
 alive "reaching sign-in"

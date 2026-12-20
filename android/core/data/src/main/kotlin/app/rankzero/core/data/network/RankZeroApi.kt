@@ -14,6 +14,11 @@ interface RankZeroApi {
     @GET("v1/config") suspend fun config(): GameConfigDto
 
     // auth (no access token needed)
+    @GET("v1/auth/username-available") suspend fun checkUsernameAvailable(@Query("username") username: String): UsernameAvailabilityDto
+    @POST("v1/auth/register") suspend fun registerWithPassword(@Body body: RegisterPasswordRequest): TokenPairDto
+    @POST("v1/auth/login") suspend fun loginWithPassword(@Body body: LoginPasswordRequest): TokenPairDto
+    @POST("v1/auth/reset-password") suspend fun resetAccountPassword(@Body body: ResetPasswordRequest): ResetPasswordResponse
+    // Temporarily disabled server-side; kept for future reinstatement.
     @POST("v1/auth/google") suspend fun signInWithGoogle(@Body body: GoogleSignInRequest): TokenPairDto
     @POST("v1/auth/magic-link") suspend fun requestMagicLink(@Body body: MagicLinkRequest): MagicLinkResponse
     @POST("v1/auth/magic-link/verify") suspend fun verifyMagicLink(@Body body: MagicVerifyRequest): TokenPairDto
@@ -32,7 +37,10 @@ interface RankZeroApi {
     @PUT("v1/me/title") suspend fun equipTitle(@Body body: EquipTitleRequest): EquipTitleResponse
     @PUT("v1/me/ai-tuning") suspend fun setAiTuning(@Body body: AiTuningRequest): AiTuningResponse
     @PUT("v1/me/ai-personal") suspend fun setAiPersonal(@Body body: AiTuningRequest): AiPersonalResponse
+    @POST("v1/me/password") suspend fun changeAccountPassword(@Body body: ChangeAccountPasswordRequest): TokenPairDto
+    @POST("v1/me/ownership-password") suspend fun changeOwnershipPassword(@Body body: ChangeOwnershipPasswordRequest): TokenPairDto
     @GET("v1/me/export") suspend fun export(): ResponseBody
+    @POST("v1/me/delete") suspend fun deleteAccountWithPassword(@Body body: DeleteAccountRequest)
     @DELETE("v1/me") suspend fun deleteAccount()
 
     // party (ADR-0014)

@@ -25,9 +25,13 @@ class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
 
-    private val email: String =
-        InstrumentationRegistry.getArguments().getString("email")
-            ?: error("pass the Challenger's email: -Pandroid.testInstrumentationRunnerArguments.email=…")
+    private val username: String =
+        InstrumentationRegistry.getArguments().getString("username")
+            ?: error("pass the Challenger's username: -Pandroid.testInstrumentationRunnerArguments.username=…")
+
+    private val password: String =
+        InstrumentationRegistry.getArguments().getString("password")
+            ?: error("pass the Challenger's password: -Pandroid.testInstrumentationRunnerArguments.password=…")
 
     /**
      * Launch to Today. Not a startup profile (`includeInStartupProfile`): R8's startup dex layout
@@ -80,14 +84,16 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.signIn() {
         find(By.text("Yes")).click()
         find(By.text("Begin Awakening")).click()
-        find(By.text("Continue with Google"))
-        reveal(By.text("Email")).click()
-        device.executeShellCommand("input text $email")
+        find(By.text("Sign in with your username and account password."))
+        reveal(By.text("Username")).click()
+        device.executeShellCommand("input text $username")
+        reveal(By.text("Account password")).click()
+        device.executeShellCommand("input text $password")
         if (device.executeShellCommand("dumpsys input_method").contains(Regex("mInputShown=true|isInputViewShown=true"))) {
             device.pressBack()
         }
-        reveal(By.text("Send test link")).click()
-        reveal(By.text("Sign in with token")).click()
+        device.findObjects(By.text("Sign in")).maxByOrNull { it.visibleBounds.bottom }?.click()
+            ?: error("Sign in submit button not found")
     }
 
     private fun MacrobenchmarkScope.find(selector: BySelector, timeoutMs: Long = 30_000): UiObject2 =

@@ -171,8 +171,12 @@ fun RzTextField(
     modifier: Modifier = Modifier,
     numeric: Boolean = false,
     singleLine: Boolean = true,
+    enabled: Boolean = true,
     isError: Boolean = false,
     supportingText: String? = null,
+    supportingTextColor: Color? = null,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+    trailingIcon: (@Composable () -> Unit)? = null,
     /** Overrides [numeric]'s keyboard, e.g. capitals for invite codes. */
     keyboardOptions: KeyboardOptions? = null,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -182,23 +186,100 @@ fun RzTextField(
         onValueChange = onValueChange,
         label = { Text(label) },
         modifier = modifier,
+        enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         singleLine = singleLine,
         isError = isError,
-        supportingText = supportingText?.let { { Text(it) } },
+        supportingText = supportingText?.let { text ->
+            {
+                Text(
+                    text,
+                    color = when {
+                        isError -> RzColors.Danger
+                        supportingTextColor != null -> supportingTextColor
+                        else -> Color.Unspecified
+                    },
+                )
+            }
+        },
+        visualTransformation = visualTransformation,
+        trailingIcon = trailingIcon,
         keyboardOptions = keyboardOptions ?: if (numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
         keyboardActions = keyboardActions,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = RzColors.Cyan,
             unfocusedBorderColor = RzColors.FieldEdge,
+            disabledBorderColor = RzColors.Line,
+            disabledTextColor = RzColors.TextPrimary,
+            disabledLabelColor = RzColors.TextMuted,
+            disabledSupportingTextColor = RzColors.TextMuted,
             focusedLabelColor = RzColors.Cyan,
             cursorColor = RzColors.Cyan,
         ),
     )
 }
 
+/**
+ * Password field in the Obsidian style with an accessible show/hide toggle button.
+ */
+@Composable
+fun RzPasswordField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    visible: Boolean,
+    onToggleVisible: () -> Unit,
+    showLabel: String,
+    hideLabel: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    supportingText: String? = null,
+    supportingTextColor: Color? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(
+        keyboardType = KeyboardType.Password,
+        autoCorrectEnabled = false,
+    ),
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    RzTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        modifier = modifier,
+        singleLine = true,
+        enabled = enabled,
+        isError = isError,
+        supportingText = supportingText,
+        supportingTextColor = supportingTextColor,
+        visualTransformation = if (visible) {
+            androidx.compose.ui.text.input.VisualTransformation.None
+        } else {
+            androidx.compose.ui.text.input.PasswordVisualTransformation()
+        },
+        trailingIcon = {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onToggleVisible)
+                    .semantics { contentDescription = if (visible) hideLabel else showLabel },
+                contentAlignment = Alignment.Center,
+            ) {
+                RzIconView(
+                    icon = if (visible) RzIcon.EYE_OFF else RzIcon.EYE,
+                    tint = if (visible) RzColors.Cyan else RzColors.TextMuted,
+                    size = 20.dp,
+                )
+            }
+        },
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+    )
+}
+
 /** Simple line icons for navigation (drawn, no icon font needed). */
-enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME, MORE, INFO, CHEVRON, SEND }
+enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME, MORE, INFO, CHEVRON, SEND, EYE, EYE_OFF }
 
 @Composable
 fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
@@ -279,6 +360,19 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
                 tint,
                 style = Stroke(s * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
+            RzIcon.EYE, RzIcon.EYE_OFF -> {
+                val eye = Path().apply {
+                    moveTo(s * 0.08f, s * 0.5f)
+                    quadraticTo(s * 0.5f, s * 0.12f, s * 0.92f, s * 0.5f)
+                    quadraticTo(s * 0.5f, s * 0.88f, s * 0.08f, s * 0.5f)
+                    close()
+                }
+                drawPath(eye, tint, style = Stroke(st.width * 0.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawCircle(tint, s * 0.12f, Offset(s * 0.5f, s * 0.5f), style = Stroke(st.width * 0.9f))
+                if (icon == RzIcon.EYE_OFF) {
+                    drawLine(tint, Offset(s * 0.18f, s * 0.18f), Offset(s * 0.82f, s * 0.82f), st.width * 0.9f, StrokeCap.Round)
+                }
+            }
             RzIcon.CHECK -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.52f); lineTo(s * 0.42f, s * 0.74f); lineTo(s * 0.82f, s * 0.28f) }, tint, style = st)
             RzIcon.FLAME -> { // streak: a soft, rounded flame
                 val p = Path().apply {

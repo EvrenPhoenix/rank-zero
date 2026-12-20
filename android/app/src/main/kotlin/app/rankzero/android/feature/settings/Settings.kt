@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,6 +50,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
@@ -59,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.rankzero.android.BuildConfig
 import app.rankzero.android.R
+import app.rankzero.android.feature.auth.AuthValidation
 import app.rankzero.android.notifications.ReminderScheduler
 import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.core.data.files.SharedFiles
@@ -69,6 +73,7 @@ import app.rankzero.core.data.repository.userMessage
 import app.rankzero.core.designsystem.component.LineButton
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
+import app.rankzero.core.designsystem.component.RzPasswordField
 import app.rankzero.core.designsystem.component.RzSwitch
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemDialog
@@ -177,15 +182,79 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
-    fun delete() {
+    private val _securityBusy = MutableStateFlow(false)
+    val securityBusy = _securityBusy.asStateFlow()
+    private val _securityError = MutableStateFlow<String?>(null)
+    val securityError = _securityError.asStateFlow()
+
+    fun clearSecurityError() {
+        _securityError.value = null
+    }
+
+    fun delete(ownershipPassword: String? = null, onResult: (Boolean) -> Unit = {}) {
         if (deleting) return
         deleting = true
+        _securityBusy.value = true
+        _securityError.value = null
         _message.value = null
         viewModelScope.launch {
             try {
-                player.deleteAccount().onSuccess { reminders.cancel() }.onFailure { _message.value = it.userMessage() }
+                player.deleteAccount(ownershipPassword)
+                    .onSuccess {
+                        reminders.cancel()
+                        onResult(true)
+                    }
+                    .onFailure {
+                        _securityError.value = it.userMessage()
+                        onResult(false)
+                    }
             } finally {
                 deleting = false
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun changeAccountPassword(ownershipPassword: String, newAccountPassword: String, successMessage: String, onSuccess: () -> Unit) {
+        if (_securityBusy.value) return
+        _securityBusy.value = true
+        _securityError.value = null
+        _message.value = null
+        viewModelScope.launch {
+            try {
+                player.changeAccountPassword(ownershipPassword, newAccountPassword)
+                    .onSuccess {
+                        _message.value = successMessage
+                        onSuccess()
+                    }
+                    .onFailure { _securityError.value = it.userMessage() }
+            } finally {
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun changeOwnershipPassword(
+        currentOwnershipPassword: String,
+        accountPassword: String,
+        newOwnershipPassword: String,
+        successMessage: String,
+        onSuccess: () -> Unit,
+    ) {
+        if (_securityBusy.value) return
+        _securityBusy.value = true
+        _securityError.value = null
+        _message.value = null
+        viewModelScope.launch {
+            try {
+                player.changeOwnershipPassword(currentOwnershipPassword, accountPassword, newOwnershipPassword)
+                    .onSuccess {
+                        _message.value = successMessage
+                        onSuccess()
+                    }
+                    .onFailure { _securityError.value = it.userMessage() }
+            } finally {
+                _securityBusy.value = false
             }
         }
     }
@@ -232,7 +301,11 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val aiDraft by vm.aiDraft.collectAsStateWithLifecycle()
     val personalDraft by vm.personalDraft.collectAsStateWithLifecycle()
     val signOutStep by vm.signOutStep.collectAsStateWithLifecycle()
+    val securityBusy by vm.securityBusy.collectAsStateWithLifecycle()
+    val securityError by vm.securityError.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val pwUpdated = stringResource(R.string.settings_password_updated)
+    val ownerPwUpdated = stringResource(R.string.settings_ownership_password_updated)
     // Checked again each time the screen comes back, e.g. from the phone's notification settings.
     var notificationsOn by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
@@ -277,7 +350,16 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         onSetAiPersonal = { vm.setAiPersonal(it) },
         onExport = { vm.export(context) },
         onSignOut = { vm.signOut() },
-        onDelete = { vm.delete() },
+        onDelete = { ownershipPw, onResult -> vm.delete(ownershipPw, onResult) },
+        securityBusy = securityBusy,
+        securityError = securityError,
+        onClearSecurityError = vm::clearSecurityError,
+        onChangeAccountPassword = { ownerPw, newPw, onSuccess ->
+            vm.changeAccountPassword(ownerPw, newPw, pwUpdated, onSuccess)
+        },
+        onChangeOwnershipPassword = { curOwnerPw, acctPw, newOwnerPw, onSuccess ->
+            vm.changeOwnershipPassword(curOwnerPw, acctPw, newOwnerPw, ownerPwUpdated, onSuccess)
+        },
         signOutStep = signOutStep,
         onSignOutAnyway = { vm.signOut(dropUnsaved = true) },
         onStaySignedIn = vm::staySignedIn,
@@ -293,7 +375,7 @@ internal fun SettingsContent(
     onSetAiTuning: (Boolean) -> Unit,
     onExport: () -> Unit,
     onSignOut: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (ownershipPassword: String?, onResult: (Boolean) -> Unit) -> Unit,
     reminderDraft: ReminderDraft? = null,
     notificationsBlocked: Boolean = false,
     onOpenNotificationSettings: () -> Unit = {},
@@ -301,13 +383,24 @@ internal fun SettingsContent(
     onSetAiPersonal: (Boolean) -> Unit = {},
     personalDraft: Boolean? = null,
     openInfo: String? = null, // a row title whose description starts open (screenshots)
+    securityBusy: Boolean = false,
+    securityError: String? = null,
+    onClearSecurityError: () -> Unit = {},
+    onChangeAccountPassword: (ownershipPassword: String, newAccountPassword: String, onSuccess: () -> Unit) -> Unit = { _, _, _ -> },
+    onChangeOwnershipPassword: (currentOwnershipPassword: String, accountPassword: String, newOwnershipPassword: String, onSuccess: () -> Unit) -> Unit = { _, _, _, _ -> },
     signOutStep: SignOutStep = SignOutStep.IDLE,
     onSignOutAnyway: () -> Unit = {},
     onStaySignedIn: () -> Unit = {},
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
+    var deleteOwnershipPw by remember { mutableStateOf("") }
+    var showDeleteOwnerPw by remember { mutableStateOf(false) }
+    var showChangeAcctPw by remember { mutableStateOf(false) }
+    var showChangeOwnerPw by remember { mutableStateOf(false) }
     var confirmAi by remember { mutableStateOf(false) }
     var confirmPersonal by remember { mutableStateOf(false) }
+    val isPasswordAuth = me?.authMethod == "password"
+    val accountLabel = me?.accountUsername ?: me?.profile?.username ?: me?.email
     val saved = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
     val reminder = if (reminderDraft != null) reminderDraft.hour else saved
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -368,6 +461,21 @@ internal fun SettingsContent(
             SettingRow(stringResource(R.string.settings_export), onClick = onExport) { Chevron() }
         }
         SettingsWindow(stringResource(R.string.settings_account)) {
+            if (!accountLabel.isNullOrBlank()) {
+                Text(
+                    stringResource(R.string.settings_signed_in_as, accountLabel),
+                    Modifier.padding(bottom = 6.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RzColors.TextMuted,
+                )
+                Divider()
+            }
+            if (isPasswordAuth) {
+                SettingRow(stringResource(R.string.settings_change_password), onClick = { onClearSecurityError(); showChangeAcctPw = true }) { Chevron() }
+                Divider()
+                SettingRow(stringResource(R.string.settings_change_ownership_password), onClick = { onClearSecurityError(); showChangeOwnerPw = true }) { Chevron() }
+                Divider()
+            }
             SettingRow(stringResource(R.string.settings_signout), onClick = onSignOut) { Chevron() }
             if (signOutStep == SignOutStep.SAVING) {
                 Text(
@@ -378,9 +486,18 @@ internal fun SettingsContent(
                 )
             }
             Divider()
-            SettingRow(stringResource(R.string.settings_delete), titleColor = RzColors.Danger, onClick = { confirmDelete = true }) { Chevron(RzColors.Danger) }
+            SettingRow(
+                stringResource(R.string.settings_delete),
+                titleColor = RzColors.Danger,
+                onClick = {
+                    onClearSecurityError()
+                    deleteOwnershipPw = ""
+                    showDeleteOwnerPw = false
+                    confirmDelete = true
+                },
+            ) { Chevron(RzColors.Danger) }
         }
-        message?.let { Text(it, color = RzColors.Warning) }
+        message?.let { Text(it, color = RzColors.Cyan) }
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
     }
     if (confirmAi) {
@@ -415,15 +532,241 @@ internal fun SettingsContent(
             dismissLabel = stringResource(R.string.settings_signout_stay),
         )
     }
+    if (showChangeAcctPw) {
+        ChangeAccountPasswordDialog(
+            username = accountLabel.orEmpty(),
+            busy = securityBusy,
+            error = securityError,
+            onDismiss = { showChangeAcctPw = false; onClearSecurityError() },
+            onSubmit = { ownerPw, newPw -> onChangeAccountPassword(ownerPw, newPw) { showChangeAcctPw = false } },
+        )
+    }
+    if (showChangeOwnerPw) {
+        ChangeOwnershipPasswordDialog(
+            username = accountLabel.orEmpty(),
+            busy = securityBusy,
+            error = securityError,
+            onDismiss = { showChangeOwnerPw = false; onClearSecurityError() },
+            onSubmit = { curOwnerPw, acctPw, newOwnerPw ->
+                onChangeOwnershipPassword(curOwnerPw, acctPw, newOwnerPw) { showChangeOwnerPw = false }
+            },
+        )
+    }
     if (confirmDelete) {
         SystemDialog(
-            onDismiss = { confirmDelete = false },
+            onDismiss = {
+                if (!securityBusy) {
+                    confirmDelete = false
+                    deleteOwnershipPw = ""
+                    onClearSecurityError()
+                }
+            },
+            title = if (isPasswordAuth) stringResource(R.string.settings_delete) else null,
             text = stringResource(R.string.settings_delete_confirm),
             confirmLabel = stringResource(R.string.settings_delete),
-            onConfirm = { confirmDelete = false; onDelete() },
+            confirmEnabled = !securityBusy && (!isPasswordAuth || deleteOwnershipPw.isNotEmpty()),
+            onConfirm = {
+                onDelete(if (isPasswordAuth) deleteOwnershipPw else null) { ok ->
+                    if (ok) {
+                        confirmDelete = false
+                        deleteOwnershipPw = ""
+                    }
+                }
+            },
             destructive = true,
             dismissLabel = stringResource(R.string.action_cancel),
+        ) {
+            if (isPasswordAuth) {
+                val deletePwLabel = stringResource(R.string.auth_ownership_password)
+                Text(
+                    stringResource(R.string.settings_delete_ownership_prompt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RzColors.SoftCyan,
+                )
+                RzPasswordField(
+                    value = deleteOwnershipPw,
+                    onValueChange = { deleteOwnershipPw = it.take(AuthValidation.PASSWORD_MAX); onClearSecurityError() },
+                    label = deletePwLabel,
+                    visible = showDeleteOwnerPw,
+                    onToggleVisible = { showDeleteOwnerPw = !showDeleteOwnerPw },
+                    showLabel = stringResource(R.string.auth_show_password, deletePwLabel),
+                    hideLabel = stringResource(R.string.auth_hide_password, deletePwLabel),
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !securityBusy,
+                    isError = securityError != null,
+                    supportingText = securityError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                )
+            } else {
+                securityError?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChangeAccountPasswordDialog(
+    username: String,
+    busy: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onSubmit: (ownershipPassword: String, newAccountPassword: String) -> Unit,
+) {
+    var ownershipPw by remember { mutableStateOf("") }
+    var newPw by remember { mutableStateOf("") }
+    var confirmPw by remember { mutableStateOf("") }
+    var showOwner by remember { mutableStateOf(false) }
+    var showNew by remember { mutableStateOf(false) }
+    var showConfirm by remember { mutableStateOf(false) }
+    val ownershipPwLabel = stringResource(R.string.auth_ownership_password)
+    val newPwLabel = stringResource(R.string.auth_new_account_password)
+    val confirmPwLabel = stringResource(R.string.auth_confirm_new_account_password)
+
+    val newPwErr = if (newPw.isNotEmpty()) {
+        AuthValidation.validateAccountPassword(newPw, username)
+            ?: if (ownershipPw.isNotEmpty() && AuthValidation.passwordsMatch(newPw, ownershipPw)) {
+                "Account password must be different from your ownership password."
+            } else null
+    } else null
+    val confirmErr = AuthValidation.validateConfirm(newPw, confirmPw, "New account passwords")
+    val valid = ownershipPw.isNotEmpty() && newPw.isNotEmpty() && newPwErr == null && newPw == confirmPw
+
+    SystemDialog(
+        onDismiss = { if (!busy) onDismiss() },
+        title = stringResource(R.string.settings_change_password),
+        text = stringResource(R.string.settings_change_password_body),
+        confirmLabel = stringResource(R.string.action_save),
+        confirmEnabled = !busy && valid,
+        onConfirm = { onSubmit(ownershipPw, newPw) },
+        dismissLabel = stringResource(R.string.action_cancel),
+    ) {
+        RzPasswordField(
+            value = ownershipPw,
+            onValueChange = { ownershipPw = it.take(AuthValidation.PASSWORD_MAX) },
+            label = ownershipPwLabel,
+            visible = showOwner,
+            onToggleVisible = { showOwner = !showOwner },
+            showLabel = stringResource(R.string.auth_show_password, ownershipPwLabel),
+            hideLabel = stringResource(R.string.auth_hide_password, ownershipPwLabel),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
         )
+        RzPasswordField(
+            value = newPw,
+            onValueChange = { newPw = it.take(AuthValidation.PASSWORD_MAX) },
+            label = newPwLabel,
+            visible = showNew,
+            onToggleVisible = { showNew = !showNew },
+            showLabel = stringResource(R.string.auth_show_password, newPwLabel),
+            hideLabel = stringResource(R.string.auth_hide_password, newPwLabel),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            isError = newPwErr != null,
+            supportingText = newPwErr ?: stringResource(R.string.auth_account_password_help),
+        )
+        RzPasswordField(
+            value = confirmPw,
+            onValueChange = { confirmPw = it.take(AuthValidation.PASSWORD_MAX) },
+            label = confirmPwLabel,
+            visible = showConfirm,
+            onToggleVisible = { showConfirm = !showConfirm },
+            showLabel = stringResource(R.string.auth_show_password, confirmPwLabel),
+            hideLabel = stringResource(R.string.auth_hide_password, confirmPwLabel),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            isError = confirmErr != null,
+            supportingText = confirmErr,
+        )
+        error?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun ChangeOwnershipPasswordDialog(
+    username: String,
+    busy: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onSubmit: (currentOwnershipPassword: String, accountPassword: String, newOwnershipPassword: String) -> Unit,
+) {
+    var currentOwnerPw by remember { mutableStateOf("") }
+    var accountPw by remember { mutableStateOf("") }
+    var newOwnerPw by remember { mutableStateOf("") }
+    var confirmOwnerPw by remember { mutableStateOf("") }
+    var showCurrentOwner by remember { mutableStateOf(false) }
+    var showAccount by remember { mutableStateOf(false) }
+    var showNewOwner by remember { mutableStateOf(false) }
+    var showConfirmOwner by remember { mutableStateOf(false) }
+    val currentOwnerPwLabel = stringResource(R.string.auth_current_ownership_password)
+    val accountPwLabel = stringResource(R.string.auth_account_password)
+    val newOwnerPwLabel = stringResource(R.string.auth_new_ownership_password)
+    val confirmOwnerPwLabel = stringResource(R.string.auth_confirm_new_ownership_password)
+
+    val newErr = if (newOwnerPw.isNotEmpty()) {
+        AuthValidation.validateOwnershipPassword(newOwnerPw, accountPw, username)
+            ?: if (newOwnerPw == currentOwnerPw) "New ownership password must differ from the current one." else null
+    } else null
+    val confirmErr = AuthValidation.validateConfirm(newOwnerPw, confirmOwnerPw, "New ownership passwords")
+    val valid = currentOwnerPw.isNotEmpty() && accountPw.isNotEmpty() && newOwnerPw.isNotEmpty() && newErr == null && newOwnerPw == confirmOwnerPw
+
+    SystemDialog(
+        onDismiss = { if (!busy) onDismiss() },
+        title = stringResource(R.string.settings_change_ownership_password),
+        text = stringResource(R.string.settings_change_ownership_password_body),
+        confirmLabel = stringResource(R.string.action_save),
+        confirmEnabled = !busy && valid,
+        onConfirm = { onSubmit(currentOwnerPw, accountPw, newOwnerPw) },
+        dismissLabel = stringResource(R.string.action_cancel),
+    ) {
+        RzPasswordField(
+            value = currentOwnerPw,
+            onValueChange = { currentOwnerPw = it.take(AuthValidation.PASSWORD_MAX) },
+            label = currentOwnerPwLabel,
+            visible = showCurrentOwner,
+            onToggleVisible = { showCurrentOwner = !showCurrentOwner },
+            showLabel = stringResource(R.string.auth_show_password, currentOwnerPwLabel),
+            hideLabel = stringResource(R.string.auth_hide_password, currentOwnerPwLabel),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+        )
+        RzPasswordField(
+            value = accountPw,
+            onValueChange = { accountPw = it.take(AuthValidation.PASSWORD_MAX) },
+            label = accountPwLabel,
+            visible = showAccount,
+            onToggleVisible = { showAccount = !showAccount },
+            showLabel = stringResource(R.string.auth_show_password, accountPwLabel),
+            hideLabel = stringResource(R.string.auth_hide_password, accountPwLabel),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+        )
+        RzPasswordField(
+            value = newOwnerPw,
+            onValueChange = { newOwnerPw = it.take(AuthValidation.PASSWORD_MAX) },
+            label = newOwnerPwLabel,
+            visible = showNewOwner,
+            onToggleVisible = { showNewOwner = !showNewOwner },
+            showLabel = stringResource(R.string.auth_show_password, newOwnerPwLabel),
+            hideLabel = stringResource(R.string.auth_hide_password, newOwnerPwLabel),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            isError = newErr != null,
+            supportingText = newErr ?: stringResource(R.string.auth_ownership_password_help),
+        )
+        RzPasswordField(
+            value = confirmOwnerPw,
+            onValueChange = { confirmOwnerPw = it.take(AuthValidation.PASSWORD_MAX) },
+            label = confirmOwnerPwLabel,
+            visible = showConfirmOwner,
+            onToggleVisible = { showConfirmOwner = !showConfirmOwner },
+            showLabel = stringResource(R.string.auth_show_password, confirmOwnerPwLabel),
+            hideLabel = stringResource(R.string.auth_hide_password, confirmOwnerPwLabel),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            isError = confirmErr != null,
+            supportingText = confirmErr,
+        )
+        error?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
