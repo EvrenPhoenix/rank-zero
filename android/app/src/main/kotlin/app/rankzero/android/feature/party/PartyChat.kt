@@ -190,10 +190,20 @@ class PartyChatViewModel @Inject constructor(
         olderBefore = if (setOlder) page.nextBefore else olderBefore,
     )
 
-    fun loadOlder() = viewModelScope.launch {
-        val before = _ui.value.olderBefore ?: return@launch
-        chat.page(before).onSuccess { page ->
-            _ui.update { it.copy(items = merge(it.items, page.messages, hidden), olderBefore = page.nextBefore) }
+    private var loadingOlder = false
+
+    fun loadOlder() {
+        if (loadingOlder) return
+        val before = _ui.value.olderBefore ?: return
+        loadingOlder = true
+        viewModelScope.launch {
+            try {
+                chat.page(before).onSuccess { page ->
+                    _ui.update { it.copy(items = merge(it.items, page.messages, hidden), olderBefore = page.nextBefore) }
+                }
+            } finally {
+                loadingOlder = false
+            }
         }
     }
 

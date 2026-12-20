@@ -1,5 +1,6 @@
 package app.rankzero.android.feature.exercise
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -27,17 +28,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,6 +86,7 @@ import app.rankzero.core.designsystem.component.SystemLabel
 import app.rankzero.core.designsystem.component.SystemText
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.component.TimerRing
+import app.rankzero.core.designsystem.component.reducedMotion
 import app.rankzero.core.designsystem.component.rememberSystemHaptics
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -92,6 +98,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -125,10 +132,28 @@ class ExerciseViewModel @Inject constructor(private val quests: QuestRepository,
 
     fun setDone(setIndex: Int, amount: Int) = viewModelScope.launch { quests.completeSet(date, position, setIndex, amount) }
 
-    fun rate(rating: String) = viewModelScope.launch {
-        val streak = player.cachedMe()?.status?.streak ?: 0
-        _xp.value = quests.rate(date, position, rating, streak)
+    private var ratingBusy = false
+
+    fun rate(rating: String) {
+        if (ratingBusy || exercise.value?.finalized == true) return
+        ratingBusy = true
+        viewModelScope.launch {
+            try {
+                val streak = player.cachedMe()?.status?.streak ?: 0
+                _xp.value = quests.rate(date, position, rating, streak)
+            } finally {
+                ratingBusy = false
+            }
+        }
     }
+}
+
+internal fun remainingSeconds(endElapsedMs: Long, nowElapsedMs: Long): Int =
+    if (endElapsedMs <= nowElapsedMs) 0 else ((endElapsedMs - nowElapsedMs + 999L) / 1000L).toInt()
+
+internal fun elapsedSeconds(accumulatedMs: Long, startedElapsedMs: Long, nowElapsedMs: Long, targetSeconds: Int): Int {
+    val totalMs = accumulatedMs + (nowElapsedMs - startedElapsedMs).coerceAtLeast(0L)
+    return (totalMs / 1000L).toInt().coerceIn(0, targetSeconds)
 }
 
 @Composable
@@ -154,23 +179,56 @@ internal fun ExerciseContent(
     onRate: (String) -> Unit,
     step: Pair<Int, Int>? = null,
     restAtStart: Int = 0, // screenshot tests only: open on a running rest timer
+    clockMs: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val scroll = rememberScrollState()
     // Bring the finish card into view the moment the exercise is rated.
     LaunchedEffect(e.finalized) { if (e.finalized) scroll.animateScrollTo(scroll.maxValue) }
     val haptics = rememberSystemHaptics()
-    var restLeft by remember { mutableIntStateOf(restAtStart) }
-    var restTotal by remember { mutableIntStateOf(restAtStart.coerceAtLeast(1)) } // the ring's full turn; "+15 s" grows it
+    var restLeft by rememberSaveable { mutableIntStateOf(restAtStart) }
+    var restTotal by rememberSaveable { mutableIntStateOf(restAtStart.coerceAtLeast(1)) } // the ring's full turn; "+15 s" grows it
+    var restEndMs by rememberSaveable { mutableLongStateOf(if (restAtStart > 0) clockMs() + restAtStart * 1000L else 0L) }
     fun startRest(afterSet: Int) {
-        if (afterSet < e.amounts.lastIndex && e.restS > 0) { restLeft = e.restS; restTotal = e.restS }
+        if (afterSet < e.amounts.lastIndex && e.restS > 0) {
+            restTotal = e.restS
+            restLeft = e.restS
+            restEndMs = clockMs() + e.restS * 1000L
+        }
     }
-    var timerFor by remember { mutableStateOf<Int?>(null) } // set index whose hold/walk timer is running
-    var adjusting by remember { mutableStateOf<Int?>(null) }
+    var timerFor by rememberSaveable { mutableStateOf<Int?>(null) } // set index whose hold/walk timer is running
+    var adjusting by rememberSaveable { mutableStateOf<Int?>(null) }
+    val activeTimer = timerFor?.takeIf { it in e.amounts.indices }
     val nextSet = e.done.indexOfFirst { it == null }
     val allSetsDone = nextSet == -1
 
-    // A buzz when rest runs out, so a phone lying on the floor still says "next set".
-    LaunchedEffect(restLeft) { if (restLeft > 0) { delay(1000); restLeft--; if (restLeft == 0) haptics.confirm() } }
+    // Keep the screen awake while resting between sets or timing a hold/walk.
+    val view = LocalView.current
+    val keepAwake = restLeft > 0 || activeTimer != null
+    DisposableEffect(view, keepAwake) {
+        view.keepScreenOn = keepAwake
+        onDispose { view.keepScreenOn = false }
+    }
+
+    // Anchored to the monotonic clock so rest stays accurate across app switches; buzzes when done.
+    LaunchedEffect(restLeft > 0, restEndMs) {
+        if (restLeft <= 0) return@LaunchedEffect
+        val startNow = clockMs()
+        if (restEndMs == 0L || restEndMs - startNow > restTotal * 1000L + 2_000L) {
+            restEndMs = startNow + restLeft * 1000L
+        }
+        while (isActive) {
+            val now = clockMs()
+            val left = remainingSeconds(restEndMs, now)
+            restLeft = left
+            if (left == 0) {
+                restEndMs = 0L
+                haptics.confirm()
+                break
+            }
+            val wait = (restEndMs - now) - (left - 1) * 1000L
+            delay(wait.coerceIn(50L, 1000L))
+        }
+    }
     // After the last set, bring the "how did that feel?" question into view.
     val rating = allSetsDone && !e.finalized && restLeft == 0
     LaunchedEffect(rating) { if (rating) scroll.animateScrollTo(scroll.maxValue) }
@@ -226,15 +284,20 @@ internal fun ExerciseContent(
                     val moreDesc = stringResource(R.string.ex_rest_more_desc)
                     LineButton(
                         stringResource(R.string.ex_rest_more),
-                        { restLeft += 15; restTotal = maxOf(restTotal, restLeft) },
+                        {
+                            val now = clockMs()
+                            val base = if (restEndMs > now) restEndMs else now + restLeft * 1000L
+                            restEndMs = base + 15_000L
+                            restLeft = remainingSeconds(restEndMs, now)
+                            restTotal = maxOf(restTotal, restLeft)
+                        },
                         Modifier.weight(1f).semantics { contentDescription = moreDesc },
                     )
-                    LineButton(stringResource(R.string.action_skip), { restLeft = 0 }, Modifier.weight(1f))
+                    LineButton(stringResource(R.string.action_skip), { restLeft = 0; restEndMs = 0L }, Modifier.weight(1f))
                 }
             }
-            timerFor != null -> HoldTimer(seconds = e.amounts[timerFor!!], onFinished = { secs ->
-                val i = timerFor!!
-                onSetDone(i, secs); timerFor = null; startRest(i)
+            activeTimer != null -> HoldTimer(seconds = e.amounts[activeTimer], clockMs = clockMs, onFinished = { secs ->
+                onSetDone(activeTimer, secs); timerFor = null; startRest(activeTimer)
             })
             else -> SystemWindow(label = stringResource(R.string.ex_sets), modifier = Modifier.fillMaxWidth()) {
                 // One window, a row per set: the set to do now is lit, done sets get a green tick.
@@ -268,7 +331,7 @@ internal fun ExerciseContent(
         if (e.finalized) FinishCard(xp, next, onNext = { next?.let { onNext(it.position) } }, onClose = onClose)
     }
 
-    adjusting?.let { i ->
+    adjusting?.takeIf { it in e.amounts.indices }?.let { i ->
         var value by remember(i) { mutableIntStateOf(e.done.getOrNull(i) ?: e.amounts[i]) }
         SystemDialog(
             onDismiss = { adjusting = null },
@@ -308,11 +371,13 @@ internal fun adjustMax(amount: Int, timed: Boolean) = minOf(amount * 3, if (time
  */
 @Composable
 private fun FinishCard(xp: Int?, next: QuestExerciseDto?, onNext: () -> Unit, onClose: () -> Unit) {
-    val pop = remember { Animatable(0.6f) }
+    val instant = reducedMotion()
+    val pop = remember { Animatable(if (instant) 1f else 0.6f) }
     val haptics = rememberSystemHaptics()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(instant) {
         haptics.confirm()
-        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+        if (instant) pop.snapTo(1f)
+        else pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
     }
     SystemWindow(label = stringResource(if (next == null) R.string.ex_quest_complete else R.string.ex_complete), modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -414,23 +479,81 @@ private fun SetMark(number: Int, done: Boolean, now: Boolean) {
     }
 }
 
-/** Counts a hold/walk up to the prescribed seconds; can be stopped early (counts what was done). */
+/** Counts a hold/walk up to the prescribed seconds; supports pause/resume and early finish. */
 @Composable
-private fun HoldTimer(seconds: Int, onFinished: (Int) -> Unit) {
-    var elapsed by remember { mutableIntStateOf(0) }
-    var running by remember { mutableStateOf(false) }
-    LaunchedEffect(running, elapsed) {
-        if (running && elapsed < seconds) { delay(1000); elapsed++ }
-        if (running && elapsed >= seconds) { running = false; onFinished(seconds) }
+private fun HoldTimer(
+    seconds: Int,
+    clockMs: () -> Long = SystemClock::elapsedRealtime,
+    onFinished: (Int) -> Unit,
+) {
+    val target = seconds.coerceAtLeast(1)
+    val haptics = rememberSystemHaptics()
+    var accumulatedMs by rememberSaveable { mutableLongStateOf(0L) }
+    var startedAtMs by rememberSaveable { mutableLongStateOf(0L) }
+    var elapsed by rememberSaveable { mutableIntStateOf(0) }
+    var running by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(running, target) {
+        if (!running) return@LaunchedEffect
+        while (isActive) {
+            val now = clockMs()
+            val sec = elapsedSeconds(accumulatedMs, startedAtMs, now, target)
+            elapsed = sec
+            if (sec >= target) {
+                running = false
+                accumulatedMs = target * 1000L
+                haptics.confirm()
+                onFinished(target)
+                break
+            }
+            val totalMs = accumulatedMs + (now - startedAtMs).coerceAtLeast(0L)
+            val wait = ((sec + 1) * 1000L - totalMs).coerceIn(50L, 1000L)
+            delay(wait)
+        }
     }
+
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val left = seconds - elapsed
+        val left = (target - elapsed).coerceAtLeast(0)
         TimerRing(
-            elapsed / seconds.toFloat(),
+            elapsed / target.toFloat(),
             clockText(left),
             spoken = spokenDuration(left),
         )
-        if (!running) GlowButton(stringResource(R.string.ex_start_timer), onClick = { running = true })
-        else TextButton(onClick = { running = false; onFinished(elapsed) }) { Text(stringResource(R.string.action_done)) }
+        when {
+            !running && elapsed == 0 && accumulatedMs == 0L -> GlowButton(
+                stringResource(R.string.ex_start_timer),
+                onClick = {
+                    startedAtMs = clockMs()
+                    running = true
+                },
+            )
+            running -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                LineButton(
+                    stringResource(R.string.ex_pause),
+                    onClick = {
+                        accumulatedMs += (clockMs() - startedAtMs).coerceAtLeast(0L)
+                        elapsed = (accumulatedMs / 1000L).toInt().coerceIn(0, target)
+                        running = false
+                    },
+                )
+                TextButton(
+                    onClick = {
+                        val total = accumulatedMs + (clockMs() - startedAtMs).coerceAtLeast(0L)
+                        running = false
+                        onFinished((total / 1000L).toInt().coerceIn(0, target))
+                    },
+                ) { Text(stringResource(R.string.action_done)) }
+            }
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlowButton(
+                    stringResource(R.string.ex_resume),
+                    onClick = {
+                        startedAtMs = clockMs()
+                        running = true
+                    },
+                )
+                TextButton(onClick = { onFinished(elapsed) }) { Text(stringResource(R.string.action_done)) }
+            }
+        }
     }
 }

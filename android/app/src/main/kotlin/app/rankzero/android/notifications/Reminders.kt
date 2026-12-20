@@ -36,8 +36,10 @@ import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -50,17 +52,24 @@ import kotlinx.coroutines.launch
 class ReminderScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val player: PlayerRepository,
+    private val session: SessionManager,
 ) {
-    fun schedule(reminderTime: String?) {
+    private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun schedule(
+        reminderTime: String?,
+        reminderMinDelay: Duration = Duration.ZERO,
+        midnightMinDelay: Duration = Duration.ZERO,
+    ) {
         val wm = WorkManager.getInstance(context)
-        if (reminderTime == null) {
+        val parsed = parseReminderTime(reminderTime)
+        if (parsed == null) {
             wm.cancelUniqueWork(REMINDER)
         } else {
-            val (h, m) = reminderTime.split(":").map { it.toInt() }
-            val delay = delayUntil(LocalTime.of(h, m), ZonedDateTime.now()).toMillis()
+            val delay = delayUntil(parsed, ZonedDateTime.now(), reminderMinDelay).toMillis()
             wm.enqueueUniqueWork(REMINDER, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ReminderWorker>().setInitialDelay(delay, TimeUnit.MILLISECONDS).build())
         }
-        val midnight = delayUntil(LocalTime.of(0, 1), ZonedDateTime.now()).toMillis()
+        val midnight = delayUntil(LocalTime.of(0, 1), ZonedDateTime.now(), midnightMinDelay).toMillis()
         wm.enqueueUniqueWork(MIDNIGHT, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<MidnightWorker>().setInitialDelay(midnight, TimeUnit.MILLISECONDS).build())
     }
 
@@ -72,18 +81,43 @@ class ReminderScheduler @Inject constructor(
     }
 
     /** Re-arms both jobs from the saved settings, for the phone's current time zone. */
-    suspend fun reschedule() {
-        player.cachedMe()?.settings?.let { schedule(it.reminderTime) }
+    suspend fun reschedule(
+        reminderMinDelay: Duration = Duration.ZERO,
+        midnightMinDelay: Duration = Duration.ZERO,
+    ) {
+        if (!session.signedIn()) {
+            cancel()
+            return
+        }
+        player.cachedMe()?.settings?.let { schedule(it.reminderTime, reminderMinDelay, midnightMinDelay) }
     }
 
     fun rescheduleFromCache() {
-        CoroutineScope(Dispatchers.IO).launch { reschedule() }
+        bgScope.launch {
+            try {
+                reschedule()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Best-effort at process startup; next sign-in or foreground re-arms.
+            }
+        }
     }
 
     companion object {
         const val CHANNEL = "reminders"
         const val REMINDER = "daily-reminder"
         const val MIDNIGHT = "midnight-rollover"
+
+        internal fun parseReminderTime(raw: String?): LocalTime? {
+            if (raw.isNullOrBlank()) return null
+            val parts = raw.trim().split(":")
+            if (parts.size != 2) return null
+            val h = parts[0].toIntOrNull() ?: return null
+            val m = parts[1].toIntOrNull() ?: return null
+            if (h !in 0..23 || m !in 0..59) return null
+            return LocalTime.of(h, m)
+        }
 
         /**
          * Whether today's reminder goes out: only while [quest] still needs doing to keep the streak
@@ -97,11 +131,13 @@ class ReminderScheduler @Inject constructor(
         /**
          * How long until the clock next shows [time] in [now]'s zone. Real time, so a day with a
          * daylight-saving change is 23 or 25 hours long and the reminder still comes at [time];
-         * a time the change skips comes just after it.
+         * a time the change skips comes just after it. When a worker has just fired, [minDelay]
+         * keeps a slightly early firing from scheduling a second run on the same day.
          */
-        internal fun delayUntil(time: LocalTime, now: ZonedDateTime): Duration {
+        internal fun delayUntil(time: LocalTime, now: ZonedDateTime, minDelay: Duration = Duration.ZERO): Duration {
             val today = now.toLocalDate().atTime(time).atZone(now.zone)
-            val next = if (today.isAfter(now)) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
+            val wait = Duration.between(now, today)
+            val next = if (wait > minDelay) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
             return Duration.between(now, next)
         }
     }
@@ -142,7 +178,7 @@ class ReminderWorker @AssistedInject constructor(
                 .build()
             NotificationManagerCompat.from(applicationContext).notify(1, n)
         }
-        scheduler.reschedule()
+        scheduler.reschedule(reminderMinDelay = Duration.ofMinutes(5))
         return Result.success()
     }
 }
@@ -163,7 +199,7 @@ class MidnightWorker @AssistedInject constructor(
         player.syncTimezone()
         quests.refresh()
         quests.ensureLocalQuest(LocalDate.now().toString(), player.cachedMe())
-        scheduler.reschedule()
+        scheduler.reschedule(midnightMinDelay = Duration.ofMinutes(5))
         return Result.success()
     }
 }
@@ -183,9 +219,13 @@ class TimeChangeReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) return
         val reminders = EntryPointAccessors.fromApplication(context.applicationContext, Deps::class.java).reminders()
         val result = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 reminders.reschedule()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Avoid crashing broadcast receiver process on transient storage failure.
             } finally {
                 result.finish()
             }

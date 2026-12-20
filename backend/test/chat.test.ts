@@ -203,6 +203,32 @@ describe("party chat", () => {
     expect(await sa.closed).toBe(4002);
   });
 
+  it("enforces block and unblock immediately on open WebSockets", async () => {
+    const { users } = await party(2);
+    const [a, b] = users as [User & { id: string }, User & { id: string }];
+    const sa = await socket(a);
+    // Mixed-case Upgrade header works too (RFC 6455).
+    const sbRes = await exports.default.fetch(`${BASE}/v1/party/chat/ws`, {
+      headers: { Upgrade: "WebSocket", authorization: `Bearer ${b.accessToken}`, "cf-connecting-ip": newIp() },
+    });
+    expect(sbRes.status).toBe(101);
+    sbRes.webSocket!.accept();
+
+    expect((await call(`/v1/blocks/${b.id}`, { method: "PUT", token: a.accessToken })).status).toBe(204);
+    expect((await send(b, { signal: "lets_go" })).status).toBe(201);
+    const c = (await send(a, { signal: "done_today" })).body!.message as Msg;
+    expect((await sa.next(1)).message!.id).toBe(c.id); // b's signal never reached open socket
+
+    expect((await call(`/v1/blocks/${b.id}`, { method: "DELETE", token: a.accessToken })).status).toBe(204);
+    await new Promise((r) => setTimeout(r, 2100)); // chat allows one message every 2 seconds per Challenger
+    const resumedRes = await send(b, { signal: "you_got_this" });
+    expect(resumedRes.status).toBe(201);
+    const resumed = resumedRes.body!.message as Msg;
+    expect((await sa.next(2)).message!.id).toBe(resumed.id); // unblocked resumes live delivery
+    sa.ws.close();
+    sbRes.webSocket!.close();
+  });
+
   it("refuses a socket without sign-in, party or upgrade", async () => {
     const loner = await awakenedUser();
     const r = await exports.default.fetch(`${BASE}/v1/party/chat/ws`, {

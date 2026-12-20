@@ -8,7 +8,7 @@ import { AppError } from "../lib/errors";
 import { localDate } from "../lib/time";
 import { uuid } from "../lib/auth/crypto";
 import { ensureQuest, replaceWithTuned, touched, type StoredQuest } from "../services/game";
-import { getHistory, getSettings, getStats } from "../services/player";
+import { getStats, historyRead, readTogether, settingsRead } from "../services/player";
 import { AiCallError, type ChatFn } from "./client";
 import { applyDecision, parseDecision } from "./decision";
 import { isAiEnabled } from "./guard";
@@ -56,17 +56,21 @@ export async function tuneQuest(env: TuneEnv, job: TuneJob, chat: ChatFn, nowMs 
   const today = localDate(user.timezone, nowMs);
   if (job.date !== today) return skip("not_today");
 
-  const mine = await db
-    .prepare("SELECT COUNT(*) AS n FROM ai_generations WHERE user_id = ? AND local_date = ?")
-    .bind(job.userId, today)
-    .first<{ n: number }>();
-  if ((mine?.n ?? 0) >= MAX_AI_PER_USER_DAY) return skip("user_cap");
   const utcMidnight = Math.floor(nowMs / 86_400_000) * 86_400_000;
-  const all = await db
-    .prepare("SELECT COUNT(*) AS n FROM ai_generations WHERE created_at >= ?")
-    .bind(utcMidnight)
-    .first<{ n: number }>();
-  if ((all?.n ?? 0) >= dailyCap(env)) return skip("global_cap");
+  const [mine, all] = await readTogether(db, [
+    {
+      stmt: db
+        .prepare("SELECT COUNT(*) AS n FROM ai_generations WHERE user_id = ? AND local_date = ?")
+        .bind(job.userId, today),
+      parse: (rows) => Number((rows[0] as { n: number } | undefined)?.n ?? 0),
+    },
+    {
+      stmt: db.prepare("SELECT COUNT(*) AS n FROM ai_generations WHERE created_at >= ?").bind(utcMidnight),
+      parse: (rows) => Number((rows[0] as { n: number } | undefined)?.n ?? 0),
+    },
+  ]);
+  if (mine >= MAX_AI_PER_USER_DAY) return skip("user_cap");
+  if (all >= dailyCap(env)) return skip("global_cap");
 
   let quest: StoredQuest;
   try {
@@ -150,17 +154,40 @@ export async function buildContext(
   quest: StoredQuest,
   today: string,
 ): Promise<AiContext> {
-  const settings = (await getSettings(db, userId))!;
-  const startDate = settings.startDate ?? today;
   const from = addDays(today, -7);
-  const { results: days } = await db
-    .prepare(
-      `SELECT q.local_date, q.kind, q.completion, e.rating FROM daily_quests q
-         LEFT JOIN quest_exercises e ON e.quest_id = q.id
-       WHERE q.user_id = ? AND q.local_date >= ? AND q.local_date < ? ORDER BY q.local_date, e.position`,
-    )
-    .bind(userId, from, today)
-    .all<{ local_date: string; kind: Quest["kind"]; completion: number; rating: Rating | null }>();
+  const [readSettings, days, checkins, history] = await readTogether(db, [
+    settingsRead(db, userId),
+    {
+      stmt: db
+        .prepare(
+          `SELECT q.local_date, q.kind, q.completion, e.rating FROM daily_quests q
+             LEFT JOIN quest_exercises e ON e.quest_id = q.id
+           WHERE q.user_id = ? AND q.local_date >= ? AND q.local_date < ? ORDER BY q.local_date, e.position`,
+        )
+        .bind(userId, from, today),
+      parse: (rows) => rows as { local_date: string; kind: Quest["kind"]; completion: number; rating: Rating | null }[],
+    },
+    {
+      stmt: db
+        .prepare(
+          `SELECT local_date, energy, soreness, sleep, pain, pain_area FROM checkins
+           WHERE user_id = ? AND local_date > ? AND local_date <= ? ORDER BY local_date`,
+        )
+        .bind(userId, addDays(today, -3), today),
+      parse: (rows) =>
+        rows as {
+          local_date: string;
+          energy: number | null;
+          soreness: number | null;
+          sleep: number | null;
+          pain: number;
+          pain_area: string | null;
+        }[],
+    },
+    historyRead(db, userId, today),
+  ]);
+  const settings = readSettings!;
+  const startDate = settings.startDate ?? today;
   const byDate = new Map<string, AiContext["recentDays"][number]>();
   for (const r of days) {
     const d = byDate.get(r.local_date) ?? { date: r.local_date, kind: r.kind, completion: r.completion, ratings: [] };
@@ -173,21 +200,6 @@ export async function buildContext(
     if (d < startDate) continue;
     recentDays.push(byDate.get(d) ?? { date: d, kind: "none", completion: 0, ratings: [] });
   }
-  const { results: checkins } = await db
-    .prepare(
-      `SELECT local_date, energy, soreness, sleep, pain, pain_area FROM checkins
-       WHERE user_id = ? AND local_date > ? AND local_date <= ? ORDER BY local_date`,
-    )
-    .bind(userId, addDays(today, -3), today)
-    .all<{
-      local_date: string;
-      energy: number | null;
-      soreness: number | null;
-      sleep: number | null;
-      pain: number;
-      pain_area: string | null;
-    }>();
-  const history = await getHistory(db, userId, today);
   const ctx = { trainingDays: settings.trainingDays, limitations: settings.limitations, startDate };
   // Goals, limitations and the note go to the model only with Personalisation (owner decision 2026-12-12).
   const personal = settings.aiPersonalAt !== null;

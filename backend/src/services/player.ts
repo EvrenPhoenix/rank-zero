@@ -289,10 +289,13 @@ export function getBests(db: D1Database, userId: string): Promise<PersonalBest[]
   return readAlone(bestsRead(db, userId));
 }
 
-export async function getOwnedTitles(db: D1Database, userId: string): Promise<string[]> {
-  const { results } = await db
-    .prepare("SELECT title_id FROM player_titles WHERE user_id = ? ORDER BY unlocked_at")
-    .bind(userId)
-    .all<{ title_id: string }>();
-  return results.map((r) => r.title_id);
+export function ownedTitlesRead(db: D1Database, userId: string): Read<string[]> {
+  return {
+    stmt: db.prepare("SELECT title_id FROM player_titles WHERE user_id = ? ORDER BY unlocked_at").bind(userId),
+    parse: (rows) => (rows as { title_id: string }[]).map((r) => r.title_id),
+  };
+}
+
+export function getOwnedTitles(db: D1Database, userId: string): Promise<string[]> {
+  return readAlone(ownedTitlesRead(db, userId));
 }

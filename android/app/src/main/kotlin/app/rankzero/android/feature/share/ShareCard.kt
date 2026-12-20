@@ -13,7 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -119,6 +123,7 @@ fun ShareCardDialog(data: ShareCardData, onDismiss: () -> Unit) {
     val layer = rememberGraphicsLayer()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var sharing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ShareCard(
@@ -130,7 +135,18 @@ fun ShareCardDialog(data: ShareCardData, onDismiss: () -> Unit) {
             )
             GlowButton(
                 stringResource(R.string.action_share),
-                onClick = { scope.launch { shareImage(context, layer.toImageBitmap().asAndroidBitmap(), "rank-zero-card.png") } },
+                loading = sharing,
+                onClick = {
+                    if (sharing) return@GlowButton
+                    sharing = true
+                    scope.launch {
+                        try {
+                            shareImage(context, layer.toImageBitmap().asAndroidBitmap(), "rank-zero-card.png")
+                        } finally {
+                            sharing = false
+                        }
+                    }
+                },
                 modifier = Modifier.width(320.dp),
             )
             TextButton(onClick = onDismiss, Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_close), color = RzColors.TextMuted) }
