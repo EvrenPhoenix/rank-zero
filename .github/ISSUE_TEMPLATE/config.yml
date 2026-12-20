@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private)
+    url: https://github.com/EvrenPhoenix/rank-zero/blob/main/SECURITY.md
+    about: Please report security or privacy issues privately — never in a public issue.
+  - name: Licensing, Partnerships & Test Access
+    url: https://github.com/EvrenPhoenix
+    about: Contact Evren Phoenix for commercial enquiries, licensing permissions, or Google Sign-In test access.

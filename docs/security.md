@@ -18,7 +18,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 - Before each commit we also check `git diff --cached` for `nvapi-`.
 
 ## AI cost/abuse protection
-- AI is **off** in production (`AI_ENABLED="false"`, no `NVIDIA_API_KEY` secret). Staging: `AI_ENABLED="true"` with a 50/day cap (owner decision 2026-12-11), but it only runs once the key secret and the queue exist, and only for opted-in players. `/health` reports `features.ai` (true only when the flag **and** the key are present).
+- AI is **off** in production (`AI_ENABLED="false"`, no `NVIDIA_API_KEY` secret). On staging, AI is **live** (`AI_ENABLED="true"`, 50/day cap, key set and queue bound) exclusively for opted-in Challengers (`player_settings.ai_tuning_at`, plus optional `ai_personal_at` for Personalisation). `/health` reports `features.ai` (true only when the flag **and** the key are present).
 - Any route that can call the AI must sit behind `requireAi` (`backend/src/ai/guard.ts`): AI enabled **and** a signed-in user **and** a per-user limit (`RL_AI`, 10/min). Tests cover all three gates and check the deployed config keeps AI off. Phase 1.5 adds **no** AI route: tuning runs in the background (ADR-0013).
 - AI quest tuning (ADR-0013): only via the hourly cron and check-ins, through a queue; nothing is queued or called unless AI is enabled **and** a queue is bound. Caps: 2 attempts per player per day, `AI_DAILY_CAP` per day overall, 20 s timeout, 1 retry. Every attempt is logged in `ai_generations` (status, model, latency, tokens; never the prompt or answer), kept 30 days.
 - The model can only pick from a closed menu (keep / ease 70-90% / light day) and a whitelisted reason line; validation rejects anything else and the rule quest stays. It can never add volume or progression, and no model text reaches the player.
@@ -26,7 +26,7 @@ The Android app never contains API keys; only the Worker calls the AI provider.
 - Every text field and list a client can send has a size limit in its schema (`test/request-bounds.test.ts` checks the whole API), so a request can't make the Worker hash, check or store more than it needs.
 
 ## Accounts and sessions
-- Google ID tokens are verified server-side (signature, issuer, audience = our Web client ID, verified email). Magic links are dev/staging only, single-use, 15 minutes, 3 per email per 15 minutes; never emailed in Phase 1 (logged).
+- Google ID tokens are verified server-side (signature, issuer, audience = our Web client ID, verified email). Magic links are dev/staging only (disabled in production and pinned by tests), single-use, 15 minutes, 3 per email per 15 minutes, logged via `EmailSender` (not emailed).
 - A deleted account can't sign in again until the daily cleanup erases it (30 days on); signing in says within how many days it can start again, and the delete question says so before it happens.
 - Access tokens: 15-minute HS256 JWTs. Refresh tokens: random, stored hashed, single-use with family revocation on reuse, 60 days.
 - On the phone: refresh token encrypted with an Android Keystore key; access token only in memory; HTTP logs never include headers or bodies.

@@ -54,5 +54,10 @@ Needed only for party nudges (Phase 2, build step 7). Free **Spark** plan: never
 
 The app file holds Firebase's app key. Google designs it to ship inside apps (it names the project and isn't a secret), but it is the one exception to "no API keys in the app" and needs Evren's OK (ADR-0014).
 
+## GitHub Releases
+- Pushing a semver tag (`vX.Y.Z`) or triggering **Actions → Release → Run workflow** (`.github/workflows/release.yml`) builds and signs the release AAB and optimised APK, checks kept game strings (`scripts/check-apk-game-strings.sh`), verifies signatures (`apksigner verify`, `jarsigner -verify`), generates `SHA256SUMS.txt`, and publishes a GitHub Release.
+- Each release attaches `rank-zero.apk` (canonical asset keeping `https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk` permanently valid across releases), `rank-zero-<tag>.apk`, and `SHA256SUMS.txt`.
+- The workflow fails if `RZ_UPLOAD_KEYSTORE_BASE64` or `RZ_UPLOAD_KEYSTORE_PASSWORD` is missing so an unsigned APK is never published.
+
 ## Artifacts
-Actions → a run → *Artifacts*: `rank-zero-debug-apk` (install on a phone), `rank-zero-release-aab` (for Play Console).
+Actions → **Android release build** run → *Artifacts*: `rank-zero-release-aab` (for Play Console), `rank-zero-test-apk` (optimised R8 APK for phone testing), and `rank-zero-debug-apk` (debuggable fallback).

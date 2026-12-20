@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement or new idea for Rank Zero.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rank Zero focuses on adaptive, non-punishing fitness progression with original terminology (Challenger, Rift). See the [roadmap](../../docs/roadmap.md) for what is already planned.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the friction or gap you ran into.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed idea
+      description: How should it work from a Challenger's point of view?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context (optional)
+      description: Screenshots, accessibility notes, or related issues.
