@@ -5,8 +5,8 @@ import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rate-limit";
 import {
   block,
-  blockedBy,
-  chatMode,
+  blockedByRead,
+  chatModeRead,
   chatPage,
   listBlocks,
   PAGE_MAX,
@@ -15,10 +15,12 @@ import {
   reportMessage,
   room,
   SIGNALS,
+  syncBlockedInRoom,
   TEXT_MAX,
   unblock,
 } from "../services/chat";
 import { getMembership } from "../services/party";
+import { readTogether } from "../services/player";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const errors = {
@@ -139,10 +141,14 @@ chatRoutes.get("/v1/party/chat/ws", async (c) => {
   const userId = c.get("userId");
   const m = await getMembership(c.env.DB, userId);
   if (!m) throw new AppError("not_found", "You're not in a party.");
+  const [blocked, mode] = await readTogether(c.env.DB, [
+    blockedByRead(c.env.DB, userId),
+    chatModeRead(c.env.DB, m.partyId),
+  ]);
   const req = new Request(c.req.raw);
   req.headers.set("x-rz-user", userId);
-  req.headers.set("x-rz-blocked", (await blockedBy(c.env.DB, userId)).join(","));
-  req.headers.set("x-rz-mode", await chatMode(c.env.DB, m.partyId));
+  req.headers.set("x-rz-blocked", blocked.join(","));
+  req.headers.set("x-rz-mode", mode);
   return room(c.env, m.partyId).fetch(req);
 });
 
@@ -173,7 +179,9 @@ chatRoutes.openapi(
     responses: { 204: { description: "Blocked" }, ...errors },
   }),
   async (c) => {
-    await block(c.env.DB, c.get("userId"), c.req.valid("param").userId);
+    const userId = c.get("userId");
+    await block(c.env.DB, userId, c.req.valid("param").userId);
+    await syncBlockedInRoom(c.env, userId);
     return c.body(null, 204);
   },
 );
@@ -189,7 +197,9 @@ chatRoutes.openapi(
     responses: { 204: { description: "Unblocked" }, ...errors },
   }),
   async (c) => {
-    await unblock(c.env.DB, c.get("userId"), c.req.valid("param").userId);
+    const userId = c.get("userId");
+    await unblock(c.env.DB, userId, c.req.valid("param").userId);
+    await syncBlockedInRoom(c.env, userId);
     return c.body(null, 204);
   },
 );

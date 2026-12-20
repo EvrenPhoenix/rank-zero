@@ -264,7 +264,8 @@ class QuestRepositoryTest {
     @Test
     fun `a track or quest kind a newer server added is left out, never a crash`() = runTest {
         // A newer server with a fifth track, and Monday's quest of a kind this version doesn't know.
-        val newer = me.copy(status = me.status!!.copy(tracks = me.status!!.tracks + TrackProgressDto("balance", 0, "single_leg_stand", listOf(30), 6)))
+        val status = requireNotNull(me.status)
+        val newer = me.copy(status = status.copy(tracks = status.tracks + TrackProgressDto("balance", 0, "single_leg_stand", listOf(30), 6)))
         seed(quest().copy(kind = "challenge"))
         fake.online = false
         repo.completeSet("2026-12-07", 0, 0, 5)
@@ -278,7 +279,8 @@ class QuestRepositoryTest {
     fun `a stage a newer server added past this version's ladder keeps the server's word, never a crash`() = runTest {
         // A newer server with a ninth push stage (this version's ladder ends at decline push-ups),
         // and Monday's push-ups on it, finished offline.
-        val newer = me.copy(status = me.status!!.copy(tracks = listOf(TrackProgressDto("push", 8, "archer_pushup", listOf(5, 5), 9)) + me.status!!.tracks.drop(1)))
+        val status = requireNotNull(me.status)
+        val newer = me.copy(status = status.copy(tracks = listOf(TrackProgressDto("push", 8, "archer_pushup", listOf(5, 5), 9)) + status.tracks.drop(1)))
         seed(quest().copy(exercises = listOf(QuestExerciseDto(0, "push", "archer_pushup", 8, "reps", false, listOf(5, 5), 90, listOf(null, null), null, false))))
         fake.online = false
         repo.completeSet("2026-12-07", 0, 0, 5)
@@ -332,5 +334,16 @@ class QuestRepositoryTest {
         val q = json.decodeFromString(QuestDto.serializer(), body)
         assertThat(q.source).isEqualTo("rules")
         assertThat(q.exercises[0].adapted).isFalse()
+    }
+
+    @Test
+    fun `an unknown rating or corrupt op in the outbox never crashes offline generation or sync`() = runTest {
+        seed(quest())
+        dao.addOp(PendingOpEntity("unknown-rating", json.encodeToString(SyncOpDto.serializer(), SyncOpDto("unknown-rating", "exercise_rated", "2026-12-07", position = 0, rating = "effortless")), 1))
+        dao.addOp(PendingOpEntity("corrupt-op", "{not-json", 2))
+        repo.ensureLocalQuest("2026-12-09", me)
+        assertThat(repo.quest("2026-12-09")).isNotNull()
+        assertThat(repo.sync().isSuccess).isTrue()
+        assertThat(dao.ops.value).isEmpty()
     }
 }

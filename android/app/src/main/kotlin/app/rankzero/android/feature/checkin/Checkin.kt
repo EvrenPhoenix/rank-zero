@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -95,7 +96,7 @@ class CheckinViewModel @Inject constructor(
 
 @Composable
 fun CheckinScreen(date: String, onDone: () -> Unit, onBack: () -> Unit, vm: CheckinViewModel = hiltViewModel()) {
-    vm.bind(date)
+    LaunchedEffect(date) { vm.bind(date) }
     val saving by vm.saving.collectAsStateWithLifecycle()
     val prefill by vm.prefill.collectAsStateWithLifecycle()
     // A Room read is quick: wait for it rather than show defaults that then jump.
@@ -148,16 +149,17 @@ internal fun CheckinContent(
 
 @Composable
 private fun Scale(label: String, words: Array<String>, value: Int, onChange: (Int) -> Unit) {
+    val safeValue = value.coerceIn(1, words.size.coerceAtLeast(1))
     // One group per question, a little apart from the next, so the window reads as three questions.
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // "Energy · Good": the word for the chosen value, so 1-5 never has to be decoded.
-        QuestionLabel(label, words[value - 1])
+        QuestionLabel(label, words.getOrElse(safeValue - 1) { "" })
         // Five equal targets across the window, with the two ends named so the direction is clear.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { v ->
                     // Named, not described as a state: a state description would replace "selected".
-                    RzChip("$v", v == value, { onChange(v) }, Modifier.weight(1f).semantics { contentDescription = "$v, ${words[v - 1]}" }, role = Role.RadioButton)
+                    RzChip("$v", v == safeValue, { onChange(v) }, Modifier.weight(1f).semantics { contentDescription = "$v, ${words.getOrElse(v - 1) { "" }}" }, role = Role.RadioButton)
                 }
             }
             Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {

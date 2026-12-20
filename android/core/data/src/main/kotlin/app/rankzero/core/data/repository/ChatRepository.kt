@@ -76,17 +76,25 @@ class ChatRepository @Inject constructor(
      */
     fun live(): Flow<ChatEvent> = callbackFlow {
         val url = config.baseUrl.trimEnd('/') + "/v1/party/chat/ws"
-        var socket: WebSocket? = null
+        val socket = java.util.concurrent.atomic.AtomicReference<WebSocket?>(null)
         val job = launch {
             var backoff = 2_000L
             while (isActive) {
-                val closed = CompletableDeferred<Boolean>() // true = party gone
-                socket = socketClient.newWebSocket(
+                val closed = CompletableDeferred<SocketEnd>()
+                var pinger: kotlinx.coroutines.Job? = null
+                val current = socketClient.newWebSocket(
                     Request.Builder().url(url).build(),
                     object : WebSocketListener() {
                         override fun onOpen(webSocket: WebSocket, response: Response) {
                             backoff = 2_000L
                             trySend(ChatEvent.Connected)
+                            pinger?.cancel()
+                            pinger = launch {
+                                while (isActive) {
+                                    delay(25_000)
+                                    webSocket.send("ping")
+                                }
+                            }
                         }
 
                         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -95,37 +103,53 @@ class ChatRepository @Inject constructor(
 
                         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                             webSocket.close(1000, null)
-                            closed.complete(code == 4001 || code == 4002)
+                            closed.complete(if (code == 4001 || code == 4002) SocketEnd.PARTY_GONE else SocketEnd.RETRY)
+                        }
+
+                        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                            closed.complete(if (code == 4001 || code == 4002) SocketEnd.PARTY_GONE else SocketEnd.RETRY)
                         }
 
                         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                            // 404: not in a party any more.
-                            closed.complete(response?.code == 404)
+                            val code = response?.code
+                            val end = when (code) {
+                                404 -> SocketEnd.PARTY_GONE
+                                401, 403 -> SocketEnd.STOP
+                                else -> SocketEnd.RETRY
+                            }
+                            closed.complete(end)
                         }
                     },
                 )
-                val pinger = launch {
-                    while (isActive) {
-                        delay(25_000)
-                        socket?.send("ping")
+                socket.set(current)
+                val end = closed.await()
+                pinger?.cancel()
+                current.cancel()
+                when (end) {
+                    SocketEnd.PARTY_GONE -> {
+                        trySend(ChatEvent.PartyGone)
+                        break
+                    }
+                    SocketEnd.STOP -> {
+                        trySend(ChatEvent.Disconnected)
+                        break
+                    }
+                    SocketEnd.RETRY -> {
+                        trySend(ChatEvent.Disconnected)
+                        delay(backoff)
+                        backoff = (backoff * 2).coerceAtMost(30_000L)
                     }
                 }
-                val gone = closed.await()
-                pinger.cancel()
-                if (gone) {
-                    trySend(ChatEvent.PartyGone)
-                    break
-                }
-                trySend(ChatEvent.Disconnected)
-                delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(30_000L)
             }
         }
         awaitClose {
             job.cancel()
-            socket?.close(1000, null)
+            socket.get()?.close(1000, null)
+            socket.get()?.cancel()
         }
     }
+
+    private enum class SocketEnd { RETRY, STOP, PARTY_GONE }
 
     private fun parse(text: String): ChatEvent? = runCatching {
         val o: JsonObject = json.parseToJsonElement(text).jsonObject

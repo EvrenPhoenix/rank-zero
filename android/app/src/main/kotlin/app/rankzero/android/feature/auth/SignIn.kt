@@ -76,36 +76,45 @@ class SignInViewModel @Inject constructor(private val player: PlayerRepository) 
     val ui = _ui.asStateFlow()
 
     /** Credential Manager "Sign in with Google" → ID token → our server. */
-    fun google(context: Context, setupMessage: String) = viewModelScope.launch {
+    fun google(context: Context, setupMessage: String) {
+        if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, error = null) }
-        val error = try {
-            val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).build()
-            val result = CredentialManager.create(context).getCredential(context, GetCredentialRequest(listOf(option)))
-            val cred = result.credential
-            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                player.signInWithGoogle(GoogleIdTokenCredential.createFrom(cred.data).idToken).exceptionOrNull()?.userMessage()
-            } else "Unexpected sign-in response"
-        } catch (_: GetCredentialCancellationException) {
-            null
-        } catch (e: GetCredentialException) {
-            // 28444/"developer console" = no Android OAuth client for this package + SHA-1 yet.
-            if ((e.message ?: "").contains("28444") || (e.message ?: "").contains("eveloper console")) setupMessage else (e.message ?: setupMessage)
+        viewModelScope.launch {
+            val error = try {
+                val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).build()
+                val result = CredentialManager.create(context).getCredential(context, GetCredentialRequest(listOf(option)))
+                val cred = result.credential
+                if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    player.signInWithGoogle(GoogleIdTokenCredential.createFrom(cred.data).idToken).exceptionOrNull()?.userMessage()
+                } else "Unexpected sign-in response"
+            } catch (_: GetCredentialCancellationException) {
+                null
+            } catch (e: GetCredentialException) {
+                // 28444/"developer console" = no Android OAuth client for this package + SHA-1 yet.
+                if ((e.message ?: "").contains("28444") || (e.message ?: "").contains("eveloper console")) setupMessage else (e.message ?: setupMessage)
+            }
+            _ui.update { it.copy(busy = false, error = error) }
         }
-        _ui.update { it.copy(busy = false, error = error) }
     }
 
-    fun devSend(email: String) = viewModelScope.launch {
+    fun devSend(email: String) {
+        if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, error = null) }
-        val r = player.requestMagicLink(email)
-        _ui.update { it.copy(busy = false, devLinkSent = r.isSuccess, devToken = r.getOrNull()?.devToken ?: it.devToken, error = r.exceptionOrNull()?.userMessage()) }
+        viewModelScope.launch {
+            val r = player.requestMagicLink(email)
+            _ui.update { it.copy(busy = false, devLinkSent = r.isSuccess, devToken = r.getOrNull()?.devToken ?: it.devToken, error = r.exceptionOrNull()?.userMessage()) }
+        }
     }
 
     fun devToken(t: String) = _ui.update { it.copy(devToken = t) }
 
-    fun devVerify() = viewModelScope.launch {
+    fun devVerify() {
+        if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, error = null) }
-        val r = player.verifyMagicLink(_ui.value.devToken)
-        _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+        viewModelScope.launch {
+            val r = player.verifyMagicLink(_ui.value.devToken)
+            _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+        }
     }
 }
 

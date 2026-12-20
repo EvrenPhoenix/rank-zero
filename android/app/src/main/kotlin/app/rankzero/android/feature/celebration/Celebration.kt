@@ -21,8 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -155,6 +158,7 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
     val layer = rememberGraphicsLayer()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var sharing by remember { androidx.compose.runtime.mutableStateOf(false) }
     val rankUp = term("rank_up")
     val rankWord = term("rank")
     val change = stringResource(R.string.a11y_from_to, "$rankWord ${from.name}", "$rankWord ${to.name}")
@@ -198,7 +202,28 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
                 Text(term("app_name") + " · " + term("tagline"), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlowButton(stringResource(R.string.action_share), onClick = { scope.launch { shareImage(context, onBackdrop(layer.toImageBitmap().asAndroidBitmap()), "rank-up.png") } }, modifier = Modifier.fillMaxWidth())
+                GlowButton(
+                    stringResource(R.string.action_share),
+                    loading = sharing,
+                    onClick = {
+                        if (sharing) return@GlowButton
+                        sharing = true
+                        scope.launch {
+                            try {
+                                val card = layer.toImageBitmap().asAndroidBitmap()
+                                val composed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { onBackdrop(card) }
+                                try {
+                                    shareImage(context, composed, "rank-up.png")
+                                } finally {
+                                    composed.recycle()
+                                }
+                            } finally {
+                                sharing = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 LineButton(stringResource(R.string.action_continue), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
             }
         }
@@ -208,21 +233,26 @@ private fun RankUp(data: JsonObject, onDismiss: () -> Unit) {
 /** The shared card on its own dark background (on screen it sits on the screen's backdrop, so it is captured clear). */
 private fun onBackdrop(card: Bitmap): Bitmap {
     // A hardware bitmap can't be drawn on a software canvas: copy it first.
-    val source = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && card.config == Bitmap.Config.HARDWARE) card.copy(Bitmap.Config.ARGB_8888, false) else card
-    val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
-    val canvas = android.graphics.Canvas(out)
-    val backdrop = android.graphics.Paint().apply {
-        shader = LinearGradient(
-            0f,
-            0f,
-            0f,
-            out.height.toFloat(),
-            intArrayOf(0xFF0E1726.toInt(), RzColors.Void.toArgb()),
-            floatArrayOf(0f, 0.7f),
-            Shader.TileMode.CLAMP,
-        )
+    val isHardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && card.config == Bitmap.Config.HARDWARE
+    val source = if (isHardware) card.copy(Bitmap.Config.ARGB_8888, false) else card
+    try {
+        val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        val backdrop = android.graphics.Paint().apply {
+            shader = LinearGradient(
+                0f,
+                0f,
+                0f,
+                out.height.toFloat(),
+                intArrayOf(0xFF0E1726.toInt(), RzColors.Void.toArgb()),
+                floatArrayOf(0f, 0.7f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(0f, 0f, out.width.toFloat(), out.height.toFloat(), backdrop)
+        canvas.drawBitmap(source, 0f, 0f, null)
+        return out
+    } finally {
+        if (isHardware) source.recycle()
     }
-    canvas.drawRect(0f, 0f, out.width.toFloat(), out.height.toFloat(), backdrop)
-    canvas.drawBitmap(source, 0f, 0f, null)
-    return out
 }

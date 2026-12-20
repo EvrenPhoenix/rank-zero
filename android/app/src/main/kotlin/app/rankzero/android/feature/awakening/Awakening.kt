@@ -94,22 +94,29 @@ class AwakeningViewModel @Inject constructor(private val player: PlayerRepositor
     val ui = _ui.asStateFlow()
 
     fun edit(f: (AwkUi) -> AwkUi) = _ui.update(f)
-    fun back() = _ui.update { it.copy(step = AwkStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)]) }
+    fun back() {
+        if (_ui.value.busy) return
+        _ui.update { it.copy(step = AwkStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)]) }
+    }
 
     fun next() {
         val s = _ui.value
+        if (s.busy) return
         if (s.step != AwkStep.CARDIO) { _ui.update { it.copy(step = AwkStep.entries[it.step.ordinal + 1]) }; return }
+        _ui.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
-            _ui.update { it.copy(busy = true, error = null) }
             val r = player.awakening(AwakeningRequest(s.pushups, s.partial, s.squats, s.core, s.cardioMinutes, if (s.jog) "jog" else "walk"))
             _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage(), result = r.getOrNull(), step = if (r.isSuccess) AwkStep.RESULT else it.step) }
         }
     }
 
-    fun finish() = viewModelScope.launch {
-        _ui.update { it.copy(busy = true) }
-        val r = player.finishAwakening()
-        _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+    fun finish() {
+        if (_ui.value.busy) return
+        _ui.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val r = player.finishAwakening()
+            _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+        }
     }
 }
 
@@ -192,8 +199,15 @@ private fun TestStep(title: Int, help: Int, figure: String, content: @Composable
 
 @Composable
 private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (String, Int) -> String, onBegin: () -> Unit) {
-    var shown by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { for (i in 1..6) { delay(350); shown = i } }
+    val instant = app.rankzero.core.designsystem.component.reducedMotion()
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(if (instant) 6 else 0) }
+    LaunchedEffect(instant) {
+        if (instant) {
+            shown = 6
+        } else {
+            for (i in (shown + 1)..6) { delay(350); shown = i }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) { RankBadge(runCatching { Rank.valueOf(r.rank) }.getOrDefault(Rank.F), size = 96.dp) }
         AnimatedVisibility(shown >= 1, enter = fadeIn(tween(600))) {
@@ -219,7 +233,9 @@ private fun AwakeningResult(r: AwakeningResultDto, busy: Boolean, unitOf: (Strin
                                 Text(exerciseName(t.exerciseId), style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
                             }
                             Text(
-                                stringResource(R.string.exercise_sets, t.amounts.size, amountText(t.amounts.first(), unitOf(t.track, t.stage), false)),
+                                t.amounts.firstOrNull()?.let { first ->
+                                    stringResource(R.string.exercise_sets, t.amounts.size, amountText(first, unitOf(t.track, t.stage), false))
+                                }.orEmpty(),
                                 Modifier.alignBy(LastBaseline),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = RzColors.Cyan,

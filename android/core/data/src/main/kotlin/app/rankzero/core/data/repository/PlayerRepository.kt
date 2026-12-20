@@ -30,13 +30,20 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
+
+private val errorJson = Json { ignoreUnknownKeys = true }
 
 /** A readable message from an API error body ({ error: { message } }). */
 fun Throwable.userMessage(): String {
     if (this is HttpException) {
         val body = response()?.errorBody()?.string().orEmpty()
-        Regex("\"message\":\"([^\"]+)\"").find(body)?.let { return it.groupValues[1] }
+        runCatching {
+            errorJson.parseToJsonElement(body).jsonObject["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull
+        }.getOrNull()?.takeIf { it.isNotBlank() }?.let { return it }
         return "Server error (${code()})"
     }
     return "No connection. Try again when you're online."
@@ -52,9 +59,12 @@ class PlayerRepository @Inject constructor(
     private val clock: Clock,
     private val shared: SharedFiles,
 ) {
-    val me: Flow<MeDto?> = dao.observeSnapshot().map { s -> s?.let { json.decodeFromString(MeDto.serializer(), it.meJson) } }
+    val me: Flow<MeDto?> = dao.observeSnapshot().map { s -> s?.let(::decodeMe) }
 
-    suspend fun cachedMe(): MeDto? = dao.snapshot()?.let { json.decodeFromString(MeDto.serializer(), it.meJson) }
+    suspend fun cachedMe(): MeDto? = dao.snapshot()?.let(::decodeMe)
+
+    private fun decodeMe(s: SnapshotEntity): MeDto? =
+        runCatching { json.decodeFromString(MeDto.serializer(), s.meJson) }.getOrNull()
 
     suspend fun refreshMe(): Result<MeDto> = runCatchingIo {
         api.me().also { dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), it), updatedAtMillis = clock.nowMillis())) }
