@@ -72,14 +72,17 @@ class QuestRepository @Inject constructor(
     val pendingCount: Flow<Int> = dao.observePendingCount()
     val nextCelebration: Flow<Celebration?> = dao.observeNextCelebration().map { e ->
         e?.let {
-            val obj = json.decodeFromString(JsonObject.serializer(), it.json)
-            Celebration(it.id, obj["type"]?.jsonPrimitive?.contentOrNull ?: "", obj)
+            runCatching {
+                val obj = json.decodeFromString(JsonObject.serializer(), it.json)
+                Celebration(it.id, obj["type"]?.jsonPrimitive?.contentOrNull ?: "", obj)
+            }.getOrNull()
         }
     }
 
     suspend fun dismissCelebration(id: Long) = dao.deleteCelebration(id)
 
-    private fun decode(e: QuestEntity) = json.decodeFromString(QuestDto.serializer(), e.json)
+    private fun decode(e: QuestEntity): QuestDto? = runCatching { json.decodeFromString(QuestDto.serializer(), e.json) }.getOrNull()
+    private fun decodeOp(e: PendingOpEntity): SyncOpDto? = runCatching { json.decodeFromString(SyncOpDto.serializer(), e.json) }.getOrNull()
     private suspend fun store(q: QuestDto, local: Boolean) =
         dao.upsertQuest(QuestEntity(q.date, json.encodeToString(QuestDto.serializer(), q), local, clock.nowMillis()))
 
@@ -96,8 +99,8 @@ class QuestRepository @Inject constructor(
      * Offline and no quest cached for [today]: build one on the phone with the
      * same engine as the server (safety rules included).
      */
-    suspend fun ensureLocalQuest(today: String, me: MeDto?) {
-        if (dao.quest(today) != null) return
+    suspend fun ensureLocalQuest(today: String, me: MeDto?) = tx.write {
+        if (dao.quest(today) != null) return@write
         buildLocal(today, me)?.let { store(replayPending(it), local = true) }
     }
 
@@ -111,8 +114,8 @@ class QuestRepository @Inject constructor(
         val status = me.status ?: return null
         val startDate = settings.startDate ?: return null
         val limitations = settings.limitations.mapNotNull(::limitationOf)
-        val before = dao.questsBefore(date).map(::decode)
-        val ops = dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }
+        val before = dao.questsBefore(date).mapNotNull(::decode)
+        val ops = dao.pendingOps().mapNotNull(::decodeOp)
         val pain = ops.lastOrNull { it.type == "checkin" && it.date == date }?.pain
             ?: (quest(date)?.checkin?.pain == true)
         val weekStart = LocalDate.parse(date).minusDays(7).toString()
@@ -154,7 +157,7 @@ class QuestRepository @Inject constructor(
         val finished = mutableSetOf<Pair<String, Int?>>()
         for (op in ops) {
             if (op.type != "exercise_rated" || op.date >= date || !finished.add(op.date to op.position)) continue
-            val rating = op.rating?.let { Rating.valueOf(it.uppercase()) } ?: continue
+            val rating = op.rating?.let { name -> Rating.entries.firstOrNull { r -> r.name.equals(name, ignoreCase = true) } } ?: continue
             val q = quest(op.date) ?: continue
             val e = q.exercises.firstOrNull { it.position == op.position } ?: continue
             val i = tracks.indexOfFirst { it.track.key == e.track }
@@ -219,7 +222,7 @@ class QuestRepository @Inject constructor(
 
     private fun applyLocally(q: QuestDto, op: SyncOpDto): QuestDto = when (op.type) {
         "set_done" -> q.copy(exercises = q.exercises.map { e ->
-            if (e.position != op.position || e.finalized || op.setIndex == null || op.setIndex >= e.done.size) e
+            if (e.position != op.position || e.finalized || op.setIndex == null || op.setIndex < 0 || op.setIndex >= e.done.size) e
             else e.copy(done = e.done.toMutableList().also { it[op.setIndex] = op.amount })
         })
         "exercise_rated" -> {
@@ -233,7 +236,7 @@ class QuestRepository @Inject constructor(
     }
 
     private suspend fun replayPending(q: QuestDto): QuestDto =
-        dao.pendingOps().map { json.decodeFromString(SyncOpDto.serializer(), it.json) }.filter { it.date == q.date }.fold(q, ::applyLocally)
+        dao.pendingOps().mapNotNull(::decodeOp).filter { it.date == q.date }.fold(q, ::applyLocally)
 
     // ------------------------------------------------------------ sync
     suspend fun sync(): Result<Unit> = syncMutex.withLock {
@@ -241,16 +244,28 @@ class QuestRepository @Inject constructor(
             while (true) {
                 val batch = dao.pendingOps()
                 if (batch.isEmpty()) break
-                val r = api.sync(SyncRequest(batch.map { json.decodeFromString(SyncOpDto.serializer(), it.json) }))
+                val valid = mutableListOf<SyncOpDto>()
+                val corrupt = mutableListOf<String>()
+                for (row in batch) {
+                    val decoded = decodeOp(row)
+                    if (decoded != null) valid += decoded else corrupt += row.opId
+                }
+                if (valid.isEmpty()) {
+                    dao.deleteOps(corrupt)
+                    continue
+                }
+                val r = api.sync(SyncRequest(valid))
                 // The answer is stored in one go: stopped halfway, the actions stay in the outbox (the
                 // server answers them again, celebrations included) instead of being dropped unseen.
                 tx.write {
-                    dao.deleteOps(r.applied + r.skipped.map { it.opId })
+                    dao.deleteOps(corrupt + r.applied + r.skipped.map { it.opId })
                     r.quests.forEach { store(replayPending(it), local = false) }
                     r.status?.let { status ->
                         dao.snapshot()?.let { s ->
-                            val me = json.decodeFromString(MeDto.serializer(), s.meJson).copy(status = status)
-                            dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), me), updatedAtMillis = clock.nowMillis()))
+                            runCatching { json.decodeFromString(MeDto.serializer(), s.meJson) }.getOrNull()?.let { existing ->
+                                val me = existing.copy(status = status)
+                                dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), me), updatedAtMillis = clock.nowMillis()))
+                            }
                         }
                     }
                     r.events.filter { (it["type"]?.jsonPrimitive?.contentOrNull) in CELEBRATED }.forEach {

@@ -3,8 +3,8 @@ package app.rankzero.core.designsystem.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -60,8 +61,11 @@ fun RankBadge(
     contentDescription: String? = "${stringResource(R.string.term_rank)} ${rank.name}",
 ) {
     val target = progress.coerceIn(0f, 1f)
-    val sweep = remember { Animatable(0f) }
-    LaunchedEffect(target) { sweep.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
+    val instant = reducedMotion()
+    val sweep = remember { Animatable(if (instant) target else 0f) }
+    LaunchedEffect(target, instant) {
+        if (instant) sweep.snapTo(target) else sweep.animateTo(target, tween(900, easing = FastOutSlowInEasing))
+    }
     Box(
         modifier
             .size(size)
@@ -69,32 +73,35 @@ fun RankBadge(
             .clearAndSetSemantics { contentDescription?.let { this.contentDescription = it } },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(size)) {
-            val edge = this.size.minDimension * 0.04f
-            val inset = edge / 2f
-            val rect = Rect(Offset(inset, inset), Size(this.size.width - edge, this.size.height - edge))
-            val radius = this.size.minDimension * CORNER - inset
-            drawRoundRect(
-                Brush.verticalGradient(listOf(RzColors.PanelHigh, RzColors.Abyss)),
-                topLeft = rect.topLeft,
-                size = rect.size,
-                cornerRadius = CornerRadius(radius),
-            )
-            drawRoundRect(
-                Brush.verticalGradient(listOf(rank.color.copy(alpha = 0.16f), rank.color.copy(alpha = 0.03f))),
-                topLeft = rect.topLeft,
-                size = rect.size,
-                cornerRadius = CornerRadius(radius),
-            )
-            val outline = tileOutline(rect, radius)
-            drawPath(outline, rank.color.copy(alpha = 0.3f), style = Stroke(width = edge))
-            if (sweep.value > 0f) {
+        Spacer(
+            Modifier.size(size).drawWithCache {
+                val edge = this.size.minDimension * 0.04f
+                val inset = edge / 2f
+                val rect = Rect(Offset(inset, inset), Size(this.size.width - edge, this.size.height - edge))
+                val radius = this.size.minDimension * CORNER - inset
+                val corner = CornerRadius(radius)
+                val bgBrush = Brush.verticalGradient(listOf(RzColors.PanelHigh, RzColors.Abyss))
+                val tintBrush = Brush.verticalGradient(listOf(rank.color.copy(alpha = 0.16f), rank.color.copy(alpha = 0.03f)))
+                val outline = tileOutline(rect, radius)
+                val trackColor = rank.color.copy(alpha = 0.3f)
+                val trackStroke = Stroke(width = edge)
+                val activeStroke = Stroke(width = edge, cap = StrokeCap.Round)
                 val measure = PathMeasure().apply { setPath(outline, false) }
+                val totalLength = measure.length
                 val part = Path()
-                measure.getSegment(0f, measure.length * sweep.value, part, true)
-                drawPath(part, rank.color, style = Stroke(width = edge, cap = StrokeCap.Round))
-            }
-        }
+                onDrawBehind {
+                    drawRoundRect(bgBrush, topLeft = rect.topLeft, size = rect.size, cornerRadius = corner)
+                    drawRoundRect(tintBrush, topLeft = rect.topLeft, size = rect.size, cornerRadius = corner)
+                    drawPath(outline, trackColor, style = trackStroke)
+                    val fraction = sweep.value
+                    if (fraction > 0f) {
+                        part.reset()
+                        measure.getSegment(0f, totalLength * fraction, part, true)
+                        drawPath(part, rank.color, style = activeStroke)
+                    }
+                }
+            },
+        )
         Text(
             rank.name,
             style = TextStyle(

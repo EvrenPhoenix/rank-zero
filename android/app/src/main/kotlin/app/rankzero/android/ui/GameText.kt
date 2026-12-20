@@ -10,6 +10,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.rankzero.android.R
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+
+private val stringIdCache = ConcurrentHashMap<String, Int>()
 
 /**
  * Game wording by key (generated from shared/game-config/game-strings.en.json
@@ -19,8 +22,17 @@ import java.util.Locale
  */
 @SuppressLint("DiscouragedApi")
 fun Resources.gameString(packageName: String, prefix: String, key: String): String {
+    val cacheKey = "$packageName:$prefix$key"
+    val cached = stringIdCache[cacheKey]
+    if (cached != null) {
+        val found = runCatching { getString(cached) }.getOrNull()
+        if (found != null) return found
+        stringIdCache.remove(cacheKey, cached)
+    }
     val id = getIdentifier("$prefix$key", "string", packageName)
-    return if (id != 0) getString(id) else readableKey(key)
+    if (id == 0) return readableKey(key)
+    stringIdCache[cacheKey] = id
+    return getString(id)
 }
 
 /** "knee_pushup_name" -> "Knee pushup": a last-resort label for a missing game string. */

@@ -11,6 +11,7 @@ import { uuid } from "../lib/auth/crypto";
 import { AppError } from "../lib/errors";
 import { ADULT_YEAR_GAP } from "./age";
 import { getMembership } from "./party";
+import { type Read, readAlone, readTogether } from "./player";
 
 export const SIGNALS = ["lets_go", "done_today", "you_got_this", "rest_day"] as const;
 export type Signal = (typeof SIGNALS)[number];
@@ -23,22 +24,30 @@ export function room(env: Env, partyId: string): DurableObjectStub<PartyRoom> {
   return env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(partyId));
 }
 
+export function chatModeRead(db: D1Database, partyId: string, year = new Date().getUTCFullYear()): Read<ChatMode> {
+  return {
+    stmt: db
+      .prepare(
+        `SELECT
+           (SELECT match_band FROM parties WHERE id = ?1) AS band,
+           (SELECT COUNT(*) FROM party_members m JOIN users u ON u.id = m.user_id
+            WHERE m.party_id = ?1 AND (u.birth_year IS NULL OR ?2 - u.birth_year < ?3)) AS n`,
+      )
+      .bind(partyId, year, ADULT_YEAR_GAP),
+    parse: (rows) => {
+      const r = rows[0] as { band: string | null; n: number } | undefined;
+      // Matched parties (strangers) stay on signals even when everyone is 18+.
+      return r && r.band === null && r.n === 0 ? "text" : "signals";
+    },
+  };
+}
+
 /**
  * "text" only for an invite-code party whose members are all surely 18+; a missing
  * birth year counts as not.
  */
-export async function chatMode(db: D1Database, partyId: string, year = new Date().getUTCFullYear()): Promise<ChatMode> {
-  const r = await db
-    .prepare(
-      `SELECT
-         (SELECT match_band FROM parties WHERE id = ?1) AS band,
-         (SELECT COUNT(*) FROM party_members m JOIN users u ON u.id = m.user_id
-          WHERE m.party_id = ?1 AND (u.birth_year IS NULL OR ?2 - u.birth_year < ?3)) AS n`,
-    )
-    .bind(partyId, year, ADULT_YEAR_GAP)
-    .first<{ band: string | null; n: number }>();
-  // Matched parties (strangers) stay on signals even when everyone is 18+.
-  return r && r.band === null && r.n === 0 ? "text" : "signals";
+export function chatMode(db: D1Database, partyId: string, year = new Date().getUTCFullYear()): Promise<ChatMode> {
+  return readAlone(chatModeRead(db, partyId, year));
 }
 
 // Web addresses in any common form: a scheme, "www.", a name ending in a well-known
@@ -60,10 +69,23 @@ export function cleanText(raw: string): string {
   return text;
 }
 
-export async function blockedBy(db: D1Database, userId: string): Promise<string[]> {
-  return (
-    await db.prepare("SELECT blocked_id AS id FROM blocks WHERE user_id = ?").bind(userId).all<{ id: string }>()
-  ).results.map((r) => r.id);
+export function blockedByRead(db: D1Database, userId: string): Read<string[]> {
+  return {
+    stmt: db.prepare("SELECT blocked_id AS id FROM blocks WHERE user_id = ?").bind(userId),
+    parse: (rows) => (rows as { id: string }[]).map((r) => r.id),
+  };
+}
+
+export function blockedBy(db: D1Database, userId: string): Promise<string[]> {
+  return readAlone(blockedByRead(db, userId));
+}
+
+/** Pushes the blocker's latest block list into their party's live room, if they are in a party. */
+export async function syncBlockedInRoom(env: Env, userId: string): Promise<void> {
+  const m = await getMembership(env.DB, userId);
+  if (!m) return;
+  const blocked = await blockedBy(env.DB, userId);
+  await room(env, m.partyId).setBlocked(userId, blocked);
 }
 
 async function requireParty(db: D1Database, userId: string): Promise<string> {
@@ -82,11 +104,11 @@ export interface ChatPage {
 
 export async function chatPage(env: Env, userId: string, before: number | null, limit: number): Promise<ChatPage> {
   const partyId = await requireParty(env.DB, userId);
-  const mode = await chatMode(env.DB, partyId);
+  const [mode, exclude] = await readTogether(env.DB, [chatModeRead(env.DB, partyId), blockedByRead(env.DB, userId)]);
   const messages = await room(env, partyId).list({
     before,
     limit,
-    exclude: await blockedBy(env.DB, userId),
+    exclude,
     signalsOnly: mode !== "text",
   });
   return {

@@ -193,6 +193,7 @@ export class PartyRoom extends DurableObject<Env> {
   /** Account deletion: their messages go, for everyone. */
   async deleteUser(userId: string): Promise<void> {
     this.ctx.storage.sql.exec("DELETE FROM messages WHERE user_id = ?", userId);
+    await this.scheduleExpiry();
     await this.kick(userId);
   }
 
@@ -201,6 +202,14 @@ export class PartyRoom extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() as Attachment | null;
       if (a?.userId === userId) ws.close(4001, "left party");
+    }
+  }
+
+  /** Block list changed: update open sockets for this Challenger so live delivery follows immediately. */
+  async setBlocked(userId: string, blocked: string[]): Promise<void> {
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      if (a?.userId === userId) ws.serializeAttachment({ ...a, blocked } satisfies Attachment);
     }
   }
 
@@ -230,7 +239,7 @@ export class PartyRoom extends DurableObject<Env> {
   /** WebSocket upgrade, forwarded by the Worker with the caller's identity in headers. */
   override async fetch(request: Request): Promise<Response> {
     const userId = request.headers.get("x-rz-user");
-    if (request.headers.get("upgrade") !== "websocket" || !userId)
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket" || !userId)
       return new Response("expected websocket", { status: 426 });
     const blocked = (request.headers.get("x-rz-blocked") ?? "").split(",").filter(Boolean);
     const signalsOnly = request.headers.get("x-rz-mode") !== "text";

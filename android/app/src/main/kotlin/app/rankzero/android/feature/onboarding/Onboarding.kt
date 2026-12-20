@@ -115,36 +115,47 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun edit(f: (OnbUi) -> OnbUi) = _ui.update { f(it).copy(error = null) }
-    fun back() = _ui.update { it.copy(step = OnbStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)], error = null) }
+    fun back() {
+        if (_ui.value.busy) return
+        _ui.update { it.copy(step = OnbStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)], error = null) }
+    }
 
     fun next() {
         val s = _ui.value
+        if (s.busy) return
         when (s.step) {
-            OnbStep.PROFILE -> viewModelScope.launch {
+            OnbStep.PROFILE -> {
                 val year = s.birthYear.toIntOrNull()
-                if (year == null) { _ui.update { it.copy(error = "Enter your birth year") }; return@launch }
-                _ui.update { it.copy(busy = true) }
-                val r = player.saveProfile(s.username, s.avatarId, year)
-                _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage(), step = if (r.isSuccess) OnbStep.GOALS else it.step) }
+                if (year == null || year !in 1900..java.time.Year.now().value) {
+                    _ui.update { it.copy(error = "Enter your birth year") }
+                    return
+                }
+                _ui.update { it.copy(busy = true, error = null) }
+                viewModelScope.launch {
+                    val r = player.saveProfile(s.username, s.avatarId, year)
+                    _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage(), step = if (r.isSuccess) OnbStep.GOALS else it.step) }
+                }
             }
             OnbStep.GOALS -> _ui.update { it.copy(step = OnbStep.LIMITS) }
             OnbStep.LIMITS -> if (!s.consent) _ui.update { it.copy(error = "Please tick the consent box to continue") } else _ui.update { it.copy(step = OnbStep.SCHEDULE) }
             OnbStep.SCHEDULE -> if (s.days.size !in 2..6) _ui.update { it.copy(error = "Pick 2 to 6 days") } else _ui.update { it.copy(step = OnbStep.SAFETY) }
-            OnbStep.SAFETY -> viewModelScope.launch {
-                _ui.update { it.copy(busy = true) }
-                val reminder = if (s.reminderOn) "%02d:00".format(Locale.ROOT, s.reminderHour) else null // Latin digits in every locale
-                val r = player.saveSettings(
-                    SettingsRequest(
-                        goals = s.goals.toList(),
-                        limitations = s.limitations.toList(),
-                        limitationsNote = s.note.takeIf { it.isNotBlank() },
-                        trainingDays = s.days.sorted(),
-                        reminderTime = reminder,
-                        timezone = ZoneId.systemDefault().id,
-                    ),
-                )
-                if (r.isSuccess) reminders.schedule(reminder)
-                _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+            OnbStep.SAFETY -> {
+                _ui.update { it.copy(busy = true, error = null) }
+                viewModelScope.launch {
+                    val reminder = if (s.reminderOn) "%02d:00".format(Locale.ROOT, s.reminderHour) else null // Latin digits in every locale
+                    val r = player.saveSettings(
+                        SettingsRequest(
+                            goals = s.goals.toList(),
+                            limitations = s.limitations.toList(),
+                            limitationsNote = s.note.takeIf { it.isNotBlank() },
+                            trainingDays = s.days.sorted(),
+                            reminderTime = reminder,
+                            timezone = ZoneId.systemDefault().id,
+                        ),
+                    )
+                    if (r.isSuccess) reminders.schedule(reminder)
+                    _ui.update { it.copy(busy = false, error = r.exceptionOrNull()?.userMessage()) }
+                }
             }
         }
     }

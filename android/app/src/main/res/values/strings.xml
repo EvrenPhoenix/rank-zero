@@ -126,6 +126,8 @@
     <string name="ex_rest_more">+15 s</string>
     <string name="ex_rest_more_desc">Rest 15 seconds longer</string>
     <string name="ex_start_timer">Start timer</string>
+    <string name="ex_pause">Pause</string>
+    <string name="ex_resume">Resume</string>
     <string name="ex_rate_title">How did that feel?</string>
     <string name="ex_rate_easy">Easy</string>
     <string name="ex_rate_okay">Okay</string>

@@ -22,11 +22,21 @@ class AuthInterceptor @Inject constructor(private val session: SessionManager) :
 class TokenAuthenticator @Inject constructor(private val session: SessionManager) : Authenticator {
     override fun authenticate(route: Route?, response: Response): Request? {
         if (response.request.url.encodedPath.contains("/v1/auth/")) return null
-        if (response.priorResponse != null) return null
+        if (priorAuthAttempts(response) >= 1) return null
         val stale = response.request.header("Authorization")?.removePrefix("Bearer ")
         val fresh = runBlocking { session.refresh(stale) } ?: return null
         return response.request.withToken(fresh)
     }
+}
+
+private fun priorAuthAttempts(response: Response): Int {
+    var count = 0
+    var prior = response.priorResponse
+    while (prior != null) {
+        if (prior.code == 401) count++
+        prior = prior.priorResponse
+    }
+    return count
 }
 
 private fun Request.withToken(token: String) = newBuilder().header("Authorization", "Bearer $token").build()

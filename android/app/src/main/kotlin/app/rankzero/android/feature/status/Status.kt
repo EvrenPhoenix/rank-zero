@@ -119,7 +119,7 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
         }
         return
     }
-    val p = me?.profile
+    val p = me.profile
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader(stringResource(R.string.tab_status))
         SystemWindow(label = stringResource(R.string.status_profile)) {

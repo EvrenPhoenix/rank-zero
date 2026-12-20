@@ -463,9 +463,11 @@ private fun CheckinDone(onUpdate: () -> Unit) {
 }
 
 @Composable
-private fun setsText(e: QuestExerciseDto): String =
-    stringResource(R.string.exercise_sets, e.amounts.size, amountText(e.amounts.first(), e.unit, e.perSide)) +
+private fun setsText(e: QuestExerciseDto): String {
+    val first = e.amounts.firstOrNull() ?: return ""
+    return stringResource(R.string.exercise_sets, e.amounts.size, amountText(first, e.unit, e.perSide)) +
         if (e.amounts.distinct().size > 1) " (" + e.amounts.joinToString(" · ") + ")" else ""
+}
 
 /** Small marker for a quest or exercise the System tuned (ADR-0013). */
 @Composable

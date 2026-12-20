@@ -59,15 +59,22 @@ describe("sync cost", () => {
     const status = await counted("/v1/status", u.accessToken);
     const me = await counted("/v1/me", u.accessToken);
     const empty = await counted("/v1/sync", u.accessToken, { ops: [] });
+    const titles = await counted("/v1/titles", u.accessToken);
     const exported = await counted("/v1/me/export", u.accessToken);
     expect(exported.status).toBe(200);
     expect(exported.trips).toBeLessThanOrEqual(3); // sign-in, every table in one batch, chat authors (was 21)
+    expect(titles.status).toBe(200);
+    expect(titles.trips).toBeLessThanOrEqual(2); // sign-in, titles+stats+tracks+bests in one batch
     // Before (#129): 20, 8, 8, 12 and 15.
     expect(firstQuests.trips).toBeLessThanOrEqual(6); // per day: what building needs, then the insert
     expect(quests.trips).toBeLessThanOrEqual(2);
     expect(status.trips).toBeLessThanOrEqual(2);
     expect(me.trips).toBeLessThanOrEqual(3);
     expect(empty.trips).toBeLessThanOrEqual(3);
+    expect((await call("/v1/party", { method: "POST", token: u.accessToken })).status).toBe(201);
+    const chat = await counted("/v1/party/chat", u.accessToken);
+    expect(chat.status).toBe(200);
+    expect(chat.trips).toBeLessThanOrEqual(3); // sign-in, membership, mode+blocks in one batch
   });
 
   it("a party's window takes the same few round trips however many members, each card as their Status", async () => {

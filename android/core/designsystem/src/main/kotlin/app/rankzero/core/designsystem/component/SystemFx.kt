@@ -133,7 +133,7 @@ fun Modifier.systemBackdrop(): Modifier = drawWithCache {
  */
 @Composable
 fun Modifier.materialize(enabled: Boolean = true): Modifier {
-    if (!enabled) return this
+    if (!enabled || reducedMotion()) return this
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, RzMotion.enter) }
     return graphicsLayer {
@@ -146,7 +146,7 @@ fun Modifier.materialize(enabled: Boolean = true): Modifier {
 // ------------------------------------------------------------------ typed System lines
 
 /** System lines already typed in this app run: they appear at once after that. */
-private val typedOnce = mutableSetOf<String>()
+private val typedOnce: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
 /**
  * A System line that types itself out once (at most ~0.7 s). Space for the full text is reserved, so nothing below jumps.
@@ -158,10 +158,11 @@ fun SystemText(text: String, style: TextStyle, color: Color, modifier: Modifier 
     var shown by remember(text) { mutableIntStateOf(if (instant) text.length else 0) }
     LaunchedEffect(text) {
         if (shown < text.length) {
-            val step = (720L / text.length.coerceAtLeast(1)).coerceIn(8L, 24L)
+            val count = text.codePointCount(0, text.length).coerceAtLeast(1)
+            val step = (720L / count).coerceIn(8L, 24L)
             while (shown < text.length) {
                 delay(step)
-                shown++
+                shown = (shown + Character.charCount(text.codePointAt(shown))).coerceAtMost(text.length)
             }
         }
         typedOnce += text
