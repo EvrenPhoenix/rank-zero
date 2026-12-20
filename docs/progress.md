@@ -120,6 +120,3 @@ All Phase 1 PRs (#11-#16) are merged and deployed to staging. Live state: [`docs
 
 **Deviations from plan**
 - Kotlin 2.4.21 instead of 2.5 (Hilt). Robolectric UI tests/lint run in CI only (Maven Central rate-limited the dev container).
-
-## Next: Phase 1 · MVP (solo)
-Google Sign-In + tokens, Awakening flow, built-in avatars, ladders, rule-based quests, XP/stats/ranks/titles, offline sync, reminders. Needs: Google Cloud OAuth client (owner, guided).
