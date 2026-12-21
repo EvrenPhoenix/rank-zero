@@ -2,6 +2,15 @@
 
 Newest first. One entry per phase (plus notable mid-phase events).
 
+## Public Beta · `v0.1.0` → `v0.3.0` (2026-12-20 – 2026-12-21)
+
+- **Hardening & Repo Polish** (#171–#173): monotonic rest/hold timers, live block/unblock enforcement on open party chat WebSockets, D1 batching, strengthened proprietary `LICENSE` / `NOTICE` / `THIRD_PARTY_NOTICES.md`, rewritten `README.md` with permanent **Download APK** link, automated `release.yml`, and published **`v0.1.0`**.
+- **Passwordless Passkey Auth & 32-Char Recovery Keys** (#175–#177, [ADR-0016](decisions/0016-passwordless-passkey-auth.md)): permanently removed Google Sign-In, magic links, password auth, and temporary dual-password auth (#174); shipped WebAuthn/FIDO2 passkeys via Android Credential Manager, Digital Asset Links (`/.well-known/assetlinks.json`), single-use 32-character recovery keys (160-bit entropy), Account & Security settings, biometric app lock, and published **`v0.2.0`**.
+- **Ornamental Titles Redesign** (#178): expanded from 13 to **68 bespoke, natively drawn `Canvas` title frames** across 8 categories and 7 rarities, added the searchable **Title Guide**, interactive preview/equip sheet, inline frames beneath usernames, and retrospective server-side awards.
+- **Username Availability & Error Fixes** (#179): removed `"evren"` and substring `RESERVED`/`banned-terms.json` blocking, aligned exact/prefix reservation rules across backend and Android, added HTTP `429` `RateLimited` UI with Retry, added 30s availability cache TTL, and cleared cached entries on cancelled/failed passkey creation. Redeployed staging Worker (`5b66c7a`, run `50789334085`).
+- **Release `v0.3.0`** (#180): published as `Latest` (`rank-zero.apk`, 2.9 MB, signed with the official upload key matching live staging `/.well-known/assetlinks.json`).
+- **Staging D1 Reset** (run `50797985683`, 2026-12-21): cleared all staging user, auth, passkey, recovery-key, session, title, progression, and social rows while preserving schema, indexes, `d1_migrations`, `CONFIG_KV`, `AI_QUEUE`, secrets, and bindings.
+
 ## Phase 2 · Parties: in progress (started 2026-12-11)
 
 Design: [ADR-0014](decisions/0014-parties-and-rifts.md). Evren gave the OK on 2026-12-11 ("Start Phase 2").
