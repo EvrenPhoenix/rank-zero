@@ -69,11 +69,12 @@ https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk
 <div align="center">
 <table>
   <tr>
-    <td align="center"><img src="android/app/src/test/screenshots/03-today-in-progress.png" alt="Today screen showing Rank E, level XP bar, System daily quest ring, and Next Up exercise" width="190" /><br /><sub><b>Today</b> — Daily Quest</sub></td>
-    <td align="center"><img src="android/app/src/test/screenshots/10-exercise-start.png" alt="Exercise screen with illustration, numbered form cues, safety note, and set list" width="190" /><br /><sub><b>Exercise</b> — Guided Sets</sub></td>
-    <td align="center"><img src="android/app/src/test/screenshots/07-status.png" alt="Status screen showing avatar sigil, rank badge, four RPG stats, and next-rank checklist" width="190" /><br /><sub><b>Status</b> — Stats &amp; Rank Goals</sub></td>
-    <td align="center"><img src="android/app/src/test/screenshots/27-party.png" alt="Party screen with weekly Rift HP bar, member game cards, party chat, and invite code" width="190" /><br /><sub><b>Party</b> — Weekly Rift</sub></td>
-    <td align="center"><img src="android/app/src/test/screenshots/36-celebrate-rank.png" alt="Rank up screen celebrating progression from Rank F to Rank E with stat gains" width="190" /><br /><sub><b>Rank Up</b> — F → E</sub></td>
+    <td align="center"><img src="android/app/src/test/screenshots/03-today-in-progress.png" alt="Today screen showing Rank E, level XP bar, System daily quest ring, and Next Up exercise" width="150" /><br /><sub><b>Today</b> — Daily Quest</sub></td>
+    <td align="center"><img src="android/app/src/test/screenshots/10-exercise-start.png" alt="Exercise screen with illustration, numbered form cues, safety note, and set list" width="150" /><br /><sub><b>Exercise</b> — Guided Sets</sub></td>
+    <td align="center"><img src="android/app/src/test/screenshots/07-status.png" alt="Status screen showing avatar sigil, rank badge, four RPG stats, and next-rank checklist" width="150" /><br /><sub><b>Status</b> — Stats &amp; Rank Goals</sub></td>
+    <td align="center"><img src="android/app/src/test/screenshots/08-titles.png" alt="Titles screen showing two-column collection of miniature ornamental title frames across rarities" width="150" /><br /><sub><b>Titles</b> — 68 Frames</sub></td>
+    <td align="center"><img src="android/app/src/test/screenshots/27-party.png" alt="Party screen with weekly Rift HP bar, member game cards, party chat, and invite code" width="150" /><br /><sub><b>Party</b> — Weekly Rift</sub></td>
+    <td align="center"><img src="android/app/src/test/screenshots/36-celebrate-rank.png" alt="Rank up screen celebrating progression from Rank F to Rank E with stat gains" width="150" /><br /><sub><b>Rank Up</b> — F → E</sub></td>
   </tr>
 </table>
 </div>
@@ -87,7 +88,7 @@ https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk
 - **Opt-In AI Quest Tuning** — Off by default and available only on staging for Challengers who opt in via Settings. When enabled, the model picks strictly from a closed menu (*keep*, *ease 70–90%*, or *light day*) plus a pre-written reason line — it can never increase volume, alter progression rules, or send raw generated text. Optional *Personalisation* separately controls whether goals, limitations, and notes are shared.
 - **Offline-First & Reliable** — Everything is stored locally in Room with an idempotent outbox synced by WorkManager. Workout rest and hold timers track real time accurately, and daily streak-aware reminders only fire while signed in.
 - **Parties, Weekly Rifts & Live Chat** — Form invite-code parties (2–5 Challengers) or use opt-in **18+ matchmaking** to take down a shared weekly **Rift** boss with equal per-quest damage and bonus XP + the *Rift Sealer* title. Live chat runs on Cloudflare Durable Objects with WebSocket hibernation, 18+ text-chat gating (preset signals otherwise), block/report moderation, and automatic 30-day message retention.
-- **Titles & On-Device Share Cards** — Unlock 13 titles across milestones, streaks, comeback quests, and Rift clears. Generate sleek share cards directly on your phone — nothing is uploaded.
+- **68 Ornamental Titles & On-Device Share Cards** — Collect 68 bespoke, natively drawn serif title frames across 8 categories and 7 rarities (*Common* to *Unique*), complete with a searchable **Title Guide**, preview bottom sheet, and inline frames beneath usernames. Generate sleek share cards directly on your phone — nothing is uploaded.
 - **Accessible "Obsidian" Design** — Dark matte panels with a single cyan accent, WCAG AA text contrast, 3:1 input-edge contrast, full TalkBack narration, clean 200% font scaling, and full reduced-motion support.
 
 ---
