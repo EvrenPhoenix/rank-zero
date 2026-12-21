@@ -1,13 +1,21 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { isAiEnabled } from "../ai/guard";
 import type { TuneJob } from "../ai/tune";
-import { addDays, gameConfig as cfg, titleProgress, type Track } from "../domain/game";
+import {
+  addDays,
+  describeTitleHowTo,
+  describeTitleRequirement,
+  gameConfig as cfg,
+  newTitles,
+  titleProgress,
+  type Track,
+} from "../domain/game";
 import { ErrorResponseSchema } from "../lib/errors";
 import { localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
 import { requireAuth } from "../middleware/auth";
 import { applyOps, ensureQuests, syncAnswerCalls, type StoredQuest, type SyncOp } from "../services/game";
-import { bestsRead, ownedTitlesRead, readTogether, statsRead, tracksRead } from "../services/player";
+import { bestsRead, ownedTitleRowsRead, readTogether, settingsRead, statsRead, tracksRead } from "../services/player";
 import { recordRiftHits } from "../services/rift";
 import { countD1 } from "../lib/d1-count";
 import { buildStatus } from "../services/status";
@@ -128,7 +136,7 @@ questRoutes.openapi(
     path: "/v1/titles",
     tags: ["game"],
     security,
-    summary: "All titles with unlock state",
+    summary: "All titles with unlock state, timestamps, frame motifs, and requirements",
     responses: {
       200: {
         description: "Titles",
@@ -139,11 +147,15 @@ questRoutes.openapi(
                 id: z.string(),
                 category: z.string(),
                 rarity: z.string(),
+                frame: z.string(),
                 unlocked: z.boolean(),
+                unlockedAt: z.number().int().nullable(),
                 progress: z
                   .object({ current: z.number().int(), target: z.number().int() })
                   .nullable()
                   .openapi({ description: "Locked titles that count up: how far along the Challenger is" }),
+                requirement: z.string(),
+                howTo: z.string(),
               }),
             ),
           }),
@@ -155,12 +167,16 @@ questRoutes.openapi(
   async (c) => {
     const db = c.env.DB;
     const userId = c.get("userId");
-    const [owned, stats, tracks, bests] = await readTogether(db, [
-      ownedTitlesRead(db, userId),
+    const [ownedRows, stats, tracks, bests, settings] = await readTogether(db, [
+      ownedTitleRowsRead(db, userId),
       statsRead(db, userId),
       tracksRead(db, userId),
       bestsRead(db, userId),
+      settingsRead(db, userId),
     ]);
+    const unlockedAtMap = new Map<string, number>();
+    for (const row of ownedRows) unlockedAtMap.set(row.titleId, row.unlockedAt);
+
     const facts = stats && {
       questsCompleted: stats.questsCompleted,
       bestStreak: stats.bestStreak,
@@ -168,17 +184,49 @@ questRoutes.openapi(
       bests,
       slippingCompleted: stats.slippingCompleted,
       hardRatings: stats.hardRatings,
+      level: stats.level,
+      rank: stats.rank,
+      dungeonsCleared: stats.dungeonsCleared,
+      stats: {
+        strength: stats.strength,
+        endurance: stats.endurance,
+        agility: stats.agility,
+        vitality: stats.vitality,
+      },
+      limitations: settings?.limitations,
     };
+
+    // Retrospectively award any newly introduced titles whose requirements legitimate stats already meet.
+    if (facts) {
+      const newlyEarned = newTitles(facts, [...unlockedAtMap.keys()], cfg);
+      if (newlyEarned.length > 0) {
+        const now = Date.now();
+        await db.batch(
+          newlyEarned.map((id) =>
+            db
+              .prepare("INSERT OR IGNORE INTO player_titles (user_id, title_id, unlocked_at) VALUES (?, ?, ?)")
+              .bind(userId, id, now),
+          ),
+        );
+        for (const id of newlyEarned) unlockedAtMap.set(id, now);
+      }
+    }
+
     return c.json(
       {
         titles: cfg.titles.map((t) => {
-          const unlocked = owned.includes(t.id);
+          const unlockedAt = unlockedAtMap.get(t.id) ?? null;
+          const unlocked = unlockedAt !== null;
           return {
             id: t.id,
             category: t.category,
             rarity: t.rarity,
+            frame: t.frame ?? t.id,
             unlocked,
-            progress: !unlocked && facts ? titleProgress(t, facts) : null,
+            unlockedAt,
+            progress: !unlocked && facts ? titleProgress(t, facts, cfg) : null,
+            requirement: describeTitleRequirement(t, cfg),
+            howTo: describeTitleHowTo(t),
           };
         }),
       },

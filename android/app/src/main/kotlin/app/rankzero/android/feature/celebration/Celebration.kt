@@ -95,6 +95,7 @@ fun CelebrationOverlay(c: Celebration, onDismiss: () -> Unit, onEquipTitle: (Str
                 onDismiss = onDismiss,
                 // Wear it right away, or keep going: the Titles tab can change it any time.
                 primary = stringResource(R.string.celebrate_equip) to { onEquipTitle(id); onDismiss() },
+                titleFrameId = id,
             )
         }
         "level_up" -> Notice(
@@ -112,7 +113,14 @@ fun CelebrationOverlay(c: Celebration, onDismiss: () -> Unit, onEquipTitle: (Str
  * Back dismisses it. [primary] adds a main action (e.g. "Equip"); Continue then becomes secondary.
  */
 @Composable
-private fun Notice(label: String, title: String, body: String?, onDismiss: () -> Unit, primary: Pair<String, () -> Unit>? = null) {
+private fun Notice(
+    label: String,
+    title: String,
+    body: String?,
+    onDismiss: () -> Unit,
+    primary: Pair<String, () -> Unit>? = null,
+    titleFrameId: String? = null,
+) {
     BackHandler(onBack = onDismiss)
     Box(
         Modifier
@@ -132,7 +140,19 @@ private fun Notice(label: String, title: String, body: String?, onDismiss: () ->
             // Taps on the window itself don't fall through to the dimmed backdrop.
             modifier = Modifier.fillMaxWidth().tapAnywhere {},
         ) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = RzColors.Cyan)
+            if (titleFrameId != null) {
+                app.rankzero.core.designsystem.component.OrnamentalTitleFrame(
+                    name = title,
+                    rarity = app.rankzero.core.designsystem.component.rarityForTitle(titleFrameId),
+                    frameId = app.rankzero.core.designsystem.component.frameIdForTitle(titleFrameId),
+                    unlocked = true,
+                    size = app.rankzero.core.designsystem.component.TitleFrameSize.PREVIEW,
+                    playSheen = true,
+                    modifier = Modifier.semantics { heading() }.padding(vertical = 4.dp),
+                )
+            } else {
+                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = RzColors.Cyan)
+            }
             body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted) }
             if (primary != null) {
                 GlowButton(primary.first, onClick = primary.second, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))

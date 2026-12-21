@@ -289,6 +289,24 @@ export function getBests(db: D1Database, userId: string): Promise<PersonalBest[]
   return readAlone(bestsRead(db, userId));
 }
 
+export interface OwnedTitleRow {
+  titleId: string;
+  unlockedAt: number;
+}
+
+export function ownedTitleRowsRead(db: D1Database, userId: string): Read<OwnedTitleRow[]> {
+  return {
+    stmt: db
+      .prepare("SELECT title_id, unlocked_at FROM player_titles WHERE user_id = ? ORDER BY unlocked_at")
+      .bind(userId),
+    parse: (rows) =>
+      (rows as { title_id: string; unlocked_at: number }[]).map((r) => ({
+        titleId: r.title_id,
+        unlockedAt: Number(r.unlocked_at),
+      })),
+  };
+}
+
 export function ownedTitlesRead(db: D1Database, userId: string): Read<string[]> {
   return {
     stmt: db.prepare("SELECT title_id FROM player_titles WHERE user_id = ? ORDER BY unlocked_at").bind(userId),

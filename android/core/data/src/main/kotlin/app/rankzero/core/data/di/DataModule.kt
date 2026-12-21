@@ -106,6 +106,8 @@ object DataModule {
     @Provides fun gameDao(db: RankZeroDatabase): GameDao = db.gameDao()
     @Provides fun writeTransaction(db: RankZeroDatabase): WriteTransaction = WriteTransaction { block -> db.withTransaction { block() } }
     @Provides fun clock(): Clock = Clock { System.currentTimeMillis() }
+    @Provides @Singleton fun titleSeenPreferences(@ApplicationContext context: Context): app.rankzero.core.data.system.TitleSeenPreferences =
+        app.rankzero.core.data.system.SharedPrefsTitleSeenStore(context)
 }
 
 @Module

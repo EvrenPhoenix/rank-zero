@@ -282,6 +282,10 @@ data class TitleDto(
     val rarity: String,
     val unlocked: Boolean,
     val progress: TitleProgressDto? = null,
+    val frame: String = id,
+    val unlockedAt: Long? = null,
+    val requirement: String = "",
+    val howTo: String = "",
 )
 @Serializable data class TitlesDto(val titles: List<TitleDto>)
 
