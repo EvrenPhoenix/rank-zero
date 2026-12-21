@@ -86,8 +86,8 @@
         "RP_NAME": "Rank Zero",
         "WEBAUTHN_ORIGINS": "https://rank-zero-api-staging.assistant-service.workers.dev",
         "ASSETLINKS_PACKAGE_NAME": "app.rankzero.android.debug",
-        // Populate via wrangler secret/var once release/debug signing cert SHA-256 is confirmed.
-        "ASSETLINKS_SHA256_FINGERPRINTS": "",
+        // Public SHA-256 cert fingerprint of the upload keystore (CN=Rank Zero Upload, verified from v0.1.0 APK).
+        "ASSETLINKS_SHA256_FINGERPRINTS": "26:C0:F3:A0:C5:46:2E:6B:8E:D8:AB:23:F4:9B:C7:FB:EA:0D:15:6F:B4:11:B6:C2:01:91:09:76:6F:55:74:DD",
       },
       "d1_databases": [
         {
