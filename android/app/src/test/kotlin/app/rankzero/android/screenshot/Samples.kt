@@ -195,18 +195,26 @@ internal object Samples {
     )
 
     private val allTitles = listOf(
-        TitleDto("first_step", "first", "common", false, TitleProgressDto(0, 1)),
-        TitleDto("spark_3", "streak", "common", false, TitleProgressDto(2, 3)),
-        TitleDto("ten_quests", "first", "common", false, TitleProgressDto(4, 10)),
-        TitleDto("week_warden", "streak", "rare", false, TitleProgressDto(4, 7)),
-        TitleDto("wall_breaker", "first", "common", false, TitleProgressDto(0, 1)),
-        TitleDto("iron_habit", "streak", "epic", false, TitleProgressDto(4, 30)),
-        TitleDto("unbroken", "streak", "legendary", false, TitleProgressDto(4, 100)),
-        TitleDto("dawn_patrol", "fun", "common", false),
+        TitleDto("first_step", "beginner", "common", false, TitleProgressDto(0, 1), frame = "stepped_edge", requirement = "Complete 1 daily quest.", howTo = "Finish your first daily quest on any training day."),
+        TitleDto("wall_breaker", "physical", "common", false, TitleProgressDto(0, 1), frame = "angular_diamond", requirement = "Reach Push stage 1 (incline pushup high).", howTo = "Hit your target sets twice on wall push-ups."),
+        TitleDto("back_from_zero", "recovery", "rare", false, TitleProgressDto(0, 1), frame = "concentric_arcs", requirement = "Return after missing days and complete a comeback quest.", howTo = "Complete the shorter recovery quest assigned after missed days."),
+        TitleDto("spark_3", "beginner", "common", false, TitleProgressDto(2, 3), frame = "four_stars", requirement = "Maintain a 3-day streak.", howTo = "Complete daily quests across 3 consecutive scheduled days."),
+        TitleDto("ten_quests", "quests", "common", false, TitleProgressDto(4, 10), frame = "tally_marks", requirement = "Complete 10 daily quests.", howTo = "Show up steadily on your training days."),
+        TitleDto("momentum", "discipline", "uncommon", false, TitleProgressDto(6, 14), frame = "motion_lines", requirement = "Maintain a 14-day streak.", howTo = "Keep your streak alive; rest days count automatically."),
+        TitleDto("second_wind", "recovery", "rare", false, TitleProgressDto(1, 3), frame = "laurel_branches", requirement = "Complete 3 comeback quests after missing days.", howTo = "Keep returning whenever life interrupts your routine."),
+        TitleDto("iron_will", "discipline", "epic", false, TitleProgressDto(12, 60), frame = "reinforced_corner", requirement = "Maintain a 60-day streak.", howTo = "Two steady months of discipline and rest."),
+        TitleDto("limitless", "physical", "legendary", false, TitleProgressDto(5, 7), frame = "extended_rails", requirement = "Push stage 7: 15 reps in one set.", howTo = "Advance step by step through the push ladder."),
+        TitleDto("unbroken", "discipline", "legendary", false, TitleProgressDto(12, 100), frame = "unbroken_loop", requirement = "Maintain a 100-day streak.", howTo = "Hold an uninterrupted 100-day line of proof."),
+        TitleDto("week_warden", "discipline", "rare", false, TitleProgressDto(4, 7), frame = "shield_bevel", requirement = "Maintain a 7-day streak.", howTo = "Complete one full week of training and rest days."),
+        TitleDto("eternal_flame", "discipline", "mythic", false, TitleProgressDto(12, 365), frame = "radiant_crown", requirement = "Maintain a 365-day streak.", howTo = "A full year of sustainable consistency."),
+        TitleDto("beyond_measure", "exceptional", "unique", false, TitleProgressDto(1, 2), frame = "aurora_filigree", requirement = "Achieve Rank A · Reach stage 5 on all four tracks.", howTo = "Combine rank mastery with balanced progression."),
+        TitleDto("absolute", "exceptional", "unique", false, TitleProgressDto(0, 4), frame = "celestial_seal", requirement = "Achieve Rank S · Clear 10 Rifts · Complete 500 quests · Maintain a 365-day streak.", howTo = "Fulfil every pinnacle milestone in Rank Zero."),
     )
 
-    /** The first [unlocked] titles are owned (no progress then, as the server sends). */
-    fun titles(unlocked: Int) = allTitles.mapIndexed { i, t -> if (i < unlocked) t.copy(unlocked = true, progress = null) else t }
+    /** The first [unlocked] titles are owned (no progress then, with deterministic unlock date). */
+    fun titles(unlocked: Int) = allTitles.mapIndexed { i, t ->
+        if (i < unlocked) t.copy(unlocked = true, progress = null, unlockedAt = 1765411200000L + i * 86_400_000L) else t
+    }
 
     const val MY_ID = "u-kestrel"
 

@@ -1,19 +1,784 @@
 {
-  "$comment": "Titles (achievements). Names/descriptions live in game-strings.en.json (titles.<id>_name / _desc). Condition types: questsCompleted, streak, trackStage, best, slippingCompleted, completedBeforeHour, completedFromHour, hardRatings, riftCleared (awarded by the Rift service).",
-  "version": 1,
+  "$comment": "Titles (collectible ornamental achievements). Names/descriptions live in game-strings.en.json (titles.<id>_name / _desc). Server evaluates and persists unlocks authoritatively.",
+  "version": 2,
   "titles": [
-    { "id": "first_step", "category": "first", "rarity": "common", "condition": { "type": "questsCompleted", "min": 1 } },
-    { "id": "spark_3", "category": "streak", "rarity": "common", "condition": { "type": "streak", "min": 3 } },
-    { "id": "week_warden", "category": "streak", "rarity": "rare", "condition": { "type": "streak", "min": 7 } },
-    { "id": "iron_habit", "category": "streak", "rarity": "epic", "condition": { "type": "streak", "min": 30 } },
-    { "id": "unbroken", "category": "streak", "rarity": "legendary", "condition": { "type": "streak", "min": 100 } },
-    { "id": "wall_breaker", "category": "first", "rarity": "common", "condition": { "type": "trackStage", "track": "push", "min": 1 } },
-    { "id": "floor_is_mine", "category": "first", "rarity": "rare", "condition": { "type": "best", "track": "push", "minStage": 5, "minAmount": 1 } },
-    { "id": "back_from_zero", "category": "fun", "rarity": "rare", "condition": { "type": "slippingCompleted", "min": 1 } },
-    { "id": "dawn_patrol", "category": "fun", "rarity": "common", "condition": { "type": "completedBeforeHour", "hour": 7 } },
-    { "id": "midnight_grinder", "category": "fun", "rarity": "common", "condition": { "type": "completedFromHour", "hour": 22 } },
-    { "id": "honest_effort", "category": "fun", "rarity": "common", "condition": { "type": "hardRatings", "min": 10 } },
-    { "id": "rift_sealer", "category": "party", "rarity": "rare", "condition": { "type": "riftCleared", "min": 1 } },
-    { "id": "ten_quests", "category": "first", "rarity": "common", "condition": { "type": "questsCompleted", "min": 10 } }
+    {
+      "id": "first_step",
+      "category": "beginner",
+      "rarity": "common",
+      "frame": "stepped_edge",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 1
+      }
+    },
+    {
+      "id": "the_beginning",
+      "category": "beginner",
+      "rarity": "common",
+      "frame": "twin_pillars",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 2
+      }
+    },
+    {
+      "id": "spark_3",
+      "category": "beginner",
+      "rarity": "common",
+      "frame": "four_stars",
+      "condition": {
+        "type": "streak",
+        "min": 3
+      }
+    },
+    {
+      "id": "awakening",
+      "category": "beginner",
+      "rarity": "common",
+      "frame": "horizon_arc",
+      "condition": {
+        "type": "level",
+        "min": 2
+      }
+    },
+    {
+      "id": "rising_spirit",
+      "category": "beginner",
+      "rarity": "common",
+      "frame": "chevron_rise",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 5
+      }
+    },
+    {
+      "id": "the_initiate",
+      "category": "beginner",
+      "rarity": "uncommon",
+      "frame": "lancet_arch",
+      "condition": {
+        "type": "level",
+        "min": 3
+      }
+    },
+    {
+      "id": "breaking_ground",
+      "category": "beginner",
+      "rarity": "uncommon",
+      "frame": "split_corner",
+      "condition": {
+        "type": "allTracksStage",
+        "min": 1
+      }
+    },
+    {
+      "id": "early_ember",
+      "category": "beginner",
+      "rarity": "common",
+      "frame": "ember_dots",
+      "condition": {
+        "type": "streak",
+        "min": 5
+      }
+    },
+    {
+      "id": "week_warden",
+      "category": "discipline",
+      "rarity": "rare",
+      "frame": "shield_bevel",
+      "condition": {
+        "type": "streak",
+        "min": 7
+      }
+    },
+    {
+      "id": "momentum",
+      "category": "discipline",
+      "rarity": "uncommon",
+      "frame": "motion_lines",
+      "condition": {
+        "type": "streak",
+        "min": 14
+      }
+    },
+    {
+      "id": "daily_ritual",
+      "category": "discipline",
+      "rarity": "rare",
+      "frame": "braided_rail",
+      "condition": {
+        "type": "streak",
+        "min": 21
+      }
+    },
+    {
+      "id": "iron_habit",
+      "category": "discipline",
+      "rarity": "epic",
+      "frame": "riveted_frame",
+      "condition": {
+        "type": "streak",
+        "min": 30
+      }
+    },
+    {
+      "id": "steadfast",
+      "category": "discipline",
+      "rarity": "rare",
+      "frame": "anchor_notch",
+      "condition": {
+        "type": "streak",
+        "min": 45
+      }
+    },
+    {
+      "id": "iron_will",
+      "category": "discipline",
+      "rarity": "epic",
+      "frame": "reinforced_corner",
+      "condition": {
+        "type": "streak",
+        "min": 60
+      }
+    },
+    {
+      "id": "unwavering",
+      "category": "discipline",
+      "rarity": "epic",
+      "frame": "monolith_bar",
+      "condition": {
+        "type": "streak",
+        "min": 90
+      }
+    },
+    {
+      "id": "unbroken",
+      "category": "discipline",
+      "rarity": "legendary",
+      "frame": "unbroken_loop",
+      "condition": {
+        "type": "streak",
+        "min": 100
+      }
+    },
+    {
+      "id": "relentless",
+      "category": "discipline",
+      "rarity": "legendary",
+      "frame": "blade_flank",
+      "condition": {
+        "type": "streak",
+        "min": 180
+      }
+    },
+    {
+      "id": "eternal_flame",
+      "category": "discipline",
+      "rarity": "mythic",
+      "frame": "radiant_crown",
+      "condition": {
+        "type": "streak",
+        "min": 365
+      }
+    },
+    {
+      "id": "wall_breaker",
+      "category": "physical",
+      "rarity": "common",
+      "frame": "angular_diamond",
+      "condition": {
+        "type": "trackStage",
+        "track": "push",
+        "min": 1
+      }
+    },
+    {
+      "id": "first_stride",
+      "category": "physical",
+      "rarity": "common",
+      "frame": "stride_wave",
+      "condition": {
+        "type": "trackStage",
+        "track": "cardio",
+        "min": 1
+      }
+    },
+    {
+      "id": "solid_foundation",
+      "category": "physical",
+      "rarity": "common",
+      "frame": "pedestal_base",
+      "condition": {
+        "type": "trackStage",
+        "track": "legs",
+        "min": 1
+      }
+    },
+    {
+      "id": "iron_core",
+      "category": "physical",
+      "rarity": "uncommon",
+      "frame": "hex_core",
+      "condition": {
+        "type": "trackStage",
+        "track": "core",
+        "min": 3
+      }
+    },
+    {
+      "id": "floor_is_mine",
+      "category": "physical",
+      "rarity": "rare",
+      "frame": "ground_line",
+      "condition": {
+        "type": "best",
+        "track": "push",
+        "minStage": 5,
+        "minAmount": 1
+      }
+    },
+    {
+      "id": "squat_standard",
+      "category": "physical",
+      "rarity": "uncommon",
+      "frame": "double_tier",
+      "condition": {
+        "type": "best",
+        "track": "legs",
+        "minStage": 2,
+        "minAmount": 20
+      }
+    },
+    {
+      "id": "still_timber",
+      "category": "physical",
+      "rarity": "uncommon",
+      "frame": "plumb_lines",
+      "condition": {
+        "type": "best",
+        "track": "core",
+        "minStage": 3,
+        "minAmount": 60
+      }
+    },
+    {
+      "id": "steady_pulse",
+      "category": "physical",
+      "rarity": "rare",
+      "frame": "pulse_line",
+      "condition": {
+        "type": "best",
+        "track": "cardio",
+        "minStage": 3,
+        "minAmount": 1200
+      }
+    },
+    {
+      "id": "steel_resolve",
+      "category": "physical",
+      "rarity": "epic",
+      "frame": "diamond_lattice",
+      "condition": {
+        "type": "trackStage",
+        "track": "push",
+        "min": 6
+      }
+    },
+    {
+      "id": "gravity_defier",
+      "category": "physical",
+      "rarity": "epic",
+      "frame": "apex_wings",
+      "condition": {
+        "type": "best",
+        "track": "push",
+        "minStage": 5,
+        "minAmount": 25
+      }
+    },
+    {
+      "id": "forged_in_fire",
+      "category": "physical",
+      "rarity": "epic",
+      "frame": "anvil_notch",
+      "condition": {
+        "type": "best",
+        "track": "core",
+        "minStage": 3,
+        "minAmount": 120
+      }
+    },
+    {
+      "id": "balance_master",
+      "category": "physical",
+      "rarity": "epic",
+      "frame": "column_crest",
+      "condition": {
+        "type": "trackStage",
+        "track": "legs",
+        "min": 6
+      }
+    },
+    {
+      "id": "force_of_nature",
+      "category": "physical",
+      "rarity": "legendary",
+      "frame": "tempest_arc",
+      "condition": {
+        "type": "best",
+        "track": "cardio",
+        "minStage": 3,
+        "minAmount": 2700
+      }
+    },
+    {
+      "id": "limitless",
+      "category": "physical",
+      "rarity": "legendary",
+      "frame": "extended_rails",
+      "condition": {
+        "type": "best",
+        "track": "push",
+        "minStage": 7,
+        "minAmount": 15
+      }
+    },
+    {
+      "id": "ten_quests",
+      "category": "quests",
+      "rarity": "common",
+      "frame": "tally_marks",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 10
+      }
+    },
+    {
+      "id": "quest_seeker",
+      "category": "quests",
+      "rarity": "uncommon",
+      "frame": "compass_tick",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 25
+      }
+    },
+    {
+      "id": "honest_effort",
+      "category": "quests",
+      "rarity": "common",
+      "frame": "truth_scales",
+      "condition": {
+        "type": "hardRatings",
+        "min": 10
+      }
+    },
+    {
+      "id": "half_century",
+      "category": "quests",
+      "rarity": "rare",
+      "frame": "roman_border",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 50
+      }
+    },
+    {
+      "id": "the_finisher",
+      "category": "quests",
+      "rarity": "epic",
+      "frame": "seal_frame",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 100
+      }
+    },
+    {
+      "id": "centurion",
+      "category": "quests",
+      "rarity": "legendary",
+      "frame": "crest_shield",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 250
+      }
+    },
+    {
+      "id": "quest_master",
+      "category": "quests",
+      "rarity": "mythic",
+      "frame": "ornate_decagon",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 500
+      }
+    },
+    {
+      "id": "thousandfold",
+      "category": "quests",
+      "rarity": "unique",
+      "frame": "starlight_frame",
+      "condition": {
+        "type": "questsCompleted",
+        "min": 1000
+      }
+    },
+    {
+      "id": "back_from_zero",
+      "category": "recovery",
+      "rarity": "rare",
+      "frame": "concentric_arcs",
+      "condition": {
+        "type": "slippingCompleted",
+        "min": 1
+      }
+    },
+    {
+      "id": "second_wind",
+      "category": "recovery",
+      "rarity": "rare",
+      "frame": "laurel_branches",
+      "condition": {
+        "type": "slippingCompleted",
+        "min": 3
+      }
+    },
+    {
+      "id": "rise_again",
+      "category": "recovery",
+      "rarity": "epic",
+      "frame": "rising_arcs",
+      "condition": {
+        "type": "slippingCompleted",
+        "min": 5
+      }
+    },
+    {
+      "id": "phoenix",
+      "category": "recovery",
+      "rarity": "legendary",
+      "frame": "plume_wings",
+      "condition": {
+        "type": "slippingCompleted",
+        "min": 10
+      }
+    },
+    {
+      "id": "dawn_patrol",
+      "category": "recovery",
+      "rarity": "common",
+      "frame": "dawn_rays",
+      "condition": {
+        "type": "completedBeforeHour",
+        "hour": 7
+      }
+    },
+    {
+      "id": "midnight_grinder",
+      "category": "recovery",
+      "rarity": "common",
+      "frame": "crescent_frame",
+      "condition": {
+        "type": "completedFromHour",
+        "hour": 22
+      }
+    },
+    {
+      "id": "measured_climb",
+      "category": "recovery",
+      "rarity": "rare",
+      "frame": "balance_diamond",
+      "condition": {
+        "type": "hardRatings",
+        "min": 50
+      }
+    },
+    {
+      "id": "the_outlier",
+      "category": "rank",
+      "rarity": "uncommon",
+      "frame": "angled_cut",
+      "condition": {
+        "type": "rank",
+        "rank": "D"
+      }
+    },
+    {
+      "id": "trailblazer",
+      "category": "rank",
+      "rarity": "uncommon",
+      "frame": "path_markers",
+      "condition": {
+        "type": "level",
+        "min": 10
+      }
+    },
+    {
+      "id": "vanguard",
+      "category": "rank",
+      "rarity": "rare",
+      "frame": "spear_tip",
+      "condition": {
+        "type": "rank",
+        "rank": "C"
+      }
+    },
+    {
+      "id": "beyond_ordinary",
+      "category": "rank",
+      "rarity": "epic",
+      "frame": "double_chevron",
+      "condition": {
+        "type": "rank",
+        "rank": "B"
+      }
+    },
+    {
+      "id": "ascendant",
+      "category": "rank",
+      "rarity": "epic",
+      "frame": "stepped_spire",
+      "condition": {
+        "type": "level",
+        "min": 25
+      }
+    },
+    {
+      "id": "the_elite",
+      "category": "rank",
+      "rarity": "legendary",
+      "frame": "imperial_crest",
+      "condition": {
+        "type": "rank",
+        "rank": "A"
+      }
+    },
+    {
+      "id": "apex",
+      "category": "rank",
+      "rarity": "mythic",
+      "frame": "sovereign_peak",
+      "condition": {
+        "type": "rank",
+        "rank": "S"
+      }
+    },
+    {
+      "id": "transcendent",
+      "category": "rank",
+      "rarity": "mythic",
+      "frame": "astral_halo",
+      "condition": {
+        "type": "level",
+        "min": 60
+      }
+    },
+    {
+      "id": "rift_sealer",
+      "category": "dedication",
+      "rarity": "rare",
+      "frame": "rift_diamond",
+      "condition": {
+        "type": "riftCleared",
+        "min": 1
+      }
+    },
+    {
+      "id": "rift_veteran",
+      "category": "dedication",
+      "rarity": "epic",
+      "frame": "twin_seal",
+      "condition": {
+        "type": "riftCleared",
+        "min": 5
+      }
+    },
+    {
+      "id": "seasoned",
+      "category": "dedication",
+      "rarity": "rare",
+      "frame": "quad_node",
+      "condition": {
+        "type": "allTracksStage",
+        "min": 3
+      }
+    },
+    {
+      "id": "the_faithful",
+      "category": "dedication",
+      "rarity": "rare",
+      "frame": "pillar_frame",
+      "condition": {
+        "type": "stat",
+        "stat": "strength",
+        "min": 40
+      }
+    },
+    {
+      "id": "veteran",
+      "category": "dedication",
+      "rarity": "epic",
+      "frame": "medallion_corners",
+      "condition": {
+        "type": "allTracksStage",
+        "min": 5
+      }
+    },
+    {
+      "id": "timeless",
+      "category": "dedication",
+      "rarity": "legendary",
+      "frame": "hourglass_edge",
+      "condition": {
+        "type": "stat",
+        "stat": "endurance",
+        "min": 60
+      }
+    },
+    {
+      "id": "legacy",
+      "category": "dedication",
+      "rarity": "legendary",
+      "frame": "heritage_scroll",
+      "condition": {
+        "type": "riftCleared",
+        "min": 12
+      }
+    },
+    {
+      "id": "beyond_limits",
+      "category": "exceptional",
+      "rarity": "epic",
+      "frame": "parallel_spark",
+      "condition": {
+        "type": "combo",
+        "requirements": [
+          {
+            "type": "rank",
+            "rank": "C"
+          },
+          {
+            "type": "streak",
+            "min": 30
+          },
+          {
+            "type": "questsCompleted",
+            "min": 50
+          }
+        ]
+      }
+    },
+    {
+      "id": "eclipse",
+      "category": "exceptional",
+      "rarity": "mythic",
+      "frame": "eclipse_rings",
+      "condition": {
+        "type": "combo",
+        "requirements": [
+          {
+            "type": "rank",
+            "rank": "B"
+          },
+          {
+            "type": "riftCleared",
+            "min": 3
+          },
+          {
+            "type": "streak",
+            "min": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "the_unyielding",
+      "category": "exceptional",
+      "rarity": "mythic",
+      "frame": "knotwork_frame",
+      "condition": {
+        "type": "combo",
+        "requirements": [
+          {
+            "type": "streak",
+            "min": 100
+          },
+          {
+            "type": "slippingCompleted",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "beyond_measure",
+      "category": "exceptional",
+      "rarity": "unique",
+      "frame": "aurora_filigree",
+      "condition": {
+        "type": "combo",
+        "requirements": [
+          {
+            "type": "rank",
+            "rank": "A"
+          },
+          {
+            "type": "allTracksStage",
+            "min": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "singularity",
+      "category": "exceptional",
+      "rarity": "unique",
+      "frame": "singularity_eye",
+      "condition": {
+        "type": "combo",
+        "requirements": [
+          {
+            "type": "rank",
+            "rank": "S"
+          },
+          {
+            "type": "questsCompleted",
+            "min": 250
+          },
+          {
+            "type": "streak",
+            "min": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "absolute",
+      "category": "exceptional",
+      "rarity": "unique",
+      "frame": "celestial_seal",
+      "condition": {
+        "type": "combo",
+        "requirements": [
+          {
+            "type": "rank",
+            "rank": "S"
+          },
+          {
+            "type": "riftCleared",
+            "min": 10
+          },
+          {
+            "type": "questsCompleted",
+            "min": 500
+          },
+          {
+            "type": "streak",
+            "min": 365
+          }
+        ]
+      }
+    }
   ]
 }

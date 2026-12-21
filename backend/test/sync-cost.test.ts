@@ -60,11 +60,13 @@ describe("sync cost", () => {
     const me = await counted("/v1/me", u.accessToken);
     const empty = await counted("/v1/sync", u.accessToken, { ops: [] });
     const titles = await counted("/v1/titles", u.accessToken);
+    const titlesSteady = await counted("/v1/titles", u.accessToken);
     const exported = await counted("/v1/me/export", u.accessToken);
     expect(exported.status).toBe(200);
     expect(exported.trips).toBeLessThanOrEqual(3); // sign-in, every table in one batch, chat authors (was 21)
     expect(titles.status).toBe(200);
-    expect(titles.trips).toBeLessThanOrEqual(2); // sign-in, titles+stats+tracks+bests in one batch
+    expect(titles.trips).toBeLessThanOrEqual(3); // sign-in, titles+stats+tracks+bests+settings batch, optional retrospective award
+    expect(titlesSteady.trips).toBeLessThanOrEqual(2); // sign-in, single readTogether batch when nothing new earned
     // Before (#129): 20, 8, 8, 12 and 15.
     expect(firstQuests.trips).toBeLessThanOrEqual(6); // per day: what building needs, then the insert
     expect(quests.trips).toBeLessThanOrEqual(2);

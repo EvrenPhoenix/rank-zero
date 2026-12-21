@@ -446,6 +446,42 @@ describe("ranks and titles", () => {
     expect(byId("dawn_patrol")).toBeNull();
     expect(byId("rift_sealer")).toBeNull();
   });
+  it("supports 60+ unique titles with level, rank, allTracksStage, stat, and combo conditions", () => {
+    expect(cfg.titles.length).toBeGreaterThanOrEqual(60);
+    const ids = new Set(cfg.titles.map((t) => t.id));
+    expect(ids.size).toBe(cfg.titles.length);
+    const frames = new Set(cfg.titles.map((t) => t.frame ?? t.id));
+    expect(frames.size).toBe(cfg.titles.length);
+
+    const facts = {
+      questsCompleted: 55,
+      bestStreak: 32,
+      trackStages: { push: 6, legs: 5, core: 5, cardio: 5 },
+      bests: [],
+      slippingCompleted: 2,
+      hardRatings: 12,
+      level: 25,
+      rank: "C" as const,
+      dungeonsCleared: 3,
+      stats: { strength: 42, endurance: 30, agility: 20, vitality: 20 },
+    };
+    const earned = newTitles(facts, []);
+    expect(earned).toContain("awakening");
+    expect(earned).toContain("the_outlier");
+    expect(earned).toContain("vanguard");
+    expect(earned).toContain("ascendant");
+    expect(earned).toContain("veteran");
+    expect(earned).toContain("the_faithful");
+    expect(earned).toContain("beyond_limits");
+    expect(earned).not.toContain("apex");
+    expect(earned).not.toContain("absolute");
+    expect(
+      titleProgress(
+        cfg.titles.find((t) => t.id === "absolute")!,
+        facts,
+      ),
+    ).toEqual({ current: 0, target: 4 });
+  });
 });
 
 describe("missed days", () => {
