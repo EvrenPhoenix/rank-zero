@@ -10,12 +10,13 @@ object AuthValidation {
 
     private val USERNAME_ALLOWED = Regex("^[A-Za-z0-9]+$")
     private val RESERVED_EXACT = setOf(
-        "admin", "administrator", "root", "system", "support", "help", "staff", "mod",
-        "moderator", "official", "security", "owner", "founder", "rankzero", "api",
+        "admin", "administrator", "system", "rankzero", "rank0", "support", "help",
+        "helpdesk", "mod", "moderator", "official", "staff", "security", "owner",
+        "founder", "developer", "devteam", "root", "superuser", "noreply", "api",
         "auth", "billing", "privacy", "terms", "legal", "status", "health", "null",
         "undefined", "none", "anonymous", "deleted", "bot", "service",
     )
-    private val RESERVED_PREFIXES = listOf("admin", "official", "rankzero", "support", "moderator", "system")
+    private val RESERVED_PREFIXES = listOf("admin", "official", "rankzero", "rank0", "support", "moderator", "system")
 
     sealed interface RuleResult {
         data object Valid : RuleResult
