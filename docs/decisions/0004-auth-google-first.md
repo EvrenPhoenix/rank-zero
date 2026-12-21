@@ -1,5 +1,5 @@
 # 0004 · Google Sign-In first; magic links dev/staging only
-**Status:** accepted (Phase 0, implemented in Phase 1)
+**Status:** superseded by [ADR-0016](0016-passwordless-passkey-auth.md) (originally accepted in Phase 0, implemented in Phase 1; permanently removed in `v0.2.0`)
 
 **Context.** No domain yet, so no email sending.
 
