@@ -865,6 +865,13 @@ async function finalizeExercise(
   }
   const trackStages = Object.fromEntries(tracks.map((t) => [t.track, t.stage])) as Record<Track, number>;
   const tz = (cache.tz ??= await getTimezone(db, userId));
+  const rank = evaluateRank({
+    level: stats.level,
+    bests,
+    bestStreak: stats.bestStreak,
+    currentRank: stats.rank,
+    limitations: settings.limitations,
+  });
   const owned = (cache.titles ??= await getOwnedTitles(db, userId));
   const titles = newTitles(
     {
@@ -874,19 +881,21 @@ async function finalizeExercise(
       bests,
       slippingCompleted: stats.slippingCompleted,
       hardRatings: stats.hardRatings,
+      level: stats.level,
+      rank,
+      dungeonsCleared: stats.dungeonsCleared,
+      stats: {
+        strength: stats.strength,
+        endurance: stats.endurance,
+        agility: stats.agility,
+        vitality: stats.vitality,
+      },
       lastCompletionHour: finished && completion >= cfg.streakMinPercent ? localHour(tz, nowMs) : undefined,
       limitations: settings.limitations,
     },
     owned,
   );
   owned.push(...titles);
-  const rank = evaluateRank({
-    level: stats.level,
-    bests,
-    bestStreak: stats.bestStreak,
-    currentRank: stats.rank,
-    limitations: settings.limitations,
-  });
   const after: D1PreparedStatement[] = titles.map((t) =>
     db
       .prepare("INSERT OR IGNORE INTO player_titles (user_id, title_id, unlocked_at) VALUES (?, ?, ?)")

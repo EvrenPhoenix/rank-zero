@@ -166,11 +166,54 @@ open class ScreenshotTest {
     }
 
     @Test fun titles() = shot("08-titles") {
-        TitlesContent(Samples.titles(unlocked = 3), equipped = "first_step", failed = false, onRetry = {}, onEquip = {})
+        TitlesContent(Samples.titles(unlocked = 10), equipped = "wall_breaker", failed = false, onRetry = {}, onEquip = {}, username = "Kestrel", rank = "C")
     }
 
     @Test fun titlesNoneYet() = shot("09-titles-none-yet") {
-        TitlesContent(Samples.titles(unlocked = 0), equipped = null, failed = false, onRetry = {}, onEquip = {})
+        TitlesContent(Samples.titles(unlocked = 0), equipped = null, failed = false, onRetry = {}, onEquip = {}, username = "Kestrel", rank = "F")
+    }
+
+    @Test fun titleDetailUnlocked() = shot("60-title-detail-unlocked") {
+        val t = Samples.titles(unlocked = 10).first { it.id == "unbroken" }
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
+        ) {
+            app.rankzero.android.feature.titles.TitleDetailContent(
+                title = t,
+                isEquipped = false,
+                username = "Kestrel",
+                rank = "B",
+                onEquip = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @Test fun titleDetailLocked() = shot("61-title-detail-locked") {
+        val t = Samples.titles(unlocked = 6).first { it.id == "iron_will" }
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
+        ) {
+            app.rankzero.android.feature.titles.TitleDetailContent(
+                title = t,
+                isEquipped = false,
+                username = "Kestrel",
+                rank = "D",
+                onEquip = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @Test fun titleGuide() = shot("62-title-guide") {
+        app.rankzero.android.feature.titles.TitleGuideContent(
+            titles = Samples.titles(unlocked = 6),
+            equippedId = "first_step",
+            onSelectTitle = {},
+            onDismiss = {},
+        )
     }
 
     @Test fun exerciseStart() = shot("10-exercise-start") { exercise(Samples.exercise(doneSets = 0)) }

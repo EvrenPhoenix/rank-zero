@@ -447,10 +447,21 @@ private fun MemberRow(m: PartyMemberDto, avatar: AvatarSpec, hits: Int, isMe: Bo
                 }
             }
             Text(
-                listOfNotNull(stringResource(R.string.party_member_line, m.rank, m.level), m.titleId?.let { titleName(it) }).joinToString(" · "),
+                stringResource(R.string.party_member_line, m.rank, m.level),
                 color = RzColors.TextMuted,
                 style = MaterialTheme.typography.bodySmall,
             )
+            m.titleId?.let { id ->
+                Spacer(Modifier.size(4.dp))
+                app.rankzero.core.designsystem.component.OrnamentalTitleFrame(
+                    name = titleName(id),
+                    rarity = app.rankzero.core.designsystem.component.rarityForTitle(id),
+                    frameId = app.rankzero.core.designsystem.component.frameIdForTitle(id),
+                    unlocked = true,
+                    size = app.rankzero.core.designsystem.component.TitleFrameSize.INLINE,
+                )
+                Spacer(Modifier.size(4.dp))
+            }
             // Today, streak and damage each stay whole: on a narrow phone the next one moves down a line.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 val (text, color) = when (m.today) {
