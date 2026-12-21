@@ -16,10 +16,21 @@
 ### Cloudflare API token (for CI)
 Store a scoped account token (`github-actions-rank-zero`: *Workers Scripts Read/Write*, *Account Settings Read*, *D1 Read/Write*, *Workers KV Storage Read/Write*, *Queues Read/Write*, expiring in 1 year) as the `CLOUDFLARE_API_TOKEN` secret inside the **`production`** GitHub environment (restricted to `main`), with `CLOUDFLARE_ACCOUNT_ID` as an environment variable.
 
-## Google Sign-In
-- Google Cloud project `rank-zero-517304`, consent screen **External / Testing** (only listed test users can sign in until it's published, which needs the owner's OK).
-- **Web** client ID (public) is in `backend/wrangler.jsonc` (`GOOGLE_WEB_CLIENT_ID`) and `android/app/build.gradle.kts`.
-- **Android** client(s): package `app.rankzero.android.debug` (and `app.rankzero.android` for release tests) with the upload-key SHA-1 `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88`. CI signs debug builds with the upload key, so this SHA-1 covers CI APKs. Local builds use your own debug key: add its SHA-1 as another Android client.
+## Passkeys & Digital Asset Links (ADR-0016)
+Google Sign-In and password-based auth are permanently removed. Real-device Android passkeys require **Digital Asset Links** served from `GET /.well-known/assetlinks.json`:
+
+1. Extract the **SHA-256** signing certificate fingerprint from your upload keystore:
+   ```bash
+   keytool -list -v -keystore <upload.jks> -alias rankzero-upload | grep SHA256
+   ```
+2. Set `ASSETLINKS_SHA256_FINGERPRINTS` (comma-separated uppercase colon-hex fingerprints) and `ASSETLINKS_PACKAGE_NAME` (`app.rankzero.android.debug` for staging; `app.rankzero.android` for production) in `backend/wrangler.jsonc`.
+3. Before promoting publicly on X, bind a permanent custom domain (e.g. `api.rankzero.app`) and set `RP_ID` and `WEBAUTHN_ORIGINS` to that domain. WebAuthn passkeys are permanently tied to `RP_ID`.
+4. (Recommended) Set a dedicated recovery key pepper secret:
+   ```bash
+   npx wrangler secret put RECOVERY_PEPPER --env staging
+   npx wrangler secret put RECOVERY_PEPPER --env production
+   ```
+   (When omitted, a domain-separated HMAC-SHA256 sub-key is safely derived from `JWT_SECRET`.)
 
 ## Android signing
 Release builds are signed with the **upload key** (Play App Signing holds the real app-signing key, so a lost upload key can be reset through Play Console).

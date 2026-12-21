@@ -1,10 +1,13 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
-const PHASE_1_TABLES = [
+const REQUIRED_TABLES = [
   "users",
-  "auth_identities",
-  "magic_links",
+  "accounts",
+  "passkeys",
+  "recovery_keys",
+  "auth_challenges",
+  "reauth_grants",
   "refresh_tokens",
   "profiles",
   "player_settings",
@@ -21,13 +24,16 @@ const PHASE_1_TABLES = [
   "sync_ops",
 ];
 
+const REMOVED_LEGACY_TABLES = ["auth_identities", "magic_links", "password_credentials"];
+
 describe("D1 schema", () => {
-  it("has every Phase 1 table after migrations", async () => {
+  it("has every required table and drops all legacy auth tables after migrations", async () => {
     const { results } = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'",
     ).all<{ name: string }>();
     const names = results.map((r) => r.name);
-    for (const t of PHASE_1_TABLES) expect(names).toContain(t);
+    for (const t of REQUIRED_TABLES) expect(names).toContain(t);
+    for (const t of REMOVED_LEGACY_TABLES) expect(names).not.toContain(t);
   });
 
   it("enforces constraints (rank must be E–S)", async () => {

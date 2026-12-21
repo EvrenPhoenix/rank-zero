@@ -11,11 +11,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,24 +67,35 @@ import androidx.lifecycle.viewModelScope
 import app.rankzero.android.BuildConfig
 import app.rankzero.android.R
 import app.rankzero.android.feature.auth.AuthValidation
+import app.rankzero.android.feature.auth.PasskeyClient
+import app.rankzero.android.feature.auth.PasskeyOutcome
+import app.rankzero.android.feature.auth.canUseBiometricAppLock
 import app.rankzero.android.notifications.ReminderScheduler
 import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.core.data.files.SharedFiles
+import app.rankzero.core.data.network.ActiveSessionDto
 import app.rankzero.core.data.network.MeDto
+import app.rankzero.core.data.network.PasskeyInfoDto
 import app.rankzero.core.data.network.SettingsRequest
 import app.rankzero.core.data.repository.PlayerRepository
 import app.rankzero.core.data.repository.userMessage
+import app.rankzero.core.data.system.AppLockPreferences
+import app.rankzero.core.data.system.AppLockSettings
+import app.rankzero.core.data.system.AutoLockTimeout
 import app.rankzero.core.designsystem.component.LineButton
+import app.rankzero.core.designsystem.component.RzChip
 import app.rankzero.core.designsystem.component.RzIcon
 import app.rankzero.core.designsystem.component.RzIconView
-import app.rankzero.core.designsystem.component.RzPasswordField
 import app.rankzero.core.designsystem.component.RzSwitch
+import app.rankzero.core.designsystem.component.RzTextField
 import app.rankzero.core.designsystem.component.Stepper
 import app.rankzero.core.designsystem.component.SystemDialog
 import app.rankzero.core.designsystem.component.SystemWindow
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -92,20 +107,22 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val player: PlayerRepository, private val reminders: ReminderScheduler) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    private val player: PlayerRepository,
+    private val reminders: ReminderScheduler,
+    private val passkeys: PasskeyClient,
+    private val appLockPrefs: AppLockPreferences,
+) : ViewModel() {
     val me = player.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val appLock = appLockPrefs.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppLockSettings())
+
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
 
-    /** The reminder as shown while a change is on its way to the server; null = show the saved one. */
     private val _reminderDraft = MutableStateFlow<ReminderDraft?>(null)
     val reminderDraft = _reminderDraft.asStateFlow()
     private var reminderSave: Job? = null
 
-    /**
-     * The new time shows at once. The save waits until the +/- taps settle, so a run of taps is
-     * one request, and a newer tap cancels an older save. If the save fails, the saved time comes back.
-     */
     fun setReminder(hour: Int?) {
         _message.value = null
         _reminderDraft.value = ReminderDraft(hour)
@@ -114,8 +131,7 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
             delay(REMINDER_SETTLE_MS)
             val s = player.cachedMe()?.settings
             if (s != null) {
-                val time = hour?.let { "%02d:00".format(Locale.ROOT, it) } // Latin digits in every locale
-                // The phone's zone, not the saved one: settings never move the server back to an old zone.
+                val time = hour?.let { "%02d:00".format(Locale.ROOT, it) }
                 val r = player.saveSettings(SettingsRequest(s.goals, s.limitations, s.limitationsNote, s.trainingDays, time, ZoneId.systemDefault().id))
                 if (r.isSuccess) reminders.schedule(time) else _message.value = r.exceptionOrNull()?.userMessage()
             }
@@ -152,17 +168,13 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
-    /** The AI switch as tapped, while the server records the choice; null = show the saved one. */
     private val _aiDraft = MutableStateFlow<Boolean?>(null)
     val aiDraft = _aiDraft.asStateFlow()
-
-    /** The Personalisation switch as tapped, while the server records it; null = show the saved one. */
     private val _personalDraft = MutableStateFlow<Boolean?>(null)
     val personalDraft = _personalDraft.asStateFlow()
 
-    /** The switch moves at once with a "Saving…" line; it goes back if the server can't record it. */
     fun setAiTuning(on: Boolean) {
-        if (_aiDraft.value != null || _personalDraft.value != null) return // one change at a time
+        if (_aiDraft.value != null || _personalDraft.value != null) return
         _message.value = null
         _aiDraft.value = on
         viewModelScope.launch {
@@ -171,7 +183,6 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
-    /** Like [setAiTuning], for Personalisation (only while System tuning is on). */
     fun setAiPersonal(on: Boolean) {
         if (_aiDraft.value != null || _personalDraft.value != null) return
         _message.value = null
@@ -182,16 +193,200 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
+    // ------------------------------------------------------------------ Account & Security
+
     private val _securityBusy = MutableStateFlow(false)
     val securityBusy = _securityBusy.asStateFlow()
     private val _securityError = MutableStateFlow<String?>(null)
     val securityError = _securityError.asStateFlow()
 
+    private val _passkeysList = MutableStateFlow<List<PasskeyInfoDto>?>(null)
+    val passkeysList = _passkeysList.asStateFlow()
+    private val _sessionsList = MutableStateFlow<List<ActiveSessionDto>?>(null)
+    val sessionsList = _sessionsList.asStateFlow()
+
     fun clearSecurityError() {
         _securityError.value = null
     }
 
-    fun delete(ownershipPassword: String? = null, onResult: (Boolean) -> Unit = {}) {
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        viewModelScope.launch { appLockPrefs.setEnabled(enabled) }
+    }
+
+    fun setAutoLockTimeout(timeout: AutoLockTimeout) {
+        viewModelScope.launch { appLockPrefs.setTimeout(timeout) }
+    }
+
+    fun loadPasskeys() {
+        viewModelScope.launch {
+            _securityError.value = null
+            player.listPasskeys()
+                .onSuccess { _passkeysList.value = it }
+                .onFailure { _securityError.value = it.userMessage() }
+        }
+    }
+
+    fun loadSessions() {
+        viewModelScope.launch {
+            _securityError.value = null
+            player.listSessions()
+                .onSuccess { _sessionsList.value = it }
+                .onFailure { _securityError.value = it.userMessage() }
+        }
+    }
+
+    private suspend fun freshReauth(context: Context, scope: String): String? {
+        val start = player.reauthStart().getOrElse {
+            _securityError.value = it.userMessage()
+            return null
+        }
+        return when (val cred = passkeys.getPasskey(context, start.options)) {
+            is PasskeyOutcome.Cancelled -> {
+                _securityError.value = "Verification cancelled."
+                null
+            }
+            is PasskeyOutcome.Failure -> {
+                _securityError.value = cred.message
+                null
+            }
+            is PasskeyOutcome.Success -> {
+                player.reauthFinish(start.challengeId, scope, cred.responseJson).getOrElse {
+                    _securityError.value = it.userMessage()
+                    null
+                }
+            }
+        }
+    }
+
+    fun changeUsername(context: Context, newUsername: String, onSuccess: () -> Unit) {
+        if (_securityBusy.value) return
+        val rule = AuthValidation.checkUsername(newUsername)
+        if (rule is AuthValidation.RuleResult.Invalid) {
+            _securityError.value = rule.message
+            return
+        }
+        _securityBusy.value = true
+        _securityError.value = null
+        _message.value = null
+        viewModelScope.launch {
+            try {
+                val grant = freshReauth(context, "change_username") ?: return@launch
+                player.changeUsername(newUsername, grant)
+                    .onSuccess {
+                        _message.value = "Username updated to $newUsername."
+                        onSuccess()
+                    }
+                    .onFailure { _securityError.value = it.userMessage() }
+            } finally {
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun addPasskey(context: Context) {
+        if (_securityBusy.value) return
+        _securityBusy.value = true
+        _securityError.value = null
+        _message.value = null
+        viewModelScope.launch {
+            try {
+                val grant = freshReauth(context, "add_passkey") ?: return@launch
+                val start = player.addPasskeyStart(grant).getOrElse {
+                    _securityError.value = it.userMessage()
+                    return@launch
+                }
+                when (val cred = passkeys.createPasskey(context, start.options)) {
+                    is PasskeyOutcome.Cancelled -> _securityError.value = "Adding passkey cancelled."
+                    is PasskeyOutcome.Failure -> _securityError.value = cred.message
+                    is PasskeyOutcome.Success -> {
+                        player.addPasskeyFinish(start.challengeId, cred.responseJson)
+                            .onSuccess {
+                                _message.value = "New passkey added."
+                                loadPasskeys()
+                            }
+                            .onFailure { _securityError.value = it.userMessage() }
+                    }
+                }
+            } finally {
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun removePasskey(context: Context, passkeyId: String) {
+        if (_securityBusy.value) return
+        _securityBusy.value = true
+        _securityError.value = null
+        _message.value = null
+        viewModelScope.launch {
+            try {
+                val grant = freshReauth(context, "remove_passkey") ?: return@launch
+                player.removePasskey(passkeyId, grant)
+                    .onSuccess {
+                        _message.value = "Passkey removed."
+                        loadPasskeys()
+                    }
+                    .onFailure { _securityError.value = it.userMessage() }
+            } finally {
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun revokeSession(sessionId: String) {
+        if (_securityBusy.value) return
+        _securityBusy.value = true
+        _securityError.value = null
+        viewModelScope.launch {
+            try {
+                player.revokeSession(sessionId)
+                    .onSuccess {
+                        _message.value = "Session signed out."
+                        loadSessions()
+                    }
+                    .onFailure { _securityError.value = it.userMessage() }
+            } finally {
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun revokeOtherSessions() {
+        if (_securityBusy.value) return
+        _securityBusy.value = true
+        _securityError.value = null
+        viewModelScope.launch {
+            try {
+                player.revokeOtherSessions()
+                    .onSuccess { count ->
+                        _message.value = if (count == 0) "No other active sessions." else "Signed out of $count other session${if (count == 1) "" else "s"}."
+                        loadSessions()
+                    }
+                    .onFailure { _securityError.value = it.userMessage() }
+            } finally {
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun regenerateRecoveryKey(context: Context) {
+        if (_securityBusy.value) return
+        _securityBusy.value = true
+        _securityError.value = null
+        _message.value = null
+        viewModelScope.launch {
+            try {
+                val grant = freshReauth(context, "regenerate_recovery_key") ?: return@launch
+                // PlayerRepository automatically presents the new 32-char recovery key in RecoveryKeyScreen.
+                player.regenerateRecoveryKey(grant)
+                    .onFailure { _securityError.value = it.userMessage() }
+            } finally {
+                _securityBusy.value = false
+            }
+        }
+    }
+
+    fun deleteAccountWithPasskey(context: Context, onResult: (Boolean) -> Unit = {}) {
         if (deleting) return
         deleting = true
         _securityBusy.value = true
@@ -199,7 +394,11 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         _message.value = null
         viewModelScope.launch {
             try {
-                player.deleteAccount(ownershipPassword)
+                val grant = freshReauth(context, "delete_account") ?: run {
+                    onResult(false)
+                    return@launch
+                }
+                player.deleteAccount(grant)
                     .onSuccess {
                         reminders.cancel()
                         onResult(true)
@@ -215,57 +414,9 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
         }
     }
 
-    fun changeAccountPassword(ownershipPassword: String, newAccountPassword: String, successMessage: String, onSuccess: () -> Unit) {
-        if (_securityBusy.value) return
-        _securityBusy.value = true
-        _securityError.value = null
-        _message.value = null
-        viewModelScope.launch {
-            try {
-                player.changeAccountPassword(ownershipPassword, newAccountPassword)
-                    .onSuccess {
-                        _message.value = successMessage
-                        onSuccess()
-                    }
-                    .onFailure { _securityError.value = it.userMessage() }
-            } finally {
-                _securityBusy.value = false
-            }
-        }
-    }
-
-    fun changeOwnershipPassword(
-        currentOwnershipPassword: String,
-        accountPassword: String,
-        newOwnershipPassword: String,
-        successMessage: String,
-        onSuccess: () -> Unit,
-    ) {
-        if (_securityBusy.value) return
-        _securityBusy.value = true
-        _securityError.value = null
-        _message.value = null
-        viewModelScope.launch {
-            try {
-                player.changeOwnershipPassword(currentOwnershipPassword, accountPassword, newOwnershipPassword)
-                    .onSuccess {
-                        _message.value = successMessage
-                        onSuccess()
-                    }
-                    .onFailure { _securityError.value = it.userMessage() }
-            } finally {
-                _securityBusy.value = false
-            }
-        }
-    }
-
     private val _signOut = MutableStateFlow(SignOutStep.IDLE)
     val signOutStep = _signOut.asStateFlow()
 
-    /**
-     * Signing out clears this phone, so training not yet sent goes first. If some can't be sent
-     * (offline), the Challenger is asked; [dropUnsaved] is their "sign out anyway".
-     */
     fun signOut(dropUnsaved: Boolean = false) {
         if (_signOut.value == SignOutStep.SAVING) return
         _message.value = null
@@ -285,10 +436,8 @@ class SettingsViewModel @Inject constructor(private val player: PlayerRepository
     }
 }
 
-/** Sign-out: nothing happening, sending training still on the phone, or asking before deleting it. */
 enum class SignOutStep { IDLE, SAVING, UNSAVED }
 
-/** A reminder change not saved yet: [hour] null means off. */
 data class ReminderDraft(val hour: Int?)
 
 private const val REMINDER_SETTLE_MS = 800L
@@ -296,6 +445,7 @@ private const val REMINDER_SETTLE_MS = 800L
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
+    val appLock by vm.appLock.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val reminderDraft by vm.reminderDraft.collectAsStateWithLifecycle()
     val aiDraft by vm.aiDraft.collectAsStateWithLifecycle()
@@ -303,10 +453,11 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val signOutStep by vm.signOutStep.collectAsStateWithLifecycle()
     val securityBusy by vm.securityBusy.collectAsStateWithLifecycle()
     val securityError by vm.securityError.collectAsStateWithLifecycle()
+    val passkeysList by vm.passkeysList.collectAsStateWithLifecycle()
+    val sessionsList by vm.sessionsList.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val pwUpdated = stringResource(R.string.settings_password_updated)
-    val ownerPwUpdated = stringResource(R.string.settings_ownership_password_updated)
-    // Checked again each time the screen comes back, e.g. from the phone's notification settings.
+    val biometricSupported = remember(context) { canUseBiometricAppLock(context) }
+
     var notificationsOn by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
         notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -316,8 +467,11 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
     var asked by remember { mutableStateOf(false) }
+
     SettingsContent(
         me = me,
+        appLock = appLock,
+        biometricSupported = biometricSupported,
         message = message,
         reminderDraft = reminderDraft,
         aiDraft = aiDraft,
@@ -339,7 +493,6 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             }
         },
         onSetReminder = { hour ->
-            // A reminder needs notifications: ask once (Android 13+), like onboarding does.
             if (hour != null && !notificationsOn && !asked && Build.VERSION.SDK_INT >= 33) {
                 asked = true
                 askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -350,23 +503,29 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         onSetAiPersonal = { vm.setAiPersonal(it) },
         onExport = { vm.export(context) },
         onSignOut = { vm.signOut() },
-        onDelete = { ownershipPw, onResult -> vm.delete(ownershipPw, onResult) },
+        onDelete = { onResult -> vm.deleteAccountWithPasskey(context, onResult) },
         securityBusy = securityBusy,
         securityError = securityError,
         onClearSecurityError = vm::clearSecurityError,
-        onChangeAccountPassword = { ownerPw, newPw, onSuccess ->
-            vm.changeAccountPassword(ownerPw, newPw, pwUpdated, onSuccess)
-        },
-        onChangeOwnershipPassword = { curOwnerPw, acctPw, newOwnerPw, onSuccess ->
-            vm.changeOwnershipPassword(curOwnerPw, acctPw, newOwnerPw, ownerPwUpdated, onSuccess)
-        },
+        passkeysList = passkeysList,
+        sessionsList = sessionsList,
+        onLoadPasskeys = vm::loadPasskeys,
+        onAddPasskey = { vm.addPasskey(context) },
+        onRemovePasskey = { vm.removePasskey(context, it) },
+        onLoadSessions = vm::loadSessions,
+        onRevokeSession = vm::revokeSession,
+        onRevokeOtherSessions = vm::revokeOtherSessions,
+        onChangeUsername = { name, onOk -> vm.changeUsername(context, name, onOk) },
+        onRegenerateRecoveryKey = { vm.regenerateRecoveryKey(context) },
+        onSetBiometricLock = vm::setBiometricLockEnabled,
+        onSetAutoLockTimeout = vm::setAutoLockTimeout,
         signOutStep = signOutStep,
         onSignOutAnyway = { vm.signOut(dropUnsaved = true) },
         onStaySignedIn = vm::staySignedIn,
     )
 }
 
-/** Settings drawn from plain state, so screenshot tests can show it without a ViewModel. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsContent(
     me: MeDto?,
@@ -375,36 +534,53 @@ internal fun SettingsContent(
     onSetAiTuning: (Boolean) -> Unit,
     onExport: () -> Unit,
     onSignOut: () -> Unit,
-    onDelete: (ownershipPassword: String?, onResult: (Boolean) -> Unit) -> Unit,
+    onDelete: (onResult: (Boolean) -> Unit) -> Unit,
+    appLock: AppLockSettings = AppLockSettings(),
+    biometricSupported: Boolean = false,
     reminderDraft: ReminderDraft? = null,
     notificationsBlocked: Boolean = false,
     onOpenNotificationSettings: () -> Unit = {},
     aiDraft: Boolean? = null,
     onSetAiPersonal: (Boolean) -> Unit = {},
     personalDraft: Boolean? = null,
-    openInfo: String? = null, // a row title whose description starts open (screenshots)
+    openInfo: String? = null,
     securityBusy: Boolean = false,
     securityError: String? = null,
     onClearSecurityError: () -> Unit = {},
-    onChangeAccountPassword: (ownershipPassword: String, newAccountPassword: String, onSuccess: () -> Unit) -> Unit = { _, _, _ -> },
-    onChangeOwnershipPassword: (currentOwnershipPassword: String, accountPassword: String, newOwnershipPassword: String, onSuccess: () -> Unit) -> Unit = { _, _, _, _ -> },
+    passkeysList: List<PasskeyInfoDto>? = null,
+    sessionsList: List<ActiveSessionDto>? = null,
+    onLoadPasskeys: () -> Unit = {},
+    onAddPasskey: () -> Unit = {},
+    onRemovePasskey: (String) -> Unit = {},
+    onLoadSessions: () -> Unit = {},
+    onRevokeSession: (String) -> Unit = {},
+    onRevokeOtherSessions: () -> Unit = {},
+    onChangeUsername: (String, () -> Unit) -> Unit = { _, _ -> },
+    onRegenerateRecoveryKey: () -> Unit = {},
+    onSetBiometricLock: (Boolean) -> Unit = {},
+    onSetAutoLockTimeout: (AutoLockTimeout) -> Unit = {},
     signOutStep: SignOutStep = SignOutStep.IDLE,
     onSignOutAnyway: () -> Unit = {},
     onStaySignedIn: () -> Unit = {},
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
-    var deleteOwnershipPw by remember { mutableStateOf("") }
-    var showDeleteOwnerPw by remember { mutableStateOf(false) }
-    var showChangeAcctPw by remember { mutableStateOf(false) }
-    var showChangeOwnerPw by remember { mutableStateOf(false) }
+    var confirmRegenKey by remember { mutableStateOf(false) }
+    var showChangeUsername by remember { mutableStateOf(false) }
+    var showPasskeys by remember { mutableStateOf(false) }
+    var showSessions by remember { mutableStateOf(false) }
     var confirmAi by remember { mutableStateOf(false) }
     var confirmPersonal by remember { mutableStateOf(false) }
-    val isPasswordAuth = me?.authMethod == "password"
-    val accountLabel = me?.accountUsername ?: me?.profile?.username ?: me?.email
+
+    val accountLabel = me?.username ?: me?.profile?.username
     val saved = me?.settings?.reminderTime?.substringBefore(":")?.toIntOrNull()
     val reminder = if (reminderDraft != null) reminderDraft.hour else saved
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         ScreenHeader(stringResource(R.string.tab_settings))
+
         SettingsWindow(stringResource(R.string.settings_section_reminders)) {
             val title = stringResource(R.string.settings_reminders)
             SettingRow(title, info = stringResource(R.string.settings_reminder_hint), openInfo = openInfo, namedControl = true) {
@@ -423,16 +599,14 @@ internal fun SettingsContent(
                 }
             }
         }
-        // Opt-in AI. Shown only where AI is live, or while it is still on so it can always be switched off.
+
         if (me?.aiAvailable == true || me?.settings?.aiTuning == true) {
             val on = aiDraft ?: (me.settings?.aiTuning == true)
-            // Personalisation needs System tuning; switching tuning off switches it off too (the server does the same).
             val personal = personalDraft ?: (on && me.settings?.aiPersonal == true)
             val aiTitle = stringResource(R.string.settings_ai_row)
             val personalTitle = stringResource(R.string.settings_ai_personal_title)
             SettingsWindow(stringResource(R.string.settings_section_ai)) {
                 SettingRow(aiTitle, info = stringResource(R.string.settings_ai_body), openInfo = openInfo, namedControl = true) {
-                    // Turning it on sends data to the AI provider, so it asks first with the full note.
                     RzSwitch(on, { if (it) confirmAi = true else onSetAiTuning(false) }, Modifier.semantics { contentDescription = aiTitle })
                 }
                 Divider()
@@ -450,9 +624,12 @@ internal fun SettingsContent(
                         enabled = on && aiDraft == null,
                     )
                 }
-                if (aiDraft != null || personalDraft != null) Text(stringResource(R.string.settings_saving), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
+                if (aiDraft != null || personalDraft != null) {
+                    Text(stringResource(R.string.settings_saving), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.labelSmall, color = RzColors.Cyan)
+                }
             }
         }
+
         SettingsWindow(stringResource(R.string.settings_data)) {
             val privacy = stringResource(R.string.settings_privacy) + " " + stringResource(R.string.settings_privacy_more) +
                 if (me?.aiAvailable == true) " " + stringResource(R.string.settings_privacy_ai) else ""
@@ -460,7 +637,8 @@ internal fun SettingsContent(
             Divider()
             SettingRow(stringResource(R.string.settings_export), onClick = onExport) { Chevron() }
         }
-        SettingsWindow(stringResource(R.string.settings_account)) {
+
+        SettingsWindow(stringResource(R.string.settings_account_security)) {
             if (!accountLabel.isNullOrBlank()) {
                 Text(
                     stringResource(R.string.settings_signed_in_as, accountLabel),
@@ -470,17 +648,77 @@ internal fun SettingsContent(
                 )
                 Divider()
             }
-            if (isPasswordAuth) {
-                SettingRow(stringResource(R.string.settings_change_password), onClick = { onClearSecurityError(); showChangeAcctPw = true }) { Chevron() }
-                Divider()
-                SettingRow(stringResource(R.string.settings_change_ownership_password), onClick = { onClearSecurityError(); showChangeOwnerPw = true }) { Chevron() }
-                Divider()
+            SettingRow(stringResource(R.string.settings_change_username), onClick = { onClearSecurityError(); showChangeUsername = true }) { Chevron() }
+            Divider()
+            SettingRow(
+                stringResource(R.string.settings_passkeys_row),
+                info = stringResource(R.string.settings_passkeys_sync_note),
+                openInfo = openInfo,
+                onClick = { onClearSecurityError(); onLoadPasskeys(); showPasskeys = true },
+            ) {
+                if ((me?.passkeyCount ?: 0) > 0) {
+                    Text("${me?.passkeyCount}", style = MaterialTheme.typography.labelSmall, color = RzColors.SoftCyan)
+                }
+                Chevron()
             }
+            Divider()
+            SettingRow(
+                stringResource(R.string.settings_sessions_row),
+                onClick = { onClearSecurityError(); onLoadSessions(); showSessions = true },
+            ) { Chevron() }
+            Divider()
+            SettingRow(
+                stringResource(R.string.settings_recovery_key_row),
+                info = stringResource(R.string.settings_recovery_key_info),
+                openInfo = openInfo,
+                onClick = { onClearSecurityError(); confirmRegenKey = true },
+            ) {
+                Text(
+                    stringResource(if (me?.recoveryKeyConfirmed == true) R.string.settings_recovery_confirmed else R.string.settings_recovery_active),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (me?.recoveryKeyConfirmed == true) RzColors.Success else RzColors.Warning,
+                )
+                Chevron()
+            }
+            if (biometricSupported) {
+                Divider()
+                val lockTitle = stringResource(R.string.settings_app_lock)
+                SettingRow(lockTitle, info = stringResource(R.string.settings_app_lock_info), openInfo = openInfo, namedControl = true) {
+                    RzSwitch(
+                        checked = appLock.enabled,
+                        onCheckedChange = onSetBiometricLock,
+                        modifier = Modifier.semantics { contentDescription = lockTitle },
+                    )
+                }
+                if (appLock.enabled) {
+                    Text(
+                        stringResource(R.string.settings_auto_lock_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RzColors.TextMuted,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    ) {
+                        AutoLockTimeout.entries.forEach { option ->
+                            RzChip(
+                                text = option.label,
+                                selected = appLock.timeout == option,
+                                onClick = { onSetAutoLockTimeout(option) },
+                                role = Role.RadioButton,
+                            )
+                        }
+                    }
+                }
+            }
+            Divider()
             SettingRow(stringResource(R.string.settings_signout), onClick = onSignOut) { Chevron() }
             if (signOutStep == SignOutStep.SAVING) {
                 Text(
                     stringResource(R.string.settings_signout_saving),
-                    Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, // said when it appears
+                    Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.labelSmall,
                     color = RzColors.Cyan,
                 )
@@ -489,17 +727,15 @@ internal fun SettingsContent(
             SettingRow(
                 stringResource(R.string.settings_delete),
                 titleColor = RzColors.Danger,
-                onClick = {
-                    onClearSecurityError()
-                    deleteOwnershipPw = ""
-                    showDeleteOwnerPw = false
-                    confirmDelete = true
-                },
+                onClick = { onClearSecurityError(); confirmDelete = true },
             ) { Chevron(RzColors.Danger) }
         }
+
         message?.let { Text(it, color = RzColors.Cyan) }
+        securityError?.let { if (!showChangeUsername && !showPasskeys && !showSessions && !confirmDelete && !confirmRegenKey) Text(it, color = RzColors.Danger) }
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelSmall, color = RzColors.TextFaint)
     }
+
     if (confirmAi) {
         SystemDialog(
             onDismiss = { confirmAi = false },
@@ -521,7 +757,6 @@ internal fun SettingsContent(
         )
     }
     if (signOutStep == SignOutStep.UNSAVED) {
-        // Offline training lives only on this phone until it syncs; signing out would delete it.
         SystemDialog(
             onDismiss = onStaySignedIn,
             title = stringResource(R.string.settings_signout_unsaved_title),
@@ -532,257 +767,222 @@ internal fun SettingsContent(
             dismissLabel = stringResource(R.string.settings_signout_stay),
         )
     }
-    if (showChangeAcctPw) {
-        ChangeAccountPasswordDialog(
-            username = accountLabel.orEmpty(),
+    if (showChangeUsername) {
+        ChangeUsernameDialog(
+            currentUsername = accountLabel.orEmpty(),
             busy = securityBusy,
             error = securityError,
-            onDismiss = { showChangeAcctPw = false; onClearSecurityError() },
-            onSubmit = { ownerPw, newPw -> onChangeAccountPassword(ownerPw, newPw) { showChangeAcctPw = false } },
+            onDismiss = { showChangeUsername = false; onClearSecurityError() },
+            onSubmit = { newName -> onChangeUsername(newName) { showChangeUsername = false } },
         )
     }
-    if (showChangeOwnerPw) {
-        ChangeOwnershipPasswordDialog(
-            username = accountLabel.orEmpty(),
+    if (showPasskeys) {
+        PasskeysDialog(
+            passkeys = passkeysList,
             busy = securityBusy,
             error = securityError,
-            onDismiss = { showChangeOwnerPw = false; onClearSecurityError() },
-            onSubmit = { curOwnerPw, acctPw, newOwnerPw ->
-                onChangeOwnershipPassword(curOwnerPw, acctPw, newOwnerPw) { showChangeOwnerPw = false }
-            },
+            onAdd = onAddPasskey,
+            onRemove = onRemovePasskey,
+            onDismiss = { showPasskeys = false; onClearSecurityError() },
         )
+    }
+    if (showSessions) {
+        SessionsDialog(
+            sessions = sessionsList,
+            busy = securityBusy,
+            error = securityError,
+            onRevokeOne = onRevokeSession,
+            onRevokeOthers = onRevokeOtherSessions,
+            onDismiss = { showSessions = false; onClearSecurityError() },
+        )
+    }
+    if (confirmRegenKey) {
+        SystemDialog(
+            onDismiss = { if (!securityBusy) { confirmRegenKey = false; onClearSecurityError() } },
+            title = stringResource(R.string.settings_regen_key_title),
+            text = stringResource(R.string.settings_regen_key_body),
+            confirmLabel = stringResource(R.string.settings_regen_key_confirm),
+            confirmEnabled = !securityBusy,
+            onConfirm = {
+                confirmRegenKey = false
+                onRegenerateRecoveryKey()
+            },
+            dismissLabel = stringResource(R.string.action_cancel),
+        ) {
+            securityError?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
+        }
     }
     if (confirmDelete) {
         SystemDialog(
-            onDismiss = {
-                if (!securityBusy) {
-                    confirmDelete = false
-                    deleteOwnershipPw = ""
-                    onClearSecurityError()
-                }
-            },
-            title = if (isPasswordAuth) stringResource(R.string.settings_delete) else null,
+            onDismiss = { if (!securityBusy) { confirmDelete = false; onClearSecurityError() } },
+            title = stringResource(R.string.settings_delete),
             text = stringResource(R.string.settings_delete_confirm),
-            confirmLabel = stringResource(R.string.settings_delete),
-            confirmEnabled = !securityBusy && (!isPasswordAuth || deleteOwnershipPw.isNotEmpty()),
+            confirmLabel = stringResource(R.string.settings_delete_confirm_btn),
+            confirmEnabled = !securityBusy,
             onConfirm = {
-                onDelete(if (isPasswordAuth) deleteOwnershipPw else null) { ok ->
-                    if (ok) {
-                        confirmDelete = false
-                        deleteOwnershipPw = ""
-                    }
-                }
+                onDelete { ok -> if (ok) confirmDelete = false }
             },
             destructive = true,
             dismissLabel = stringResource(R.string.action_cancel),
         ) {
-            if (isPasswordAuth) {
-                val deletePwLabel = stringResource(R.string.auth_ownership_password)
-                Text(
-                    stringResource(R.string.settings_delete_ownership_prompt),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = RzColors.SoftCyan,
-                )
-                RzPasswordField(
-                    value = deleteOwnershipPw,
-                    onValueChange = { deleteOwnershipPw = it.take(AuthValidation.PASSWORD_MAX); onClearSecurityError() },
-                    label = deletePwLabel,
-                    visible = showDeleteOwnerPw,
-                    onToggleVisible = { showDeleteOwnerPw = !showDeleteOwnerPw },
-                    showLabel = stringResource(R.string.auth_show_password, deletePwLabel),
-                    hideLabel = stringResource(R.string.auth_hide_password, deletePwLabel),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !securityBusy,
-                    isError = securityError != null,
-                    supportingText = securityError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                )
-            } else {
-                securityError?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
-            }
+            securityError?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
 
 @Composable
-private fun ChangeAccountPasswordDialog(
-    username: String,
+private fun ChangeUsernameDialog(
+    currentUsername: String,
     busy: Boolean,
     error: String?,
     onDismiss: () -> Unit,
-    onSubmit: (ownershipPassword: String, newAccountPassword: String) -> Unit,
+    onSubmit: (String) -> Unit,
 ) {
-    var ownershipPw by remember { mutableStateOf("") }
-    var newPw by remember { mutableStateOf("") }
-    var confirmPw by remember { mutableStateOf("") }
-    var showOwner by remember { mutableStateOf(false) }
-    var showNew by remember { mutableStateOf(false) }
-    var showConfirm by remember { mutableStateOf(false) }
-    val ownershipPwLabel = stringResource(R.string.auth_ownership_password)
-    val newPwLabel = stringResource(R.string.auth_new_account_password)
-    val confirmPwLabel = stringResource(R.string.auth_confirm_new_account_password)
-
-    val newPwErr = if (newPw.isNotEmpty()) {
-        AuthValidation.validateAccountPassword(newPw, username)
-            ?: if (ownershipPw.isNotEmpty() && AuthValidation.passwordsMatch(newPw, ownershipPw)) {
-                "Account password must be different from your ownership password."
-            } else null
-    } else null
-    val confirmErr = AuthValidation.validateConfirm(newPw, confirmPw, "New account passwords")
-    val valid = ownershipPw.isNotEmpty() && newPw.isNotEmpty() && newPwErr == null && newPw == confirmPw
+    var draft by remember { mutableStateOf(currentUsername) }
+    val rule = if (draft.isNotEmpty()) AuthValidation.checkUsername(draft) else null
+    val invalidMsg = (rule as? AuthValidation.RuleResult.Invalid)?.message
+    val valid = rule is AuthValidation.RuleResult.Valid && draft != currentUsername
 
     SystemDialog(
         onDismiss = { if (!busy) onDismiss() },
-        title = stringResource(R.string.settings_change_password),
-        text = stringResource(R.string.settings_change_password_body),
-        confirmLabel = stringResource(R.string.action_save),
+        title = stringResource(R.string.settings_change_username),
+        text = stringResource(R.string.settings_change_username_body),
+        confirmLabel = stringResource(R.string.settings_verify_and_save),
         confirmEnabled = !busy && valid,
-        onConfirm = { onSubmit(ownershipPw, newPw) },
+        onConfirm = { onSubmit(draft) },
         dismissLabel = stringResource(R.string.action_cancel),
     ) {
-        RzPasswordField(
-            value = ownershipPw,
-            onValueChange = { ownershipPw = it.take(AuthValidation.PASSWORD_MAX) },
-            label = ownershipPwLabel,
-            visible = showOwner,
-            onToggleVisible = { showOwner = !showOwner },
-            showLabel = stringResource(R.string.auth_show_password, ownershipPwLabel),
-            hideLabel = stringResource(R.string.auth_hide_password, ownershipPwLabel),
+        RzTextField(
+            value = draft,
+            onValueChange = { draft = it.replace("\n", "").take(AuthValidation.USERNAME_MAX) },
+            label = stringResource(R.string.auth_username),
             modifier = Modifier.fillMaxWidth(),
             enabled = !busy,
-        )
-        RzPasswordField(
-            value = newPw,
-            onValueChange = { newPw = it.take(AuthValidation.PASSWORD_MAX) },
-            label = newPwLabel,
-            visible = showNew,
-            onToggleVisible = { showNew = !showNew },
-            showLabel = stringResource(R.string.auth_show_password, newPwLabel),
-            hideLabel = stringResource(R.string.auth_hide_password, newPwLabel),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
-            isError = newPwErr != null,
-            supportingText = newPwErr ?: stringResource(R.string.auth_account_password_help),
-        )
-        RzPasswordField(
-            value = confirmPw,
-            onValueChange = { confirmPw = it.take(AuthValidation.PASSWORD_MAX) },
-            label = confirmPwLabel,
-            visible = showConfirm,
-            onToggleVisible = { showConfirm = !showConfirm },
-            showLabel = stringResource(R.string.auth_show_password, confirmPwLabel),
-            hideLabel = stringResource(R.string.auth_hide_password, confirmPwLabel),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
-            isError = confirmErr != null,
-            supportingText = confirmErr,
+            isError = invalidMsg != null,
+            supportingText = invalidMsg ?: stringResource(R.string.auth_username_help),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false, imeAction = ImeAction.Done),
         )
         error?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
 @Composable
-private fun ChangeOwnershipPasswordDialog(
-    username: String,
+private fun PasskeysDialog(
+    passkeys: List<PasskeyInfoDto>?,
     busy: Boolean,
     error: String?,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit,
     onDismiss: () -> Unit,
-    onSubmit: (currentOwnershipPassword: String, accountPassword: String, newOwnershipPassword: String) -> Unit,
 ) {
-    var currentOwnerPw by remember { mutableStateOf("") }
-    var accountPw by remember { mutableStateOf("") }
-    var newOwnerPw by remember { mutableStateOf("") }
-    var confirmOwnerPw by remember { mutableStateOf("") }
-    var showCurrentOwner by remember { mutableStateOf(false) }
-    var showAccount by remember { mutableStateOf(false) }
-    var showNewOwner by remember { mutableStateOf(false) }
-    var showConfirmOwner by remember { mutableStateOf(false) }
-    val currentOwnerPwLabel = stringResource(R.string.auth_current_ownership_password)
-    val accountPwLabel = stringResource(R.string.auth_account_password)
-    val newOwnerPwLabel = stringResource(R.string.auth_new_ownership_password)
-    val confirmOwnerPwLabel = stringResource(R.string.auth_confirm_new_ownership_password)
-
-    val newErr = if (newOwnerPw.isNotEmpty()) {
-        AuthValidation.validateOwnershipPassword(newOwnerPw, accountPw, username)
-            ?: if (newOwnerPw == currentOwnerPw) "New ownership password must differ from the current one." else null
-    } else null
-    val confirmErr = AuthValidation.validateConfirm(newOwnerPw, confirmOwnerPw, "New ownership passwords")
-    val valid = currentOwnerPw.isNotEmpty() && accountPw.isNotEmpty() && newOwnerPw.isNotEmpty() && newErr == null && newOwnerPw == confirmOwnerPw
-
+    val canRemove = (passkeys?.size ?: 0) > 1
     SystemDialog(
         onDismiss = { if (!busy) onDismiss() },
-        title = stringResource(R.string.settings_change_ownership_password),
-        text = stringResource(R.string.settings_change_ownership_password_body),
-        confirmLabel = stringResource(R.string.action_save),
-        confirmEnabled = !busy && valid,
-        onConfirm = { onSubmit(currentOwnerPw, accountPw, newOwnerPw) },
-        dismissLabel = stringResource(R.string.action_cancel),
+        title = stringResource(R.string.settings_passkeys_row),
+        text = stringResource(R.string.settings_passkeys_sync_note),
+        confirmLabel = stringResource(R.string.settings_add_passkey),
+        confirmEnabled = !busy,
+        onConfirm = onAdd,
+        dismissLabel = stringResource(R.string.action_close),
     ) {
-        RzPasswordField(
-            value = currentOwnerPw,
-            onValueChange = { currentOwnerPw = it.take(AuthValidation.PASSWORD_MAX) },
-            label = currentOwnerPwLabel,
-            visible = showCurrentOwner,
-            onToggleVisible = { showCurrentOwner = !showCurrentOwner },
-            showLabel = stringResource(R.string.auth_show_password, currentOwnerPwLabel),
-            hideLabel = stringResource(R.string.auth_hide_password, currentOwnerPwLabel),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
-        )
-        RzPasswordField(
-            value = accountPw,
-            onValueChange = { accountPw = it.take(AuthValidation.PASSWORD_MAX) },
-            label = accountPwLabel,
-            visible = showAccount,
-            onToggleVisible = { showAccount = !showAccount },
-            showLabel = stringResource(R.string.auth_show_password, accountPwLabel),
-            hideLabel = stringResource(R.string.auth_hide_password, accountPwLabel),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
-        )
-        RzPasswordField(
-            value = newOwnerPw,
-            onValueChange = { newOwnerPw = it.take(AuthValidation.PASSWORD_MAX) },
-            label = newOwnerPwLabel,
-            visible = showNewOwner,
-            onToggleVisible = { showNewOwner = !showNewOwner },
-            showLabel = stringResource(R.string.auth_show_password, newOwnerPwLabel),
-            hideLabel = stringResource(R.string.auth_hide_password, newOwnerPwLabel),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
-            isError = newErr != null,
-            supportingText = newErr ?: stringResource(R.string.auth_ownership_password_help),
-        )
-        RzPasswordField(
-            value = confirmOwnerPw,
-            onValueChange = { confirmOwnerPw = it.take(AuthValidation.PASSWORD_MAX) },
-            label = confirmOwnerPwLabel,
-            visible = showConfirmOwner,
-            onToggleVisible = { showConfirmOwner = !showConfirmOwner },
-            showLabel = stringResource(R.string.auth_show_password, confirmOwnerPwLabel),
-            hideLabel = stringResource(R.string.auth_hide_password, confirmOwnerPwLabel),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy,
-            isError = confirmErr != null,
-            supportingText = confirmErr,
-        )
+        when {
+            passkeys == null -> Text(stringResource(R.string.settings_loading), style = MaterialTheme.typography.bodySmall, color = RzColors.TextMuted)
+            passkeys.isEmpty() -> Text(stringResource(R.string.settings_passkeys_empty), style = MaterialTheme.typography.bodySmall, color = RzColors.TextMuted)
+            else -> passkeys.forEach { pk ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(RzColors.Panel)
+                        .border(1.dp, RzColors.Line, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(pk.label, style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
+                        val kind = if (pk.backedUp) "Synced passkey" else "Device-bound passkey"
+                        Text("$kind · Added ${shortDate(pk.createdAt)}", style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
+                    }
+                    TextButton(onClick = { onRemove(pk.id) }, enabled = canRemove && !busy) {
+                        Text(
+                            stringResource(R.string.settings_remove),
+                            color = if (canRemove && !busy) RzColors.Danger else RzColors.TextFaint,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+        }
+        if (passkeys != null && !canRemove) {
+            Text(stringResource(R.string.settings_last_passkey_hint), style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
+        }
         error?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
-/** Rows sit closer to the window's edge than prose does, like a settings list. */
+@Composable
+private fun SessionsDialog(
+    sessions: List<ActiveSessionDto>?,
+    busy: Boolean,
+    error: String?,
+    onRevokeOne: (String) -> Unit,
+    onRevokeOthers: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val hasOthers = (sessions?.count { !it.current } ?: 0) > 0
+    SystemDialog(
+        onDismiss = { if (!busy) onDismiss() },
+        title = stringResource(R.string.settings_sessions_row),
+        text = stringResource(R.string.settings_sessions_subtitle),
+        confirmLabel = stringResource(R.string.settings_signout_others),
+        confirmEnabled = !busy && hasOthers,
+        onConfirm = onRevokeOthers,
+        dismissLabel = stringResource(R.string.action_close),
+    ) {
+        when {
+            sessions == null -> Text(stringResource(R.string.settings_loading), style = MaterialTheme.typography.bodySmall, color = RzColors.TextMuted)
+            else -> sessions.forEach { s ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(RzColors.Panel)
+                        .border(1.dp, if (s.current) RzColors.Cyan.copy(alpha = 0.45f) else RzColors.Line, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val badge = if (s.current) " · This device" else ""
+                        Text("${s.deviceName}$badge", style = MaterialTheme.typography.titleSmall, color = RzColors.TextPrimary)
+                        val place = s.countryCode?.let { "$it · " }.orEmpty()
+                        Text("${place}Active ${shortDate(s.lastUsedAt)}", style = MaterialTheme.typography.labelSmall, color = RzColors.TextMuted)
+                    }
+                    if (!s.current) {
+                        TextButton(onClick = { onRevokeOne(s.sessionId) }, enabled = !busy) {
+                            Text(stringResource(R.string.settings_signout), color = RzColors.Danger, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+        error?.let { Text(it, color = RzColors.Danger, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+private val DateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
+
+private fun shortDate(epochMs: Long): String =
+    runCatching { Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate().format(DateFmt) }
+        .getOrDefault("recently")
+
 private val RowsPadding = 16.dp
 
-/** A window of setting rows, packed tight (the window itself spaces its children 12dp apart). */
 @Composable
 private fun SettingsWindow(label: String, content: @Composable ColumnScope.() -> Unit) =
     SystemWindow(label = label, emphasis = false, contentPadding = RowsPadding) { Column(content = content) }
 
-/**
- * One compact setting: its name, an optional "i" that unfolds a description below the row
- * (hidden until asked for, so the screen stays clean), and its control at the end. With
- * [onClick] the whole row is a button (Download my data, Sign out, ...).
- */
 @Composable
 private fun SettingRow(
     title: String,
@@ -790,7 +990,6 @@ private fun SettingRow(
     openInfo: String? = null,
     titleColor: Color = RzColors.TextPrimary,
     onClick: (() -> Unit)? = null,
-    // The control says the title itself (a switch named after it), so a screen reader skips the text.
     namedControl: Boolean = false,
     control: @Composable () -> Unit = {},
 ) {
@@ -821,7 +1020,6 @@ private fun SettingRow(
     }
 }
 
-/** The small "i" beside a setting's name: cyan while its description is showing. */
 @Composable
 private fun InfoButton(title: String, open: Boolean, onToggle: () -> Unit) {
     val label = stringResource(R.string.settings_info, title)

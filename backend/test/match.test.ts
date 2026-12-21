@@ -180,7 +180,9 @@ describe("find a party", () => {
     await find(a);
     const exp = (await call("/v1/me/export", { token: a.accessToken })).body!;
     expect(exp.match_queue).toHaveLength(1);
-    await call("/v1/me", { method: "DELETE", token: a.accessToken });
+    const { reauthWithPasskey } = await import("./helpers");
+    const delGrant = await reauthWithPasskey(a.accessToken, a.passkeyDevice, "delete_account");
+    await call("/v1/me", { method: "DELETE", token: a.accessToken, headers: { "x-reauth-token": delGrant } });
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM match_queue").first<{ n: number }>())!.n).toBe(0);
   });
 });

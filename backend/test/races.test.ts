@@ -43,45 +43,74 @@ describe("requests at the same time", () => {
     expect(await version()).toBe(before + 2);
   });
 
-  it("two Challengers taking the same name at once: the second is told it's taken, not a server error", async () => {
+  it("two Challengers changing to the same username at once: the second gets 409 conflict, not a server error", async () => {
+    const { reauthWithPasskey } = await import("./helpers");
     const first = await signIn();
     const second = await signIn();
-    const name = `n${crypto.randomUUID().slice(0, 8)}`;
-    const profile = { username: name, avatarId: "a01", birthYear: 1995 };
+    const name = `Dup${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+    const g1 = await reauthWithPasskey(first.accessToken, first.passkeyDevice, "change_username");
+    const g2 = await reauthWithPasskey(second.accessToken, second.passkeyDevice, "change_username");
     let taken = false;
     // Both passed the "is it taken" check; the first one's write lands just before the second's.
     const spy = spyD1(env.DB, async (sql) => {
-      if (taken || !sql.some((q) => q.includes("INSERT INTO profiles"))) return;
+      if (taken || !sql.some((q) => q.includes("UPDATE accounts SET username"))) return;
       taken = true;
-      expect((await call("/v1/me/profile", { method: "PUT", token: first.accessToken, body: profile })).status).toBe(
-        200,
-      );
+      expect(
+        (
+          await call("/v1/me/username", {
+            method: "PUT",
+            token: first.accessToken,
+            body: { username: name, reauthToken: g1 },
+          })
+        ).status,
+      ).toBe(200);
     });
-    const r = await requestWith(spy.db, "/v1/me/profile", second.accessToken, profile, "PUT");
+    const r = await requestWith(
+      spy.db,
+      "/v1/me/username",
+      second.accessToken,
+      { username: name.toUpperCase(), reauthToken: g2 },
+      "PUT",
+    );
     expect(taken).toBe(true);
     expect(r.status).toBe(409);
     expect((r.body.error as { message: string }).message).toBe("Username already taken");
   });
 
-  it("the same first sign-in twice at once makes one account, and both requests sign in to it", async () => {
-    const email = `c${crypto.randomUUID().slice(0, 8)}@example.com`;
-    const link = async () => (await call("/v1/auth/magic-link", { body: { email } })).body!.devToken as string;
-    const [one, two] = [await link(), await link()];
-    let first: { accessToken: string } | undefined;
-    // Both found no account; the other request's account lands just before this one's.
+  it("two Challengers taking the same username during passkey registration: the second gets 409 conflict, not 500", async () => {
+    const { createRegistrationAttestation } = await import("./helpers");
+    const name = `Race${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+    const s1 = await call("/v1/auth/register/start", { body: { username: name } });
+    const s2 = await call("/v1/auth/register/start", { body: { username: name.toUpperCase() } });
+    expect(s1.status).toBe(200);
+    expect(s2.status).toBe(200);
+    const a1 = await createRegistrationAttestation(
+      s1.body!.options.challenge as string,
+      s1.body!.options.rp.id as string,
+    );
+    const a2 = await createRegistrationAttestation(
+      s2.body!.options.challenge as string,
+      s2.body!.options.rp.id as string,
+    );
+    let firstStatus = 0;
     const spy = spyD1(env.DB, async (sql) => {
-      if (first || !sql.some((q) => q.includes("INSERT INTO auth_identities"))) return;
-      first = (await call("/v1/auth/magic-link/verify", { body: { token: one } })).body as { accessToken: string };
+      if (firstStatus || !sql.some((q) => q.includes("INSERT INTO accounts"))) return;
+      const r1 = await call("/v1/auth/register/finish", {
+        body: { challengeId: s1.body!.challengeId, response: a1.response },
+      });
+      firstStatus = r1.status;
     });
-    const r = await requestWith(spy.db, "/v1/auth/magic-link/verify", "", { token: two });
-    expect(first).toBeDefined();
-    expect(r.status).toBe(200);
-    const idOf = async (token: string) => (await call("/v1/me", { token })).body!.userId as string;
-    expect(await idOf(r.body.accessToken as string)).toBe(await idOf(first!.accessToken));
-    const accounts = await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_identities WHERE subject = ?")
-      .bind(email)
+    const r2 = await requestWith(spy.db, "/v1/auth/register/finish", "", {
+      challengeId: s2.body!.challengeId,
+      response: a2.response,
+    });
+    expect(firstStatus).toBe(201);
+    expect(r2.status).toBe(409);
+    expect((r2.body.error as { message: string }).message).toBe("Username already taken");
+    const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM accounts WHERE username_lower = ?")
+      .bind(name.toLowerCase())
       .first<{ n: number }>();
-    expect(accounts!.n).toBe(1);
+    expect(rows!.n).toBe(1);
   });
 
   it("the phone sending a sync again while the first is still running applies each action once", async () => {

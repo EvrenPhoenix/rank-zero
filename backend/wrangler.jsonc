@@ -1,6 +1,6 @@
 {
   // Rank Zero API — Cloudflare Worker config.
-  // Secrets (NVIDIA_API_KEY, JWT keys, ...) are NEVER in this file:
+  // Secrets (NVIDIA_API_KEY, JWT_SECRET, RECOVERY_PEPPER, ...) are NEVER in this file:
   //   local:    backend/.dev.vars (git-ignored, see .dev.vars.example)
   //   deployed: `wrangler secret put <NAME> --env <staging|production>`
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -25,13 +25,14 @@
     "AI_REASONING_EFFORT": "",
     // Model tried once when AI_MODEL fails (empty = none).
     "AI_FALLBACK_MODEL": "",
-    // Google Sign-In Web client ID (public). Kept for future reinstatement.
-    "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
-    "GOOGLE_AUTH_ENABLED": "false",
-    "PASSWORD_AUTH_ENABLED": "true",
-    // Email magic links are local dev only (used by legacy test fixtures).
-    "MAGIC_LINKS_ENABLED": "true",
-    "EMAIL_PROVIDER": "log",
+    // WebAuthn / Passkey Relying Party configuration (no passwords, no third-party OAuth).
+    "RP_ID": "api.rankzero.test",
+    "RP_NAME": "Rank Zero",
+    "WEBAUTHN_ORIGINS": "https://api.rankzero.test",
+    "ASSETLINKS_PACKAGE_NAME": "app.rankzero.android.debug",
+    // Comma-separated SHA-256 cert fingerprints (XX:XX:...) for Digital Asset Links.
+    // Set real release/debug fingerprints per environment (never commit private keys).
+    "ASSETLINKS_SHA256_FINGERPRINTS": "",
   },
   // Local dev only: IDs here just name the local Miniflare storage.
   "d1_databases": [
@@ -48,29 +49,26 @@
     "producers": [{ "binding": "AI_QUEUE", "queue": "rank-zero-ai-dev" }],
     "consumers": [{ "queue": "rank-zero-ai-dev", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 1 }],
   },
-  // Rate limits (Workers Rate Limiting binding, free plan). Per Cloudflare location.
+  // Rate limits (Workers Rate Limiting binding). Per Cloudflare location.
   // Not inherited by environments, so each env repeats them.
   "ratelimits": [
     { "name": "RL_PUBLIC", "namespace_id": "7101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_AUTH", "namespace_id": "7102", "simple": { "limit": 20, "period": 60 } },
     { "name": "RL_AI", "namespace_id": "7103", "simple": { "limit": 10, "period": 60 } },
-    { "name": "RL_AUTH", "namespace_id": "7102", "simple": { "limit": 10, "period": 60 } },
     { "name": "RL_SOCIAL", "namespace_id": "7104", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_USERNAME", "namespace_id": "7105", "simple": { "limit": 60, "period": 60 } },
   ],
   // Party chat rooms (ADR-0014). SQLite-backed: the only kind the free plan allows.
   // Bindings don't inherit, so each env repeats them; the migration below is inherited.
   "durable_objects": { "bindings": [{ "name": "PARTY_ROOM", "class_name": "PartyRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRoom"] }],
   "env": {
-    // Staging = test data only (its own D1 + KV). Production resources are
+    // Staging = public beta test environment (its own D1 + KV). Production resources are
     // created later, with the owner's OK. See docs/deploy.md.
     "staging": {
       "name": "rank-zero-api-staging",
-      // Public test address: https://rank-zero-api-staging.assistant-service.workers.dev
       "workers_dev": true,
       "preview_urls": false,
-      // Run next to the staging D1 database (region ENAM). Without this the Worker
-      // runs near the player (e.g. Singapore) and every D1 query crosses an ocean:
-      // a sync took 7-15 s. Production: match its own D1 location (docs/deploy.md).
       "placement": { "region": "aws:us-east-1" },
       // Daily clean-up (03:17 UTC) and hourly AI tuning enqueue (src/index.ts).
       "triggers": { "crons": ["17 3 * * *", "7 * * * *"] },
@@ -78,20 +76,18 @@
         "APP_ENV": "staging",
         "AI_PROVIDER": "nvidia",
         "AI_BASE_URL": "https://integrate.api.nvidia.com/v1",
-        // Owner decisions 2026-12-11 (ADR-0013, docs/ai-eval.md): staging only, opt-in players,
-        // 50 attempts/day, about a week. Still inert until the NVIDIA_API_KEY secret exists
-        // (isAiEnabled needs both) and the queue is bound (docs/deploy.md "Switching AI on").
         "AI_MODEL": "poolside/laguna-xs-2.1",
         "AI_FALLBACK_MODEL": "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "AI_ENABLED": "true",
         "AI_GATEWAY_URL": "",
         "AI_DAILY_CAP": "50",
         "AI_REASONING_EFFORT": "none",
-        "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
-        "GOOGLE_AUTH_ENABLED": "false",
-        "PASSWORD_AUTH_ENABLED": "true",
-        "MAGIC_LINKS_ENABLED": "false",
-        "EMAIL_PROVIDER": "log",
+        "RP_ID": "rank-zero-api-staging.assistant-service.workers.dev",
+        "RP_NAME": "Rank Zero",
+        "WEBAUTHN_ORIGINS": "https://rank-zero-api-staging.assistant-service.workers.dev",
+        "ASSETLINKS_PACKAGE_NAME": "app.rankzero.android.debug",
+        // Populate via wrangler secret/var once release/debug signing cert SHA-256 is confirmed.
+        "ASSETLINKS_SHA256_FINGERPRINTS": "",
       },
       "d1_databases": [
         {
@@ -102,7 +98,6 @@
         },
       ],
       "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "9433f935562c474991b2575c206c515c" }],
-      // AI tuning jobs (ADR-0013). The queue exists (created 2026-12-12); the deploy token needs Account · Queues · Edit.
       "queues": {
         "producers": [{ "binding": "AI_QUEUE", "queue": "rank-zero-ai-staging" }],
         "consumers": [
@@ -111,9 +106,10 @@
       },
       "ratelimits": [
         { "name": "RL_PUBLIC", "namespace_id": "7201", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_AUTH", "namespace_id": "7202", "simple": { "limit": 20, "period": 60 } },
         { "name": "RL_AI", "namespace_id": "7203", "simple": { "limit": 10, "period": 60 } },
-        { "name": "RL_AUTH", "namespace_id": "7202", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_SOCIAL", "namespace_id": "7204", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RL_USERNAME", "namespace_id": "7205", "simple": { "limit": 60, "period": 60 } },
       ],
       "durable_objects": { "bindings": [{ "name": "PARTY_ROOM", "class_name": "PartyRoom" }] },
     },
@@ -132,11 +128,11 @@
         "AI_DAILY_CAP": "200",
         "AI_REASONING_EFFORT": "",
         "AI_FALLBACK_MODEL": "",
-        "GOOGLE_WEB_CLIENT_ID": "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com",
-        "GOOGLE_AUTH_ENABLED": "false",
-        "PASSWORD_AUTH_ENABLED": "true",
-        "MAGIC_LINKS_ENABLED": "false",
-        "EMAIL_PROVIDER": "log",
+        "RP_ID": "REPLACE_WITH_PRODUCTION_DOMAIN",
+        "RP_NAME": "Rank Zero",
+        "WEBAUTHN_ORIGINS": "https://REPLACE_WITH_PRODUCTION_DOMAIN",
+        "ASSETLINKS_PACKAGE_NAME": "app.rankzero.android",
+        "ASSETLINKS_SHA256_FINGERPRINTS": "",
       },
       "d1_databases": [
         {
@@ -147,12 +143,12 @@
         },
       ],
       "kv_namespaces": [{ "binding": "CONFIG_KV", "id": "REPLACE_WITH_PRODUCTION_KV_ID" }],
-      // AI_QUEUE (rank-zero-ai-production) is added when AI is switched on here: see docs/deploy.md "Switching AI on".
       "ratelimits": [
         { "name": "RL_PUBLIC", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_AUTH", "namespace_id": "7302", "simple": { "limit": 20, "period": 60 } },
         { "name": "RL_AI", "namespace_id": "7303", "simple": { "limit": 10, "period": 60 } },
-        { "name": "RL_AUTH", "namespace_id": "7302", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_SOCIAL", "namespace_id": "7304", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RL_USERNAME", "namespace_id": "7305", "simple": { "limit": 60, "period": 60 } },
       ],
       "durable_objects": { "bindings": [{ "name": "PARTY_ROOM", "class_name": "PartyRoom" }] },
     },

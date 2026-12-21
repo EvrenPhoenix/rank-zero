@@ -34,10 +34,14 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import app.rankzero.android.feature.auth.AuthMode
-import app.rankzero.android.feature.auth.SignInContent
-import app.rankzero.android.feature.auth.SignInUi
+import app.rankzero.android.feature.auth.AuthScreenMode
+import app.rankzero.android.feature.auth.AuthUiState
+import app.rankzero.android.feature.auth.CreateAccountContent
+import app.rankzero.android.feature.auth.RecoverAccountContent
+import app.rankzero.android.feature.auth.RecoveryKeyScreen
+import app.rankzero.android.feature.auth.SignInPasskeyContent
 import app.rankzero.android.feature.auth.UsernameStatus
+import app.rankzero.android.feature.auth.WelcomeContent
 import app.rankzero.android.feature.awakening.AwakeningContent
 import app.rankzero.android.feature.awakening.AwkStep
 import app.rankzero.android.feature.awakening.AwkUi
@@ -183,32 +187,32 @@ open class ScreenshotTest {
     @Test fun checkinPain() = shot("14-checkin-pain") { CheckinContent(saving = false, initial = QuestCheckinDto(energy = 2, soreness = 3, sleep = 2, pain = true, painArea = "Left knee")) { _, _, _, _, _ -> } }
 
     @Test fun settings() = shot("15-settings") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> })
     }
 
     @Test fun settingsAiOn() = shot("16-settings-ai-on") {
-        SettingsContent(Samples.meWithSettings(aiTuning = true, aiPersonal = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
+        SettingsContent(Samples.meWithSettings(aiTuning = true, aiPersonal = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> })
     }
 
     @Test fun settingsNotificationsOff() = shot("35-settings-notifications-off") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, notificationsBlocked = true)
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> }, notificationsBlocked = true)
     }
 
     @Test fun settingsInfo() = shot("40-settings-info") {
-        SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, openInfo = "System tuning")
+        SettingsContent(Samples.meWithSettings(aiTuning = true), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> }, openInfo = "System tuning")
     }
 
     @Test fun settingsSignOutUnsaved() = shot("45-settings-signout-unsaved") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, signOutStep = SignOutStep.UNSAVED)
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> }, signOutStep = SignOutStep.UNSAVED)
     }
 
     // Dialogs (SystemDialog), opened the way a person opens them.
     @Test fun settingsDelete() = shot("47-settings-delete", open = { tap(hasText("Delete my account")) }) {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> })
     }
 
     @Test fun settingsAiConsent() = shot("48-settings-ai-consent", open = { tap(hasContentDescription("System tuning")) }) {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> })
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> })
     }
 
     @Test fun partyLeave() = shot("49-party-leave", open = { tap(hasText("Leave party")) }) {
@@ -246,23 +250,64 @@ open class ScreenshotTest {
     }
 
     @Test fun settingsSignOutSaving() = shot("46-settings-signout-saving") {
-        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _, _ -> }, signOutStep = SignOutStep.SAVING)
+        SettingsContent(Samples.meWithSettings(), message = null, onSetReminder = {}, onSetAiTuning = {}, onExport = {}, onSignOut = {}, onDelete = { _ -> }, signOutStep = SignOutStep.SAVING)
     }
 
-    @Test fun signIn() = shot("17-sign-in") { SignInContent(SignInUi()) }
+    @Test fun signIn() = shot("17-sign-in") {
+        WelcomeContent(onCreateAccount = {}, onSignIn = {}, onRecoverAccount = {}, onOpenLegal = {})
+    }
 
     @Test fun signInRegister() = shot("56-sign-in-register") {
-        SignInContent(
-            SignInUi(
-                mode = AuthMode.REGISTER,
+        CreateAccountContent(
+            ui = AuthUiState(
+                mode = AuthScreenMode.CREATE_ACCOUNT,
                 username = "Kestrel99",
                 usernameStatus = UsernameStatus.Available("Kestrel99", "Username available"),
             ),
+            onBack = {},
+            onUsernameChange = {},
+            onRetryAvailability = {},
+            onCreateAccount = {},
+            onGoSignIn = {},
+            onOpenLegal = {},
         )
     }
 
     @Test fun signInRecover() = shot("57-sign-in-recover") {
-        SignInContent(SignInUi(mode = AuthMode.RECOVER, username = "Kestrel99"))
+        RecoverAccountContent(
+            ui = AuthUiState(
+                mode = AuthScreenMode.RECOVER,
+                username = "Kestrel99",
+                recoveryKeyInput = "K7XM-9PQR-4TWN-8HDF-6ZBY-3VJK-5MRC-2XGA",
+            ),
+            onBack = {},
+            onUsernameChange = {},
+            onRecoveryKeyChange = {},
+            onImportedContent = {},
+            onImportError = {},
+            onSubmitRecover = {},
+        )
+    }
+
+    @Test fun signInPasskey() = shot("58-sign-in-passkey") {
+        SignInPasskeyContent(
+            ui = AuthUiState(mode = AuthScreenMode.SIGN_IN),
+            onBack = {},
+            onSignInWithPasskey = {},
+            onGoRecover = {},
+            onGoCreateAccount = {},
+            onOpenLegal = {},
+        )
+    }
+
+    @Test fun recoveryKey() = shot("59-recovery-key") {
+        RecoveryKeyScreen(
+            formattedKey = "K7XM-9PQR-4TWN-8HDF-6ZBY-3VJK-5MRC-2XGA",
+            username = "Kestrel99",
+            isOnboarding = true,
+            onContinue = {},
+            verificationGroups = 2 to 6,
+        )
     }
 
     @Test fun onboardingProfile() = shot("18-onboarding-profile") { onboarding(OnbUi(username = "Kestrel", birthYear = "1996")) }

@@ -80,8 +80,9 @@ internal object Samples {
     fun nextExercise(): QuestExerciseDto = quest().exercises[1]
 
     fun meWithSettings(aiTuning: Boolean = false, aiPersonal: Boolean = false) = me().copy(
-        accountUsername = "Kestrel",
-        authMethod = "password",
+        username = "Kestrel",
+        passkeyCount = 2,
+        recoveryKeyConfirmed = true,
         aiAvailable = true,
         settings = SettingsDto(
             goals = listOf("strength", "habit"),

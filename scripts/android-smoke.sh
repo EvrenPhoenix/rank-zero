@@ -59,10 +59,26 @@ wait_for "Begin Awakening" > /dev/null
 shot 2-accepted
 check_names "the accepted intro"
 tap "Begin Awakening"
-wait_for "Sign in with your username and account password." > /dev/null
-shot 3-sign-in
+wait_for "Create account" > /dev/null
+shot 3-welcome
+check_names "welcome"
+tap "Create account"
+wait_for "Create your account" > /dev/null
+shot 3b-create-account
+check_names "create account"
+adb shell input keyevent KEYCODE_BACK
+wait_for "Sign in" > /dev/null
+tap "Sign in"
+wait_for "Sign in with passkey" > /dev/null
+shot 3c-sign-in
 check_names "sign-in"
-alive "reaching sign-in"
+tap "Recover account"
+wait_for "Recover your account" > /dev/null
+shot 3d-recover
+check_names "recover account"
+adb shell input keyevent KEYCODE_BACK
+wait_for "Sign in with passkey" > /dev/null
+alive "reaching passwordless auth screens"
 sleep 3
 # awk reads to the end (no early exit): stopping early can break tr's pipe, which pipefail fails.
 pss_kb=$(adb shell dumpsys meminfo "$pkg" | tr -d '\r' | awk '!v && /TOTAL PSS:/ { v = $3 } !v && /^ *TOTAL / { v = $2 } END { print v }')
@@ -122,7 +138,7 @@ api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 cat > "$out/summary.md" <<EOF
 ### Optimised build on $device (API $api)
 
-Reached sign-in with no crash and no ANR, after turning sideways $stopped.
+Reached Welcome, Create account, Sign in with passkey, and Recover account with no crash and no ANR, after turning sideways $stopped.
 
 | Measure | Value |
 |---------|-------|

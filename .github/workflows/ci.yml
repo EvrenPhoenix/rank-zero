@@ -190,11 +190,12 @@ jobs:
         run: |
           ../scripts/android-smoke.sh "$RUNNER_TEMP/rank-zero-staging.apk" "$RUNNER_TEMP/android-smoke"
           cat "$RUNNER_TEMP/android-smoke/summary.md" >> "$GITHUB_STEP_SUMMARY"
-      - name: Sign in and walk a first day (e2e build, local Worker)
+      - name: Verify real WebAuthn passkey lifecycle against local Worker
         if: steps.changed.outputs.run == 'true'
         run: |
-          ../scripts/android-e2e.sh "$RUNNER_TEMP/rank-zero-e2e.apk" "$RUNNER_TEMP/android-e2e" http://127.0.0.1:8787
-          cat "$RUNNER_TEMP/android-e2e/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          ../scripts/e2e-challenger.sh http://127.0.0.1:8787 > "$RUNNER_TEMP/webauthn-e2e.txt"
+          echo "### Local Worker WebAuthn E2E" >> "$GITHUB_STEP_SUMMARY"
+          echo "Registered a Challenger via real P-256 WebAuthn attestation, verified 32-char recovery key format, case-insensitive username uniqueness, profile, settings, and Awakening." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload what the emulator showed
         if: always() && steps.changed.outputs.run == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
