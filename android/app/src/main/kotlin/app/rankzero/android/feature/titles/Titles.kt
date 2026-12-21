@@ -2,30 +2,44 @@ package app.rankzero.android.feature.titles
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -39,18 +53,12 @@ import app.rankzero.android.ui.NoSignal
 import app.rankzero.android.ui.OnReturn
 import app.rankzero.android.ui.ScreenHeader
 import app.rankzero.android.ui.term
-import app.rankzero.android.ui.titleDesc
 import app.rankzero.android.ui.titleName
 import app.rankzero.core.data.network.TitleDto
-import app.rankzero.core.data.network.TitleProgressDto
 import app.rankzero.core.data.repository.PlayerRepository
-import app.rankzero.core.designsystem.component.ContentWithTrailing
-import app.rankzero.core.designsystem.component.EnergyBar
-import app.rankzero.core.designsystem.component.RzIcon
-import app.rankzero.core.designsystem.component.RzIconView
-import app.rankzero.core.designsystem.component.SystemWindow
+import app.rankzero.core.designsystem.component.OrnamentalTitleFrame
+import app.rankzero.core.designsystem.component.TitleFrameSize
 import app.rankzero.core.designsystem.component.outline
-import app.rankzero.core.designsystem.component.selectedFill
 import app.rankzero.core.designsystem.theme.RzColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -65,12 +73,12 @@ class TitlesViewModel @Inject constructor(private val player: PlayerRepository) 
     private val _titles = MutableStateFlow<List<TitleDto>>(emptyList())
     val titles = _titles.asStateFlow()
     private val _failed = MutableStateFlow(false)
-    /** True when the last load failed and nothing is on screen yet. */
     val failed = _failed.asStateFlow()
+    private val _newlyUnlockedIds = MutableStateFlow<Set<String>>(emptySet())
+    val newlyUnlockedIds = _newlyUnlockedIds.asStateFlow()
     val me = player.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     private val freshness = Freshness()
 
-    /** Opening Titles or coming back to it: load again on a new day or when the list is a few minutes old. */
     fun loadIfStale() {
         if (freshness.stale()) load()
     }
@@ -78,131 +86,229 @@ class TitlesViewModel @Inject constructor(private val player: PlayerRepository) 
     fun load() = viewModelScope.launch {
         _failed.value = false
         player.titles()
-            .onSuccess {
-                _titles.value = it
+            .onSuccess { list ->
+                _titles.value = list
                 freshness.loaded()
+                val seen = player.seenTitleIds()
+                val unlockedIds = list.filter { it.unlocked }.map { it.id }
+                if (seen.isEmpty() && unlockedIds.isNotEmpty()) {
+                    // First visit on this device: mark existing unlocked titles seen so only future unlocks sparkle.
+                    player.markTitlesSeen(unlockedIds)
+                } else {
+                    val fresh = unlockedIds.filterNot { it in seen }.toSet()
+                    if (fresh.isNotEmpty()) _newlyUnlockedIds.value = fresh
+                }
             }
             .onFailure { _failed.value = _titles.value.isEmpty() }
     }
+
+    fun markSheenPlayed(id: String) {
+        player.markTitlesSeen(listOf(id))
+        _newlyUnlockedIds.value = _newlyUnlockedIds.value - id
+    }
+
     fun equip(id: String?) = viewModelScope.launch { player.equipTitle(id) }
 }
-
-private val RARITY = mapOf("common" to RzColors.TextMuted, "rare" to RzColors.Cyan, "epic" to RzColors.Azure, "legendary" to RzColors.RankS)
-private val RARITY_LABEL = mapOf(
-    "common" to R.string.titles_rarity_common,
-    "rare" to R.string.titles_rarity_rare,
-    "epic" to R.string.titles_rarity_epic,
-    "legendary" to R.string.titles_rarity_legendary,
-)
 
 @Composable
 fun TitlesScreen(vm: TitlesViewModel = hiltViewModel()) {
     val titles by vm.titles.collectAsStateWithLifecycle()
     val me by vm.me.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
+    val newlyUnlocked by vm.newlyUnlockedIds.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
+
     LaunchedEffect(Unit) { vm.loadIfStale() }
     OnReturn(vm::loadIfStale)
-    TitlesContent(titles, me?.profile?.equippedTitleId, failed, onRetry = { vm.load() }, onEquip = { vm.equip(it) })
+    LaunchedEffect(newlyUnlocked) {
+        if (newlyUnlocked.isNotEmpty()) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+
+    TitlesContent(
+        titles = titles,
+        equipped = me?.profile?.equippedTitleId,
+        failed = failed,
+        onRetry = { vm.load() },
+        onEquip = { vm.equip(it) },
+        username = me?.profile?.username ?: me?.username ?: term("player"),
+        rank = me?.status?.rank ?: "F",
+        newlyUnlockedIds = newlyUnlocked,
+        onSheenPlayed = vm::markSheenPlayed,
+    )
 }
 
-/** Titles drawn from plain state, so screenshot tests can show it without a ViewModel. */
+/**
+ * Minimalist collectible Titles screen:
+ * - Titles heading + "X of Y unlocked" count
+ * - Circular ⓘ Title Guide button in the top-right corner
+ * - Two-column scrollable grid of individually crafted ornamental frames
+ * - Equipped title pinned first with a delicate cyan underline
+ *
+ * Screenshot tests render this directly from plain state.
+ */
 @Composable
-internal fun TitlesContent(titles: List<TitleDto>, equipped: String?, failed: Boolean, onRetry: () -> Unit, onEquip: (String?) -> Unit) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val unlocked = titles.count { it.unlocked }
-        ScreenHeader(term("titles"), subtitle = if (titles.isEmpty()) null else stringResource(R.string.titles_progress, unlocked, titles.size))
+internal fun TitlesContent(
+    titles: List<TitleDto>,
+    equipped: String?,
+    failed: Boolean,
+    onRetry: () -> Unit,
+    onEquip: (String?) -> Unit,
+    username: String = "Challenger",
+    rank: String = "F",
+    newlyUnlockedIds: Set<String> = emptySet(),
+    onSheenPlayed: (String) -> Unit = {},
+) {
+    var selectedTitle by remember { mutableStateOf<TitleDto?>(null) }
+    var showGuide by remember { mutableStateOf(false) }
+
+    val sorted = remember(titles, equipped) { sortTitlesForGrid(titles, equipped) }
+    val unlocked = remember(titles) { titles.count { it.unlocked } }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 104.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item(span = { GridItemSpan(2) }, key = "header") {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                ScreenHeader(
+                    title = term("titles"),
+                    subtitle = if (titles.isEmpty()) null else stringResource(R.string.titles_progress, unlocked, titles.size),
+                    modifier = Modifier.weight(1f),
+                )
+                val guideDesc = stringResource(R.string.titles_guide_desc)
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(enabled = titles.isNotEmpty(), role = Role.Button, onClick = { showGuide = true })
+                        .semantics { contentDescription = guideDesc },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .background(RzColors.Panel, CircleShape)
+                            .outline(CircleShape, RzColors.Hairline),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "i",
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 15.sp,
+                            color = if (titles.isNotEmpty()) RzColors.TextPrimary else RzColors.TextFaint,
+                        )
+                    }
+                }
+            }
+        }
+
         when {
-            titles.isEmpty() && failed -> NoSignal(onRetry = onRetry)
-            titles.isEmpty() -> Loading()
-            unlocked == 0 -> Text(stringResource(R.string.titles_none_yet), style = MaterialTheme.typography.bodyMedium, color = RzColors.TextMuted)
-        }
-        sortTitles(titles).forEach { t -> TitleRow(t, equipped == t.id, onEquip) }
-    }
-}
-
-/** Unlocked first, then the locked ones the Challenger is closest to. */
-internal fun sortTitles(titles: List<TitleDto>): List<TitleDto> =
-    titles.sortedWith(compareByDescending<TitleDto> { it.unlocked }.thenByDescending { it.progress?.fraction() ?: -1f })
-
-private fun TitleProgressDto.fraction() = if (target <= 0) 0f else current.toFloat() / target
-
-@Composable
-private fun TitleRow(t: TitleDto, isEquipped: Boolean, onEquip: (String?) -> Unit) {
-    val rarity = RARITY[t.rarity] ?: RzColors.TextMuted
-    val progress = t.progress
-    // A screen reader hears the card as one line ("Rare, Week Warden, Keep a 7-day streak., 4 / 7"),
-    // then its button on its own.
-    SystemWindow(emphasis = t.unlocked && isEquipped, contentPadding = 16.dp, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        // The name and description keep most of the width at large text sizes; the tag wraps instead.
-        ContentWithTrailing(
-            trailing = {
-                when {
-                    isEquipped && t.unlocked -> Pill(stringResource(R.string.titles_equipped), RzColors.Cyan, filled = true, onClickLabel = stringResource(R.string.a11y_take_off)) { onEquip(null) }
-                    t.unlocked -> Pill(stringResource(R.string.titles_equip), RzColors.TextPrimary, filled = false) { onEquip(t.id) }
-                    progress == null -> Text(stringResource(R.string.titles_locked), style = MaterialTheme.typography.labelMedium, color = RzColors.TextFaint)
+            titles.isEmpty() && failed -> item(span = { GridItemSpan(2) }, key = "error") {
+                NoSignal(onRetry = onRetry)
+            }
+            titles.isEmpty() -> item(span = { GridItemSpan(2) }, key = "loading") {
+                Loading()
+            }
+            else -> {
+                if (unlocked == 0) {
+                    item(span = { GridItemSpan(2) }, key = "hint") {
+                        Text(
+                            stringResource(R.string.titles_none_yet),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RzColors.TextMuted,
+                            modifier = Modifier.padding(bottom = 2.dp),
+                        )
+                    }
                 }
+
+                items(sorted, key = { it.id }) { t ->
+                    val isEquipped = t.unlocked && equipped == t.id
+                    val name = titleName(t.id)
+                    val rarityText = rarityLabel(t.rarity)
+                    val statusText = when {
+                        isEquipped -> stringResource(R.string.titles_equipped)
+                        t.unlocked -> stringResource(R.string.titles_unlocked)
+                        else -> stringResource(R.string.titles_locked)
+                    }
+                    // Comfortable invisible touch target around compact frame (no visible box/card).
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(84.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { selectedTitle = t },
+                            )
+                            .semantics(mergeDescendants = true) {
+                                stateDescription = "$rarityText, $statusText"
+                            },
+                    ) {
+                        Box(Modifier.align(Alignment.Center)) {
+                            OrnamentalTitleFrame(
+                                name = name,
+                                rarity = t.rarity,
+                                frameId = t.frame,
+                                unlocked = t.unlocked,
+                                equipped = isEquipped,
+                                showEquippedUnderline = false,
+                                size = TitleFrameSize.GRID,
+                                playSheen = t.id in newlyUnlockedIds,
+                                onSheenFinished = { onSheenPlayed(t.id) },
+                            )
+                        }
+                        if (isEquipped) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 2.dp)
+                                    .size(width = 30.dp, height = 2.dp)
+                                    .background(RzColors.Cyan, CircleShape),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item(span = { GridItemSpan(2) }, key = "bottom_spacer") {
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+
+    selectedTitle?.let { current ->
+        TitleDetailBottomSheet(
+            title = current,
+            isEquipped = current.unlocked && equipped == current.id,
+            username = username,
+            rank = rank,
+            onEquip = onEquip,
+            onDismiss = { selectedTitle = null },
+        )
+    }
+
+    if (showGuide) {
+        TitleGuideDialog(
+            titles = titles,
+            equippedId = equipped,
+            onSelectTitle = { t ->
+                showGuide = false
+                selectedTitle = t
             },
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Medallion(rarity, t.unlocked)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        RARITY_LABEL[t.rarity]?.let { stringResource(it).uppercase() }.orEmpty(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                        color = if (t.unlocked) rarity else rarity.copy(alpha = 0.6f),
-                    )
-                    Text(
-                        titleName(t.id),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = when {
-                            !t.unlocked -> RzColors.TextMuted
-                            t.rarity == "common" -> RzColors.TextPrimary
-                            else -> rarity
-                        },
-                    )
-                    Text(titleDesc(t.id), style = MaterialTheme.typography.bodyMedium, color = if (t.unlocked) RzColors.TextMuted else RzColors.TextFaint)
-                }
-            }
-        }
-        if (!t.unlocked && progress != null) {
-            // Starts under the text, not under the medallion.
-            Row(Modifier.padding(start = 58.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EnergyBar(progress.fraction(), Modifier.weight(1f), segments = progress.target)
-                Text(stringResource(R.string.titles_progress_count, progress.current, progress.target), style = MaterialTheme.typography.labelMedium, color = RzColors.TextMuted)
-            }
-        }
-    }
-}
-
-/** A small crest on a tile tinted with the title's rarity colour; quiet and dim while the title is locked. */
-@Composable
-private fun Medallion(color: Color, unlocked: Boolean) {
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        Modifier
-            .size(44.dp)
-            .then(if (unlocked) Modifier.selectedFill(shape, color) else Modifier.background(RzColors.Panel, shape).outline(shape, RzColors.Line)),
-        contentAlignment = Alignment.Center,
-    ) {
-        RzIconView(RzIcon.TITLES, if (unlocked) color else RzColors.TextFaint, size = 22.dp)
-    }
-}
-
-private val TagShape = RoundedCornerShape(10.dp)
-
-/** Equip / Equipped: a small outlined tag; Equipped carries an accent edge and a tick. Tapping it takes the title off. */
-@Composable
-private fun Pill(text: String, color: Color, filled: Boolean, onClickLabel: String? = null, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .then(if (filled) Modifier.selectedFill(TagShape, color) else Modifier.outline(TagShape))
-            .clip(TagShape)
-            .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (filled) RzIconView(RzIcon.CHECK, color, size = 12.dp)
-        Text(text, style = MaterialTheme.typography.labelMedium, color = color)
+            onDismiss = { showGuide = false },
+        )
     }
 }

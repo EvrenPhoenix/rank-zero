@@ -5285,7 +5285,7 @@
             "bearer": []
           }
         ],
-        "summary": "All titles with unlock state",
+        "summary": "All titles with unlock state, timestamps, frame motifs, and requirements",
         "responses": {
           "200": {
             "description": "Titles",
@@ -5308,8 +5308,17 @@
                           "rarity": {
                             "type": "string"
                           },
+                          "frame": {
+                            "type": "string"
+                          },
                           "unlocked": {
                             "type": "boolean"
+                          },
+                          "unlockedAt": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
                           },
                           "progress": {
                             "type": [
@@ -5329,14 +5338,24 @@
                               "target"
                             ],
                             "description": "Locked titles that count up: how far along the Challenger is"
+                          },
+                          "requirement": {
+                            "type": "string"
+                          },
+                          "howTo": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "id",
                           "category",
                           "rarity",
+                          "frame",
                           "unlocked",
-                          "progress"
+                          "unlockedAt",
+                          "progress",
+                          "requirement",
+                          "howTo"
                         ]
                       }
                     }

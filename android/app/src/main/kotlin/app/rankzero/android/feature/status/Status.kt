@@ -128,9 +128,17 @@ internal fun StatusContent(me: MeDto?, failed: Boolean, gameData: GameData, onRe
                 val avatar = gameData.avatars.firstOrNull { it.id == p?.avatarId } ?: gameData.avatars.first()
                 AvatarSigil(AvatarSpec(avatar.id, avatar.shape, avatar.palette, avatar.glyph), size = 64.dp)
                 // Name and title heard together; the badge then says "Rank E".
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(p?.username ?: term("player"), style = MaterialTheme.typography.titleLarge, color = RzColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    p?.equippedTitleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelMedium, color = RzColors.Azure) }
+                    p?.equippedTitleId?.let { id ->
+                        app.rankzero.core.designsystem.component.OrnamentalTitleFrame(
+                            name = titleName(id),
+                            rarity = app.rankzero.core.designsystem.component.rarityForTitle(id),
+                            frameId = app.rankzero.core.designsystem.component.frameIdForTitle(id),
+                            unlocked = true,
+                            size = app.rankzero.core.designsystem.component.TitleFrameSize.INLINE,
+                        )
+                    }
                 }
                 RankBadge(runCatching { Rank.valueOf(s.rank) }.getOrDefault(Rank.F), size = 56.dp, progress = xp)
             }

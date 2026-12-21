@@ -97,24 +97,51 @@ const ranksSchema = z.object({
   ),
 });
 
-const titleCondition = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("questsCompleted"), min: z.number().int() }),
-  z.object({ type: z.literal("streak"), min: z.number().int() }),
-  z.object({ type: z.literal("trackStage"), track: z.enum(TRACKS), min: z.number().int() }),
-  z.object({ type: z.literal("best"), track: z.enum(TRACKS), minStage: z.number().int(), minAmount: z.number().int() }),
-  z.object({ type: z.literal("slippingCompleted"), min: z.number().int() }),
+export const TITLE_RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "unique"] as const;
+export type TitleRarity = (typeof TITLE_RARITIES)[number];
+
+export const STATS = ["strength", "endurance", "agility", "vitality"] as const;
+export type StatName = (typeof STATS)[number];
+
+const atomicTitleCondition = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("questsCompleted"), min: z.number().int().min(1) }),
+  z.object({ type: z.literal("streak"), min: z.number().int().min(1) }),
+  z.object({ type: z.literal("trackStage"), track: z.enum(TRACKS), min: z.number().int().min(1) }),
+  z.object({ type: z.literal("allTracksStage"), min: z.number().int().min(1) }),
+  z.object({
+    type: z.literal("best"),
+    track: z.enum(TRACKS),
+    minStage: z.number().int().min(0),
+    minAmount: z.number().int().min(1),
+  }),
+  z.object({ type: z.literal("slippingCompleted"), min: z.number().int().min(1) }),
   z.object({ type: z.literal("completedBeforeHour"), hour: z.number().int().min(0).max(23) }),
   z.object({ type: z.literal("completedFromHour"), hour: z.number().int().min(0).max(23) }),
-  z.object({ type: z.literal("hardRatings"), min: z.number().int() }),
-  z.object({ type: z.literal("riftCleared"), min: z.number().int() }),
+  z.object({ type: z.literal("hardRatings"), min: z.number().int().min(1) }),
+  z.object({ type: z.literal("riftCleared"), min: z.number().int().min(1) }),
+  z.object({ type: z.literal("level"), min: z.number().int().min(1) }),
+  z.object({ type: z.literal("rank"), rank: z.enum(RANKS) }),
+  z.object({ type: z.literal("stat"), stat: z.enum(STATS), min: z.number().int().min(1) }),
 ]);
+export type AtomicTitleCondition = z.infer<typeof atomicTitleCondition>;
+
+const titleCondition = z.discriminatedUnion("type", [
+  ...atomicTitleCondition.options,
+  z.object({ type: z.literal("combo"), requirements: z.array(atomicTitleCondition).min(2).max(6) }),
+]);
+export type TitleCondition = z.infer<typeof titleCondition>;
+
 const titlesSchema = z.object({
   version: z.number().int(),
   titles: z.array(
     z.object({
       id: z.string().regex(/^[a-z0-9_]+$/),
       category: z.string(),
-      rarity: z.enum(["common", "rare", "epic", "legendary"]),
+      rarity: z.enum(TITLE_RARITIES),
+      frame: z
+        .string()
+        .regex(/^[a-z0-9_]+$/)
+        .optional(),
       condition: titleCondition,
     }),
   ),

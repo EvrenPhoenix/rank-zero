@@ -31,6 +31,8 @@ import app.rankzero.core.data.network.TokenPairDto
 import app.rankzero.core.data.network.UsernameAvailabilityDto
 import app.rankzero.core.data.system.AppLockPreferences
 import app.rankzero.core.data.system.NoOpAppLockPreferences
+import app.rankzero.core.data.system.NoOpTitleSeenPreferences
+import app.rankzero.core.data.system.TitleSeenPreferences
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -72,6 +74,7 @@ class PlayerRepository @Inject constructor(
     private val clock: Clock,
     private val shared: SharedFiles,
     private val appLock: AppLockPreferences = NoOpAppLockPreferences,
+    private val titleSeen: TitleSeenPreferences = NoOpTitleSeenPreferences,
 ) {
     val me: Flow<MeDto?> = dao.observeSnapshot().map { s -> s?.let(::decodeMe) }
     val pendingRecoveryKey: StateFlow<String?> = session.pendingRecoveryKey
@@ -220,6 +223,8 @@ class PlayerRepository @Inject constructor(
     // titles
     suspend fun titles(): Result<List<TitleDto>> = runCatchingIo { api.titles().titles }
     suspend fun equipTitle(id: String?) = runCatchingIo { api.equipTitle(EquipTitleRequest(id)); refreshMe().getOrThrow() }
+    fun seenTitleIds(): Set<String> = titleSeen.seenIds()
+    fun markTitlesSeen(ids: Collection<String>) = titleSeen.markSeen(ids)
 
     // privacy
     suspend fun setAiTuning(enabled: Boolean) = runCatchingIo { api.setAiTuning(AiTuningRequest(enabled)); refreshMe().getOrThrow() }
@@ -251,6 +256,7 @@ class PlayerRepository @Inject constructor(
         dao.clearSnapshot()
         shared.clear()
         appLock.clear()
+        titleSeen.clear()
     }
 
     private companion object {

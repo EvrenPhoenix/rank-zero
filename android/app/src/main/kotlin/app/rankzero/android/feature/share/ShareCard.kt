@@ -90,7 +90,15 @@ fun ShareCard(data: ShareCardData, modifier: Modifier = Modifier) {
         Spacer(Modifier.padding(top = 4.dp))
         AvatarSigil(data.avatar, size = 96.dp)
         Text(data.username, style = MaterialTheme.typography.headlineMedium, color = RzColors.TextPrimary)
-        data.titleId?.let { Text(titleName(it), style = MaterialTheme.typography.labelLarge, color = RzColors.Azure) }
+        data.titleId?.let { id ->
+            app.rankzero.core.designsystem.component.OrnamentalTitleFrame(
+                name = titleName(id),
+                rarity = app.rankzero.core.designsystem.component.rarityForTitle(id),
+                frameId = app.rankzero.core.designsystem.component.frameIdForTitle(id),
+                unlocked = true,
+                size = app.rankzero.core.designsystem.component.TitleFrameSize.INLINE,
+            )
+        }
         RankBadge(runCatching { Rank.valueOf(data.rank) }.getOrDefault(Rank.F), size = 88.dp, progress = data.xpProgress)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.status_level, data.level), style = MaterialTheme.typography.titleMedium, color = RzColors.Cyan)
