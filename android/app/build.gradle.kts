@@ -29,7 +29,7 @@ android {
     defaultConfig {
         applicationId = "app.rankzero.android"
         versionCode = (setting("RZ_VERSION_CODE", "rankzero.versionCode") ?: "1").toInt()
-        versionName = "0.1.0"
+        versionName = "0.2.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 

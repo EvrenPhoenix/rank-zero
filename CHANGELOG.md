@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] — 2026-12-21
+
+Public beta release introducing passwordless WebAuthn/FIDO2 passkey authentication, 32-character recovery keys, Account & Security settings, biometric app lock, and live Digital Asset Links on staging.
+
 ### Changed
 - **Passwordless Passkey Authentication & 32-Character Recovery Keys ([ADR-0016](docs/decisions/0016-passwordless-passkey-auth.md)):**
   - Permanently removed Google Sign-In, Google OAuth (`googleid`), email magic links, password-based auth, dual-password auth, ownership passwords, and legacy tables (`auth_identities`, `magic_links`, `password_credentials`).
