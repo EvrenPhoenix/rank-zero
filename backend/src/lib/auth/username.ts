@@ -5,9 +5,9 @@
  *  - ASCII uppercase English letters, lowercase English letters, and digits only (`^[A-Za-z0-9]{3,20}$`).
  *  - Rejects spaces, symbols, Unicode lookalikes, and invisible characters.
  *  - Preserves original capitalisation while enforcing case-insensitive uniqueness in D1 (`username_lower`).
- *  - Reserves official, administrative, system, security, and banned terms.
+ *  - Reserves official, administrative, system, and security names via exact match or clear
+ *    impersonation prefixes only (never broad substring matching that blocks normal names).
  */
-import banned from "../../../../shared/game-config/banned-terms.json";
 import { AppError } from "../errors";
 
 export const USERNAME_MIN = 3;
@@ -15,14 +15,16 @@ export const USERNAME_MAX = 20;
 
 const ASCII_ALNUM_RE = /^[A-Za-z0-9]+$/;
 
-const RESERVED = [
+const RESERVED_EXACT = new Set([
   "admin",
   "administrator",
   "system",
   "rankzero",
   "rank0",
   "support",
+  "help",
   "helpdesk",
+  "mod",
   "moderator",
   "official",
   "staff",
@@ -34,8 +36,24 @@ const RESERVED = [
   "root",
   "superuser",
   "noreply",
-  "evren",
-];
+  "api",
+  "auth",
+  "billing",
+  "privacy",
+  "terms",
+  "legal",
+  "status",
+  "health",
+  "null",
+  "undefined",
+  "none",
+  "anonymous",
+  "deleted",
+  "bot",
+  "service",
+]);
+
+const RESERVED_PREFIXES = ["admin", "official", "rankzero", "rank0", "support", "moderator", "system"];
 
 export type UsernameCheckCode = "ok" | "too_short" | "too_long" | "invalid_chars" | "reserved" | "banned";
 
@@ -52,11 +70,8 @@ export function checkUsernameRules(
     return { valid: false, code: "invalid_chars", message: "Invalid characters" };
   }
   const lower = name.toLowerCase();
-  if (RESERVED.some((r) => lower.includes(r))) {
+  if (RESERVED_EXACT.has(lower) || RESERVED_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
     return { valid: false, code: "reserved", message: "Username unavailable" };
-  }
-  if (banned.terms.some((t) => !t.includes(" ") && lower.includes(t.replace(/\s/g, "")))) {
-    return { valid: false, code: "banned", message: "Username unavailable" };
   }
   return { valid: true, code: "ok" };
 }
