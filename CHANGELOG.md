@@ -6,7 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-_Nothing unreleased yet._
+### Changed
+- **Passwordless Passkey Authentication & 32-Character Recovery Keys ([ADR-0016](docs/decisions/0016-passwordless-passkey-auth.md)):**
+  - Permanently removed Google Sign-In, Google OAuth (`googleid`), email magic links, password-based auth, dual-password auth, ownership passwords, and legacy tables (`auth_identities`, `magic_links`, `password_credentials`).
+  - Implemented WebAuthn / FIDO2 passkey authentication via Android Credential Manager and `@simplewebauthn/server` on Cloudflare Workers, with discoverable sign-in, Digital Asset Links (`GET /.well-known/assetlinks.json`), fresh passkey re-authentication grants, and instant server-side session revocation (`sid` claim).
+  - Added single-use **32-character unambiguous recovery keys** (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 160-bit uniform entropy, `8×4` hyphenated) stored only as peppered PBKDF2-HMAC-SHA256 verifiers, with `FLAG_SECURE`, sensitive clipboard auto-clear, SAF file export/import, offline ZXing QR code generation/decoding, 2-group verification challenge, and atomic recovery rotation.
+  - Added flagship Obsidian **Welcome**, **Create account**, **Sign in with passkey**, **Protect your account (Recovery key)**, and **Recover account** screens in British English.
+  - Upgraded Settings with a dedicated **Account & Security** section (change username, list/add/remove passkeys with last-passkey guard, view/revoke active sessions, regenerate recovery key, optional biometric app lock with auto-lock delay, and reauth-protected account deletion).
+  - Added Cloudflare Workers cost estimates for 1,000 / 5,000 / 10,000 / 50,000 MAU in ADR-0016.
 
 ---
 

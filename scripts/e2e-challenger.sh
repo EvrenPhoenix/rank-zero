@@ -1,43 +1,117 @@
 #!/usr/bin/env bash
-# Makes a Challenger on a local Worker using the temporary username + dual-password auth:
-# registers, creates profile, sets a schedule with today a training day, and runs the Awakening.
-# Prints "<username> <accountPassword> <access token> <refresh token>".
-# Used by scripts/android-e2e.sh and CI's baseline profile recording (baseline-profile.yml).
+# Creates a Challenger on a local Worker using genuine WebAuthn P-256 passkey registration
+# (zero passwords, zero dev backdoors), sets profile/settings/Awakening, and verifies session
+# management + recovery key issuance.
 #
 # Usage: scripts/e2e-challenger.sh [Worker URL, default http://localhost:8787]
 set -euo pipefail
 
 api=${1:-http://localhost:8787}
-username="e2e$(date +%s | tail -c 6)${RANDOM}"
-username=${username:0:20}
-account_pw="E2eAcctPass99"
-ownership_pw="E2eOwnerVault77"
-fail() {
-  echo "::error::$1" >&2
+curl -sS --retry 10 --retry-delay 2 --retry-all-errors "$api/health" > /dev/null || {
+  echo "::error::no Worker at $api" >&2
   exit 1
 }
 
-# Calls the Worker: call <method> <path> [json body] [token]; prints the answer, fails on an error.
-call() {
-  local method=$1 path=$2 body=${3:-} token=${4:-} args=()
-  [ -z "$body" ] || args+=(-H "Content-Type: application/json" --data "$body")
-  [ -z "$token" ] || args+=(-H "Authorization: Bearer $token")
-  curl -sS --fail-with-body -X "$method" "${args[@]}" "$api$path" || fail "$method $path failed"
-}
-field() { python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
+node --input-type=module - "$api" <<'EOF'
+import { webcrypto } from "node:crypto";
+const crypto = webcrypto;
+const api = process.argv[2].replace(/\/$/, "");
+const username = `e2e${String(Date.now()).slice(-6)}${Math.floor(Math.random() * 900 + 100)}`.slice(0, 20);
 
-# Today is a training day (any 6 days that hold today and the
-# days on either side, so a phone a few hours off UTC still trains today).
-curl -sS --retry 10 --retry-delay 2 --retry-all-errors "$api/health" > /dev/null || fail "no Worker at $api"
-tokens=$(call POST /v1/auth/register "{\"username\":\"$username\",\"accountPassword\":\"$account_pw\",\"ownershipPassword\":\"$ownership_pw\"}")
-access=$(field accessToken <<< "$tokens")
-refresh=$(field refreshToken <<< "$tokens")
-days=$(python3 -c '
-import datetime
-wd = datetime.datetime.now(datetime.timezone.utc).isoweekday()
-skip = (wd + 2) % 7 + 1
-print(",".join(str(d) for d in range(1, 8) if d != skip))')
-call PUT /v1/me/profile "{\"username\":\"$username\",\"avatarId\":\"a01\",\"birthYear\":1995}" "$access" > /dev/null
-call PUT /v1/me/settings "{\"goals\":[\"habit\"],\"limitations\":[],\"trainingDays\":[$days],\"timezone\":\"UTC\",\"healthConsent\":true,\"reminderTime\":\"18:30\"}" "$access" > /dev/null
-call POST /v1/awakening '{"pushups":0,"pushupsPartial":true,"squats":6,"coreReps":3,"cardioMinutes":12,"cardioMode":"walk"}' "$access" > /dev/null
-echo "$username $account_pw $access $refresh"
+const b64url = (bytes) => Buffer.from(bytes).toString("base64url");
+const concat = (...parts) => Buffer.concat(parts.map((p) => Buffer.from(p)));
+const cborHead = (major, n) => {
+  const p = major << 5;
+  if (n < 24) return Buffer.from([p | n]);
+  if (n < 256) return Buffer.from([p | 24, n]);
+  return Buffer.from([p | 25, (n >> 8) & 0xff, n & 0xff]);
+};
+const cborInt = (n) => (n >= 0 ? cborHead(0, n) : cborHead(1, -1 - n));
+const cborBytes = (b) => concat(cborHead(2, b.length), b);
+const cborText = (s) => {
+  const b = Buffer.from(s);
+  return concat(cborHead(3, b.length), b);
+};
+const cborMap = (entries) => concat(cborHead(5, entries.length), ...entries.flat());
+const sha256 = async (b) => Buffer.from(await crypto.subtle.digest("SHA-256", b));
+
+async function req(method, path, body, token) {
+  const headers = {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  if (token) headers.authorization = `Bearer ${token}`;
+  const res = await fetch(`${api}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}: ${text}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const start = await req("POST", "/v1/auth/register/start", { username });
+const rpId = start.options.rp.id;
+const origin = `https://${rpId}`;
+const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+const cose = cborMap([
+  [cborInt(1), cborInt(2)],
+  [cborInt(3), cborInt(-7)],
+  [cborInt(-1), cborInt(1)],
+  [cborInt(-2), cborBytes(Buffer.from(jwk.x, "base64url"))],
+  [cborInt(-3), cborBytes(Buffer.from(jwk.y, "base64url"))],
+]);
+const credId = crypto.getRandomValues(new Uint8Array(32));
+const credLen = Buffer.alloc(2);
+credLen.writeUInt16BE(credId.length, 0);
+const authData = concat(
+  await sha256(Buffer.from(rpId)),
+  Buffer.from([0x01 | 0x04 | 0x40 | 0x08 | 0x10]),
+  Buffer.alloc(4),
+  Buffer.alloc(16),
+  credLen,
+  credId,
+  cose,
+);
+const attestationObject = cborMap([
+  [cborText("fmt"), cborText("none")],
+  [cborText("attStmt"), cborMap([])],
+  [cborText("authData"), cborBytes(authData)],
+]);
+const clientDataJSON = Buffer.from(
+  JSON.stringify({ type: "webauthn.create", challenge: start.options.challenge, origin, crossOrigin: false }),
+);
+
+const finish = await req("POST", "/v1/auth/register/finish", {
+  challengeId: start.challengeId,
+  response: {
+    id: b64url(credId),
+    rawId: b64url(credId),
+    type: "public-key",
+    authenticatorAttachment: "platform",
+    clientExtensionResults: {},
+    response: {
+      attestationObject: b64url(attestationObject),
+      clientDataJSON: b64url(clientDataJSON),
+      transports: ["internal"],
+    },
+  },
+});
+
+if (!/^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){7}$/.test(finish.recoveryKey)) {
+  throw new Error(`Invalid recovery key format: ${finish.recoveryKey}`);
+}
+
+const access = finish.accessToken;
+const wd = new Date().getUTCDay() || 7;
+const skip = (wd + 2) % 7 + 1;
+const trainingDays = [1, 2, 3, 4, 5, 6, 7].filter((d) => d !== skip);
+await req("PUT", "/v1/me/profile", { username, avatarId: "a01", birthYear: 1995 }, access);
+await req("PUT", "/v1/me/settings", { goals: ["habit"], limitations: [], trainingDays, timezone: "UTC", healthConsent: true, reminderTime: "18:30" }, access);
+await req("POST", "/v1/awakening", { pushups: 0, pushupsPartial: true, squats: 6, coreReps: 3, cardioMinutes: 12, cardioMode: "walk" }, access);
+
+const avail = await req("GET", `/v1/auth/username-available?username=${username.toLowerCase()}`);
+if (avail.available !== false) throw new Error("Case-insensitive uniqueness check failed");
+
+console.log(`${username} ${access} ${finish.refreshToken}`);
+EOF

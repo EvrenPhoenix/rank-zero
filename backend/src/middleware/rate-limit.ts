@@ -2,7 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import { errorBody } from "../lib/errors";
 import type { AppBindings } from "../lib/types";
 
-type LimiterName = "RL_PUBLIC" | "RL_AI" | "RL_AUTH" | "RL_SOCIAL";
+type LimiterName = "RL_PUBLIC" | "RL_AI" | "RL_AUTH" | "RL_SOCIAL" | "RL_USERNAME";
 
 /** Best client key we have before auth exists: Cloudflare's connecting IP. */
 export function clientIp(c: Context<AppBindings>): string {

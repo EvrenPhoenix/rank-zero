@@ -34,24 +34,123 @@ data class GameStringsDto(
     val titles: Map<String, String> = emptyMap(),
 )
 
-// ------------------------------------------------------------------ auth
-// Kept for easy future reinstatement of Google Sign-In.
-@Serializable data class GoogleSignInRequest(val idToken: String)
-@Serializable data class MagicLinkRequest(val email: String)
-@Serializable data class MagicLinkResponse(val sent: Boolean, val devToken: String? = null)
-@Serializable data class MagicVerifyRequest(val token: String)
-@Serializable data class RefreshRequest(val refreshToken: String)
-@Serializable data class UsernameAvailabilityDto(val username: String, val available: Boolean, val valid: Boolean, val message: String)
-@Serializable data class RegisterPasswordRequest(val username: String, val accountPassword: String, val ownershipPassword: String)
-@Serializable data class LoginPasswordRequest(val username: String, val accountPassword: String)
-@Serializable data class ResetPasswordRequest(val username: String, val ownershipPassword: String, val newAccountPassword: String)
-@Serializable data class ResetPasswordResponse(val reset: Boolean)
-@Serializable data class ChangeAccountPasswordRequest(val ownershipPassword: String, val newAccountPassword: String)
-@Serializable data class ChangeOwnershipPasswordRequest(val currentOwnershipPassword: String, val accountPassword: String, val newOwnershipPassword: String)
-@Serializable data class DeleteAccountRequest(val ownershipPassword: String? = null)
+// ------------------------------------------------------------------ passwordless auth (passkeys + 32-char recovery key)
+@Serializable data class RefreshRequest(val refreshToken: String, val deviceName: String? = null)
+@Serializable
+data class UsernameAvailabilityDto(
+    val username: String,
+    val available: Boolean,
+    val valid: Boolean,
+    val code: String = "ok",
+    val message: String,
+)
+
+@Serializable data class RegisterStartRequest(val username: String)
+@Serializable data class LoginStartRequest(val username: String? = null)
+@Serializable data class RecoverStartRequest(val username: String, val recoveryKey: String)
+@Serializable
+data class ChallengeOptionsDto(
+    val challengeId: String,
+    val expiresAt: Long,
+    val options: JsonObject,
+)
 
 @Serializable
-data class TokenPairDto(val accessToken: String, val refreshToken: String, val expiresIn: Int, val isNewUser: Boolean = false)
+data class RecoveryChallengeDto(
+    val challengeId: String,
+    val expiresAt: Long,
+    val username: String,
+    val options: JsonObject,
+)
+
+@Serializable
+data class PasskeyCredentialFinishRequest(
+    val challengeId: String,
+    val response: JsonObject,
+    val label: String? = null,
+    val deviceName: String? = null,
+)
+
+@Serializable
+data class LoginFinishRequest(
+    val challengeId: String,
+    val response: JsonObject,
+    val deviceName: String? = null,
+)
+
+@Serializable
+data class PasskeyInfoDto(
+    val id: String,
+    val label: String,
+    val deviceType: String,
+    val backedUp: Boolean,
+    val createdAt: Long,
+    val lastUsedAt: Long? = null,
+)
+
+@Serializable
+data class TokenPairDto(
+    val accessToken: String,
+    val refreshToken: String,
+    val expiresIn: Int,
+    val sessionId: String = "",
+    val isNewUser: Boolean = false,
+)
+
+@Serializable
+data class AuthResultWithRecoveryDto(
+    val accessToken: String,
+    val refreshToken: String,
+    val expiresIn: Int,
+    val sessionId: String = "",
+    val isNewUser: Boolean = false,
+    val username: String,
+    val passkey: PasskeyInfoDto,
+    val recoveryKey: String,
+) {
+    fun toTokenPair() = TokenPairDto(accessToken, refreshToken, expiresIn, sessionId, isNewUser)
+}
+
+@Serializable
+data class ReauthFinishRequest(
+    val challengeId: String,
+    val scope: String,
+    val response: JsonObject,
+)
+
+@Serializable
+data class ReauthGrantDto(
+    val reauthToken: String,
+    val scope: String,
+    val expiresAt: Long,
+)
+
+@Serializable data class ReauthTokenRequest(val reauthToken: String)
+@Serializable data class ChangeUsernameRequest(val username: String, val reauthToken: String)
+@Serializable data class ChangeUsernameResponse(val username: String)
+
+@Serializable
+data class ActiveSessionDto(
+    val sessionId: String,
+    val deviceName: String,
+    val countryCode: String? = null,
+    val createdAt: Long,
+    val lastUsedAt: Long,
+    val expiresAt: Long,
+    val current: Boolean,
+)
+
+@Serializable data class RevokeOthersResponse(val revokedCount: Int)
+
+@Serializable
+data class RecoveryKeyStatusDto(
+    val hasActiveKey: Boolean,
+    val issuedAt: Long? = null,
+    val confirmed: Boolean,
+)
+
+@Serializable data class ConfirmRecoveryKeyResponse(val confirmed: Boolean)
+@Serializable data class RegenerateRecoveryKeyResponse(val recoveryKey: String, val issuedAt: Long)
 
 // ------------------------------------------------------------------ me
 @Serializable
@@ -127,9 +226,10 @@ data class StatusDto(
 @Serializable
 data class MeDto(
     val userId: String,
-    val email: String? = null,
-    val accountUsername: String? = null,
-    val authMethod: String? = null,
+    val username: String? = null,
+    val passkeyCount: Int = 0,
+    val recoveryKeyConfirmed: Boolean = false,
+    val recoveryKeyIssuedAt: Long? = null,
     val profile: ProfileDto? = null,
     val settings: SettingsDto? = null,
     val awakened: Boolean,

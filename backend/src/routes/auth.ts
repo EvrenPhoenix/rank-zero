@@ -1,70 +1,46 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { randomToken, sha256Hex, uuid } from "../lib/auth/crypto";
-import { verifyGoogleIdToken } from "../lib/auth/google";
-import { issueTokens, revokeByToken, rotateRefreshToken } from "../lib/auth/session";
-import { emailSenderFor } from "../lib/email";
-import { AppError, ErrorResponseSchema, isUniqueError } from "../lib/errors";
+import { revokeByToken, rotateRefreshToken, type SessionMeta } from "../lib/auth/session";
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "../lib/auth/webauthn";
+import { ErrorResponseSchema } from "../lib/errors";
 import type { AppBindings } from "../lib/types";
 import { rateLimit } from "../middleware/rate-limit";
 import {
   checkUsernameAvailability,
   deletedAccountMessage,
-  loginWithPassword,
-  registerWithPassword,
-  resetAccountPassword,
-} from "../services/password-auth";
-import { TokenPairSchema } from "./schemas";
+  finishAccountRecovery,
+  finishLogin,
+  finishRegistration,
+  startAccountRecovery,
+  startLogin,
+  startRegistration,
+} from "../services/passkey-auth";
+import {
+  AuthResultWithRecoverySchema,
+  ChallengeOptionsResponseSchema,
+  RecoveryChallengeResponseSchema,
+  TokenPairSchema,
+  WebAuthnCredentialResponseSchema,
+} from "./schemas";
 
-const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const errors = {
   400: { description: "Bad request", ...json(ErrorResponseSchema) },
   401: { description: "Not signed in", ...json(ErrorResponseSchema) },
   403: { description: "Forbidden", ...json(ErrorResponseSchema) },
-  404: { description: "Disabled on this server", ...json(ErrorResponseSchema) },
   409: { description: "Conflict", ...json(ErrorResponseSchema) },
   429: { description: "Too many requests", ...json(ErrorResponseSchema) },
 };
 
-/**
- * A deleted account can't sign in until the daily cleanup erases it (30 days
- * on, at its next run), so the person learns when they can start again.
- */
 export { deletedAccountMessage as deletedMessage };
 
-/** Find or create the user behind an identity (Google sub, or email for magic links). */
-async function userFor(
-  env: Env,
-  provider: "google" | "email",
-  subject: string,
-  email: string,
-  retried = false,
-): Promise<{ userId: string; isNew: boolean }> {
-  const found = await env.DB.prepare(
-    "SELECT i.user_id, u.deleted_at FROM auth_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = ? AND i.subject = ?",
-  )
-    .bind(provider, subject)
-    .first<{ user_id: string; deleted_at: number | null }>();
-  if (found) {
-    if (found.deleted_at !== null) throw new AppError("forbidden", deletedAccountMessage(found.deleted_at, Date.now()));
-    return { userId: found.user_id, isNew: false };
-  }
-  const userId = uuid();
-  const now = Date.now();
-  try {
-    await env.DB.batch([
-      env.DB.prepare("INSERT INTO users (id, created_at, updated_at) VALUES (?, ?, ?)").bind(userId, now, now),
-      env.DB.prepare(
-        "INSERT INTO auth_identities (id, user_id, provider, subject, email, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).bind(uuid(), userId, provider, subject, email, now),
-    ]);
-  } catch (e) {
-    // The same first sign-in arrived twice at once (a double tap): the other request made the account
-    // (this batch wrote nothing), so sign in to that one.
-    if (!retried && isUniqueError(e, "auth_identities")) return userFor(env, provider, subject, email, true);
-    throw e;
-  }
-  return { userId, isNew: true };
+function sessionMeta(
+  c: { req: { header: (name: string) => string | undefined } },
+  bodyDeviceName?: string | null,
+): SessionMeta {
+  return {
+    deviceName: bodyDeviceName ?? c.req.header("x-device-name") ?? null,
+    countryCode: c.req.header("cf-ipcountry") ?? null,
+  };
 }
 
 const UsernameAvailabilitySchema = z
@@ -72,6 +48,7 @@ const UsernameAvailabilitySchema = z
     username: z.string(),
     available: z.boolean(),
     valid: z.boolean(),
+    code: z.enum(["ok", "taken", "too_short", "too_long", "invalid_chars", "reserved", "banned"]),
     message: z.string(),
   })
   .openapi("UsernameAvailability");
@@ -80,106 +57,120 @@ const usernameAvailable = createRoute({
   method: "get",
   path: "/v1/auth/username-available",
   tags: ["auth"],
-  summary: "Check if a username is valid and available (case-insensitive uniqueness)",
+  summary: "Check whether a username is valid and available (case-insensitive uniqueness)",
   request: { query: z.object({ username: z.string().min(1).max(40) }) },
   responses: { 200: { description: "Availability status", ...json(UsernameAvailabilitySchema) }, ...errors },
 });
 
-const registerPassword = createRoute({
+const registerStart = createRoute({
   method: "post",
-  path: "/v1/auth/register",
+  path: "/v1/auth/register/start",
   tags: ["auth"],
-  summary: "Create a temporary testing account with a username, account password and ownership password",
+  summary: "Begin passwordless passkey registration for a username",
+  request: { body: json(z.object({ username: z.string().min(1).max(40) })) },
+  responses: {
+    200: { description: "WebAuthn registration options", ...json(ChallengeOptionsResponseSchema) },
+    ...errors,
+  },
+});
+
+const registerFinish = createRoute({
+  method: "post",
+  path: "/v1/auth/register/finish",
+  tags: ["auth"],
+  summary: "Verify passkey attestation, create the account atomically, and issue a 32-character recovery key",
   request: {
     body: json(
       z.object({
-        username: z.string().min(1).max(40),
-        accountPassword: z.string().min(1).max(128),
-        ownershipPassword: z.string().min(1).max(128),
+        challengeId: z.string().min(8).max(64),
+        response: WebAuthnCredentialResponseSchema,
+        label: z.string().max(60).nullable().optional(),
+        deviceName: z.string().max(80).nullable().optional(),
       }),
     ),
   },
-  responses: { 201: { description: "Account created and signed in", ...json(TokenPairSchema) }, ...errors },
+  responses: { 201: { description: "Account created", ...json(AuthResultWithRecoverySchema) }, ...errors },
 });
 
-const loginPassword = createRoute({
+const loginStart = createRoute({
   method: "post",
-  path: "/v1/auth/login",
+  path: "/v1/auth/login/start",
   tags: ["auth"],
-  summary: "Sign in with username (case-insensitive) and account password",
+  summary: "Begin discoverable (usernameless) passkey sign-in",
+  request: { body: json(z.object({ username: z.string().max(40).nullable().optional() }).optional()) },
+  responses: {
+    200: { description: "WebAuthn authentication options", ...json(ChallengeOptionsResponseSchema) },
+    ...errors,
+  },
+});
+
+const loginFinish = createRoute({
+  method: "post",
+  path: "/v1/auth/login/finish",
+  tags: ["auth"],
+  summary: "Verify passkey assertion and start a new session",
   request: {
     body: json(
       z.object({
-        username: z.string().min(1).max(40),
-        accountPassword: z.string().min(1).max(128),
+        challengeId: z.string().min(8).max(64),
+        response: WebAuthnCredentialResponseSchema,
+        deviceName: z.string().max(80).nullable().optional(),
       }),
     ),
   },
   responses: { 200: { description: "Signed in", ...json(TokenPairSchema) }, ...errors },
 });
 
-const resetPassword = createRoute({
+const recoverStart = createRoute({
   method: "post",
-  path: "/v1/auth/reset-password",
+  path: "/v1/auth/recover/start",
   tags: ["auth"],
-  summary: "Reset the account password using the ownership password (revokes all existing sessions)",
+  summary: "Verify username and 32-character recovery key and issue a new passkey registration challenge",
   request: {
     body: json(
       z.object({
         username: z.string().min(1).max(40),
-        ownershipPassword: z.string().min(1).max(128),
-        newAccountPassword: z.string().min(1).max(128),
+        recoveryKey: z.string().min(1).max(120),
       }),
     ),
   },
   responses: {
-    200: { description: "Account password reset", ...json(z.object({ reset: z.literal(true) })) },
+    200: { description: "Recovery challenge options", ...json(RecoveryChallengeResponseSchema) },
     ...errors,
   },
 });
 
-const google = createRoute({
+const recoverFinish = createRoute({
   method: "post",
-  path: "/v1/auth/google",
+  path: "/v1/auth/recover/finish",
   tags: ["auth"],
-  summary: "Sign in with a Google ID token (Android Credential Manager; temporarily disabled)",
-  request: { body: json(z.object({ idToken: z.string().min(20).max(8192) })) },
-  responses: { 200: { description: "Signed in", ...json(TokenPairSchema) }, ...errors },
-});
-
-const magicStart = createRoute({
-  method: "post",
-  path: "/v1/auth/magic-link",
-  tags: ["auth"],
-  summary: "Dev only: send a sign-in link (written to the server log; no email provider yet)",
-  request: { body: json(z.object({ email: z.string().email().max(254) })) },
-  responses: {
-    202: {
-      description: "Link sent (logged)",
-      ...json(z.object({ sent: z.literal(true), devToken: z.string().optional() })),
-    },
-    ...errors,
+  summary: "Complete recovery: replace passkeys, revoke old sessions, rotate recovery key, and sign in",
+  request: {
+    body: json(
+      z.object({
+        challengeId: z.string().min(8).max(64),
+        response: WebAuthnCredentialResponseSchema,
+        label: z.string().max(60).nullable().optional(),
+        deviceName: z.string().max(80).nullable().optional(),
+      }),
+    ),
   },
-});
-
-const magicVerify = createRoute({
-  method: "post",
-  path: "/v1/auth/magic-link/verify",
-  tags: ["auth"],
-  summary: "Dev only: exchange a magic-link token for a session",
-  request: { body: json(z.object({ token: z.string().min(20).max(200) })) },
-  responses: {
-    200: { description: "Signed in", ...json(TokenPairSchema) },
-    ...errors,
-  },
+  responses: { 200: { description: "Account recovered", ...json(AuthResultWithRecoverySchema) }, ...errors },
 });
 
 const refresh = createRoute({
   method: "post",
   path: "/v1/auth/refresh",
   tags: ["auth"],
-  summary: "Rotate a refresh token (each works once; reuse revokes the session, unless the reply was lost)",
-  request: { body: json(z.object({ refreshToken: z.string().min(20).max(200) })) },
+  summary: "Rotate a refresh token (single-use with reuse detection and lost-reply grace window)",
+  request: {
+    body: json(
+      z.object({
+        refreshToken: z.string().min(20).max(200),
+        deviceName: z.string().max(80).nullable().optional(),
+      }),
+    ),
+  },
   responses: { 200: { description: "New tokens", ...json(TokenPairSchema) }, ...errors },
 });
 
@@ -187,105 +178,117 @@ const logout = createRoute({
   method: "post",
   path: "/v1/auth/logout",
   tags: ["auth"],
-  summary: "End this session",
+  summary: "End the current session immediately",
   request: { body: json(z.object({ refreshToken: z.string().min(20).max(200) })) },
   responses: { 204: { description: "Signed out" }, ...errors },
 });
 
 export const authRoutes = new OpenAPIHono<AppBindings>();
 
-// Real-time username availability checks get the higher social rate limit (30/min per IP);
-// all mutating authentication routes keep the strict RL_AUTH limit (10/min per IP).
-authRoutes.use("/v1/auth/username-available", rateLimit("RL_SOCIAL"));
+authRoutes.use("/v1/auth/username-available", rateLimit("RL_USERNAME"));
 for (const path of [
-  "/v1/auth/register",
-  "/v1/auth/login",
-  "/v1/auth/reset-password",
-  "/v1/auth/google",
-  "/v1/auth/magic-link",
-  "/v1/auth/magic-link/verify",
+  "/v1/auth/register/start",
+  "/v1/auth/register/finish",
+  "/v1/auth/login/start",
+  "/v1/auth/login/finish",
+  "/v1/auth/recover/start",
+  "/v1/auth/recover/finish",
   "/v1/auth/refresh",
   "/v1/auth/logout",
 ]) {
   authRoutes.use(path, rateLimit("RL_AUTH"));
 }
 
-function requirePasswordAuth(env: Env): void {
-  if (env.PASSWORD_AUTH_ENABLED !== "true") {
-    throw new AppError("not_found", "Username authentication is disabled.");
-  }
-}
-
 authRoutes.openapi(usernameAvailable, async (c) => {
-  requirePasswordAuth(c.env);
   const { username } = c.req.valid("query");
   return c.json(await checkUsernameAvailability(c.env, username), 200);
 });
 
-authRoutes.openapi(registerPassword, async (c) => {
-  requirePasswordAuth(c.env);
-  return c.json(await registerWithPassword(c.env, c.req.valid("json")), 201);
+authRoutes.openapi(registerStart, async (c) => {
+  const { username } = c.req.valid("json");
+  const out = await startRegistration(c.env, username);
+  return c.json(
+    {
+      challengeId: out.challengeId,
+      expiresAt: out.expiresAt,
+      options: out.options as unknown as Record<string, unknown>,
+    },
+    200,
+  );
 });
 
-authRoutes.openapi(loginPassword, async (c) => {
-  requirePasswordAuth(c.env);
-  return c.json(await loginWithPassword(c.env, c.req.valid("json")), 200);
+authRoutes.openapi(registerFinish, async (c) => {
+  const body = c.req.valid("json");
+  const out = await finishRegistration(
+    c.env,
+    {
+      challengeId: body.challengeId,
+      response: body.response as unknown as RegistrationResponseJSON,
+      label: body.label,
+    },
+    sessionMeta(c, body.deviceName),
+  );
+  return c.json(out, 201);
 });
 
-authRoutes.openapi(resetPassword, async (c) => {
-  requirePasswordAuth(c.env);
-  return c.json(await resetAccountPassword(c.env, c.req.valid("json")), 200);
+authRoutes.openapi(loginStart, async (c) => {
+  const body = c.req.valid("json");
+  const out = await startLogin(c.env, body?.username);
+  return c.json(
+    {
+      challengeId: out.challengeId,
+      expiresAt: out.expiresAt,
+      options: out.options as unknown as Record<string, unknown>,
+    },
+    200,
+  );
 });
 
-authRoutes.openapi(google, async (c) => {
-  if (c.env.GOOGLE_AUTH_ENABLED !== "true") {
-    throw new AppError("not_found", "Google sign-in is temporarily disabled.");
-  }
-  const { idToken } = c.req.valid("json");
-  const id = await verifyGoogleIdToken(idToken, c.env.GOOGLE_WEB_CLIENT_ID);
-  const { userId, isNew } = await userFor(c.env, "google", id.sub, id.email);
-  return c.json({ ...(await issueTokens(c.env, userId)), isNewUser: isNew }, 200);
+authRoutes.openapi(loginFinish, async (c) => {
+  const body = c.req.valid("json");
+  const out = await finishLogin(
+    c.env,
+    {
+      challengeId: body.challengeId,
+      response: body.response as unknown as AuthenticationResponseJSON,
+    },
+    sessionMeta(c, body.deviceName),
+  );
+  return c.json(out, 200);
 });
 
-authRoutes.openapi(magicStart, async (c) => {
-  if (c.env.MAGIC_LINKS_ENABLED !== "true") throw new AppError("not_found", "Route not found");
-  const email = c.req.valid("json").email.trim().toLowerCase();
-  const recent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM magic_links WHERE email = ? AND created_at > ?")
-    .bind(email, Date.now() - MAGIC_LINK_TTL_MS)
-    .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= 3) throw new AppError("rate_limited", "Too many links. Try again in 15 minutes.");
-  const token = randomToken(32);
-  const now = Date.now();
-  await c.env.DB.prepare("INSERT INTO magic_links (token_hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)")
-    .bind(await sha256Hex(token), email, now, now + MAGIC_LINK_TTL_MS)
-    .run();
-  await emailSenderFor(c.env).send({
-    to: email,
-    subject: "Your Rank Zero sign-in link",
-    text: `Open on your phone to sign in (valid 15 minutes):\nrankzero://auth/magic?token=${token}`,
-  });
-  // Local dev only: hand the token back so tests and `wrangler dev` don't need logs.
-  return c.json({ sent: true as const, ...(c.env.APP_ENV === "dev" ? { devToken: token } : {}) }, 202);
+authRoutes.openapi(recoverStart, async (c) => {
+  const body = c.req.valid("json");
+  const out = await startAccountRecovery(c.env, body);
+  return c.json(
+    {
+      challengeId: out.challengeId,
+      expiresAt: out.expiresAt,
+      username: out.username,
+      options: out.options as unknown as Record<string, unknown>,
+    },
+    200,
+  );
 });
 
-authRoutes.openapi(magicVerify, async (c) => {
-  if (c.env.MAGIC_LINKS_ENABLED !== "true") throw new AppError("not_found", "Route not found");
-  const hash = await sha256Hex(c.req.valid("json").token);
-  const row = await c.env.DB.prepare("SELECT email, expires_at, used_at FROM magic_links WHERE token_hash = ?")
-    .bind(hash)
-    .first<{ email: string; expires_at: number; used_at: number | null }>();
-  if (!row || row.used_at !== null || row.expires_at < Date.now())
-    throw new AppError("unauthorized", "This link has expired. Ask for a new one.");
-  const res = await c.env.DB.prepare("UPDATE magic_links SET used_at = ? WHERE token_hash = ? AND used_at IS NULL")
-    .bind(Date.now(), hash)
-    .run();
-  if (res.meta.changes !== 1) throw new AppError("unauthorized", "This link was already used.");
-  const { userId, isNew } = await userFor(c.env, "email", row.email, row.email);
-  return c.json({ ...(await issueTokens(c.env, userId)), isNewUser: isNew }, 200);
+authRoutes.openapi(recoverFinish, async (c) => {
+  const body = c.req.valid("json");
+  const out = await finishAccountRecovery(
+    c.env,
+    {
+      challengeId: body.challengeId,
+      response: body.response as unknown as RegistrationResponseJSON,
+      label: body.label,
+    },
+    sessionMeta(c, body.deviceName),
+  );
+  return c.json(out, 200);
 });
 
 authRoutes.openapi(refresh, async (c) => {
-  return c.json({ ...(await rotateRefreshToken(c.env, c.req.valid("json").refreshToken)), isNewUser: false }, 200);
+  const body = c.req.valid("json");
+  const tokens = await rotateRefreshToken(c.env, body.refreshToken, sessionMeta(c, body.deviceName));
+  return c.json({ ...tokens, isNewUser: false }, 200);
 });
 
 authRoutes.openapi(logout, async (c) => {

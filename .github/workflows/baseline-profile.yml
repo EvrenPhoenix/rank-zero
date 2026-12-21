@@ -47,14 +47,10 @@ jobs:
         run: ../scripts/ci-start-emulator.sh
       - name: Record
         run: |
-          read -r username password _ <<< "$(../scripts/e2e-challenger.sh http://127.0.0.1:8787)"
           for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb shell settings put global "$scale" 0
           done
-          adb reverse tcp:8787 tcp:8787 # the e2e build's 127.0.0.1:8787 is the Worker here
-          ./gradlew :app:generateBaselineProfile --console=plain \
-            -Pandroid.testInstrumentationRunnerArguments.username="$username" \
-            -Pandroid.testInstrumentationRunnerArguments.password="$password"
+          ./gradlew :app:generateBaselineProfile --console=plain
           ls -l app/src/main/generated/baselineProfiles/
           wc -l app/src/main/generated/baselineProfiles/*.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the profiles

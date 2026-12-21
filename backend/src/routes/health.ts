@@ -10,8 +10,10 @@ export const HealthResponseSchema = z
     db: z.enum(["ok", "error"]),
     features: z.object({
       ai: z.boolean().openapi({ description: "Whether AI quest features are switched on" }),
-      passwordAuth: z.boolean().openapi({ description: "Whether temporary username/password auth is enabled" }),
-      googleAuth: z.boolean().openapi({ description: "Whether Google Sign-In is enabled" }),
+      passkeys: z.boolean().openapi({ description: "Whether WebAuthn passkey authentication is enabled" }),
+      assetLinksConfigured: z
+        .boolean()
+        .openapi({ description: "Whether Android Digital Asset Links fingerprints are configured" }),
     }),
     time: z.string().openapi({ example: "2026-12-08T12:00:00.000Z" }),
   })
@@ -36,6 +38,7 @@ export const healthRoutes = new OpenAPIHono<AppBindings>().openapi(route, async 
     console.error("health: D1 check failed", err);
     db = "error";
   }
+  const hasFingerprints = (c.env.ASSETLINKS_SHA256_FINGERPRINTS || "").trim().length > 0;
   const body = {
     status: db === "ok" ? ("ok" as const) : ("degraded" as const),
     service: "rank-zero-api" as const,
@@ -43,8 +46,8 @@ export const healthRoutes = new OpenAPIHono<AppBindings>().openapi(route, async 
     db,
     features: {
       ai: isAiEnabled(c.env),
-      passwordAuth: c.env.PASSWORD_AUTH_ENABLED === "true",
-      googleAuth: c.env.GOOGLE_AUTH_ENABLED === "true",
+      passkeys: true,
+      assetLinksConfigured: hasFingerprints,
     },
     time: new Date().toISOString(),
   };
