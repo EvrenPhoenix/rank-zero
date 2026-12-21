@@ -81,6 +81,7 @@ class SignInViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val taken = mutableSetOf("knox")
     private val checkedNames = mutableListOf<String>()
+    private var checkOverride: ((String) -> UsernameAvailabilityDto)? = null
     private var nextCreateOutcome: PasskeyOutcome = PasskeyOutcome.Success(buildJsonObject {})
     private var nextGetOutcome: PasskeyOutcome = PasskeyOutcome.Success(buildJsonObject {})
     private lateinit var player: PlayerRepository
@@ -96,6 +97,7 @@ class SignInViewModelTest {
                 "checkUsernameAvailable" -> {
                     val u = args[0] as String
                     checkedNames += u
+                    checkOverride?.let { return@newProxyInstance it(u) }
                     val isTaken = u.lowercase() in taken
                     UsernameAvailabilityDto(
                         username = u,
@@ -219,5 +221,52 @@ class SignInViewModelTest {
         advanceUntilIdle()
         assertThat(vm.ui.value.error).isNull()
         assertThat(player.pendingRecoveryKey.value).hasLength(39) // 32 chars + 7 hyphens
+    }
+
+    @Test
+    fun `surfaces HTTP 429 as RateLimited and never labels errors or malformed responses as taken`() = runTest {
+        vm.navigate(AuthScreenMode.CREATE_ACCOUNT)
+        val rateLimitErr = RuntimeException("HTTP 429")
+        vm.isRateLimited = { it === rateLimitErr }
+        checkOverride = { throw rateLimitErr }
+        vm.onUsernameChanged("Evren99")
+        advanceTimeBy(400)
+        advanceUntilIdle()
+        assertThat(vm.ui.value.usernameStatus).isInstanceOf(UsernameStatus.RateLimited::class.java)
+        assertThat((vm.ui.value.usernameStatus as UsernameStatus.RateLimited).message)
+            .isEqualTo("Too many requests. Please try again shortly.")
+
+        // Generic server/network error must report Error, never Taken.
+        checkOverride = { throw RuntimeException("HTTP 500") }
+        vm.retryAvailabilityCheck()
+        advanceTimeBy(400)
+        advanceUntilIdle()
+        assertThat(vm.ui.value.usernameStatus).isInstanceOf(UsernameStatus.Error::class.java)
+
+        // Malformed payload (valid=true, available=false, code="ok") must report Error, never Taken.
+        checkOverride = { u -> UsernameAvailabilityDto(username = u, available = false, valid = true, code = "ok", message = "unexpected") }
+        vm.retryAvailabilityCheck()
+        advanceTimeBy(400)
+        advanceUntilIdle()
+        assertThat(vm.ui.value.usernameStatus).isInstanceOf(UsernameStatus.Error::class.java)
+    }
+
+    @Test
+    fun `availability cache expires after TTL so freed usernames become available again`() = runTest {
+        var fakeNow = 1_000_000L
+        vm.nowMs = { fakeNow }
+        vm.navigate(AuthScreenMode.CREATE_ACCOUNT)
+        vm.onUsernameChanged("knox")
+        advanceTimeBy(400)
+        advanceUntilIdle()
+        assertThat(vm.ui.value.usernameStatus).isInstanceOf(UsernameStatus.Taken::class.java)
+
+        // Simulate reset/deletion freeing the name, then advance past 30s TTL.
+        taken.clear()
+        fakeNow += AuthViewModel.AVAILABILITY_CACHE_TTL_MS + 1L
+        vm.onUsernameChanged("Knox")
+        advanceTimeBy(400)
+        advanceUntilIdle()
+        assertThat(vm.ui.value.usernameStatus).isInstanceOf(UsernameStatus.Available::class.java)
     }
 }

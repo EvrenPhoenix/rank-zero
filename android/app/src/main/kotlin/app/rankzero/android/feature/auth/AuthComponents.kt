@@ -203,6 +203,11 @@ internal fun UsernameStatusRow(
             color = RzColors.Danger
             icon = RzIcon.WARNING
         }
+        is UsernameStatus.RateLimited -> {
+            message = status.message
+            color = RzColors.Warning
+            icon = RzIcon.WARNING
+        }
         is UsernameStatus.Error -> {
             message = status.message
             color = RzColors.Warning
@@ -232,7 +237,7 @@ internal fun UsernameStatusRow(
             color = color,
             modifier = Modifier.weight(1f),
         )
-        if (status is UsernameStatus.Error) {
+        if (status is UsernameStatus.Error || status is UsernameStatus.RateLimited) {
             Text(
                 stringResource(R.string.action_retry),
                 style = MaterialTheme.typography.labelSmall,
