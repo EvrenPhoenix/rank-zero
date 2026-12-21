@@ -17,7 +17,7 @@ Permanently remove all obsolete authentication systems (Google Sign-In, Google O
 1. **Username (public identity)**
    - ASCII alphanumeric only (`^[A-Za-z0-9]{3,20}$`).
    - Preserves original capitalisation while enforcing case-insensitive uniqueness via `accounts.username_lower`.
-   - Reserved, impersonation, and banned terms rejected server-side (`backend/src/lib/auth/username.ts` + `shared/game-config/banned-terms.json`).
+   - Reserved and impersonation names rejected server-side via exact match (`RESERVED_EXACT`) and clear impersonation prefixes (`RESERVED_PREFIXES`) in `backend/src/lib/auth/username.ts`, aligned identically with Android (`shared/game-config/banned-terms.json` remains strictly for in-game copy, not user handles).
    - Debounced live availability checking with request cancellation, stale-response protection, and dedicated `RL_USERNAME` rate limiting (60/min per IP).
    - Immutable internal `users.id` (UUID v4) is independent of the username, so renaming preserves all progression, rank, stats, streaks, titles, and party history.
 

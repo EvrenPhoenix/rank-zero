@@ -8,6 +8,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.3.0] — 2026-12-21
+
+Major visual and reliability update introducing the redesigned ornamental **Titles** collection (68 bespoke frames) and fixing false "username unavailable" results and rate-limit error handling during registration.
+
+### Added
+- **Ornamental Titles Redesign (`PR #178`):**
+  - Expanded the title collection from 13 to **68 unique, data-driven titles** across 8 categories (*Beginner*, *Consistency*, *Physical Progression*, *Quests*, *Recovery*, *Ranks*, *Long-Term Dedication*, and *Exceptional*) and 7 rarities (*Common* silver through *Unique*).
+  - Built 68 individual native Jetpack Compose `Canvas` ornamental frames (`TitleFrame.kt`) with serif typography, muted graphite locked states, full-colour unlocked states, a cyan-underlined equipped title at the top of the collection, and a one-shot metallic shimmer on newly unlocked titles.
+  - Added a minimalist 2-column Titles collection screen with unlocked/total counter and a circular **ⓘ Title Guide** button opening a searchable, filterable guide covering every title's rarity, requirement, progress, and unlock date.
+  - Added an interactive **Title Detail bottom sheet** with enlarged preview, in-place preview beneath your username, and Equip / Unequip controls, plus miniature inline title frames beneath usernames on Status, Party, Share Card, and Celebration screens.
+  - Upgraded `GET /v1/titles` to award eligible historical titles retrospectively server-side and return frame metadata, unlock timestamps, progress, and requirement guidance.
+
+### Fixed
+- **Username Availability & Auth Error Handling (`PR #179`):**
+  - Removed `"evren"` from the backend reserved list and replaced broad substring matching against `RESERVED` and `banned-terms.json` with exact matches (`RESERVED_EXACT`) and clear impersonation prefixes (`RESERVED_PREFIXES`), aligned identically between backend and Android. Ordinary names such as `Evren`, `Evren99`, `Player1`, `Hunter99`, `Groot`, `Navigate`, and `Submit` now report **Username available**.
+  - Added `UsernameStatus.RateLimited` (`"Too many requests. Please try again shortly."`) with a Retry action, decoupled HTTP `409`/`429` helpers (`isConflict()` / `isTooFast()`) in `:core:data`, added a 30-second availability cache TTL, cleared cached entries on cancelled/failed passkey creation, and tightened response parsing so API errors or malformed payloads never display as **Username already taken**.
+  - Confirmed abandoned `register/start` challenges never lock usernames (ephemeral 5-minute `auth_challenges` row only; account creation happens atomically in `finishRegistration`).
+
+---
+
 ## [0.2.0] — 2026-12-21
 
 Public beta release introducing passwordless WebAuthn/FIDO2 passkey authentication, 32-character recovery keys, Account & Security settings, biometric app lock, and live Digital Asset Links on staging.
