@@ -43,7 +43,7 @@ https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk
 ```
 
 - **Requirements:** Android 8.0 or newer (API 26+)
-- **Build:** ~2.2 MB R8-optimised APK signed with the official Rank Zero upload key (seamless in-place updates across releases)
+- **Build:** ~2.9 MB R8-optimised APK signed with the official Rank Zero upload key (seamless in-place updates across releases)
 - **Previous versions & checksums:** [GitHub Releases](https://github.com/EvrenPhoenix/rank-zero/releases)
 
 ### Install in 4 steps
