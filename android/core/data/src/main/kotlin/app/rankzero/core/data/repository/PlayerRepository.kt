@@ -64,6 +64,9 @@ fun Throwable.userMessage(): String {
     return "No connection. Please check your internet and try again."
 }
 
+/** True when the server returned HTTP 409 Conflict. */
+fun Throwable.isConflict(): Boolean = this is HttpException && code() == 409
+
 @Singleton
 class PlayerRepository @Inject constructor(
     private val api: RankZeroApi,

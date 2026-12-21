@@ -98,17 +98,58 @@ describe("Username availability and validation", () => {
     expect(badChars.body).toMatchObject({ valid: false, available: false, message: "Invalid characters" });
 
     const reserved = await call("/v1/auth/username-available?username=Admin");
-    expect(reserved.body).toMatchObject({ valid: false, available: false, message: "Username unavailable" });
+    expect(reserved.body).toMatchObject({
+      valid: false,
+      available: false,
+      code: "reserved",
+      message: "Username unavailable",
+    });
+
+    const reservedPrefix = await call("/v1/auth/username-available?username=RankZeroBoss");
+    expect(reservedPrefix.body).toMatchObject({
+      valid: false,
+      available: false,
+      code: "reserved",
+      message: "Username unavailable",
+    });
+
+    // Founder name and ordinary words containing reserved/IP substrings must NOT be blocked.
+    for (const okName of ["Evren", "Evren99", "Groot", "Navigate", "Submit", "Player1", "Hunter99"]) {
+      const res = await call(`/v1/auth/username-available?username=${okName}`);
+      expect(res.body, okName).toMatchObject({
+        valid: true,
+        available: true,
+        code: "ok",
+        message: "Username available",
+      });
+    }
+
+    // Cancelled / abandoned register/start must never reserve the username.
+    const retryName = `Retry${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`;
+    const regStart = await call("/v1/auth/register/start", { method: "POST", body: { username: retryName } });
+    expect(regStart.status).toBe(200);
+    const stillAvail = await call(`/v1/auth/username-available?username=${retryName}`);
+    expect(stillAvail.body).toMatchObject({ valid: true, available: true, code: "ok", message: "Username available" });
 
     const unique = `Knox${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`;
     const avail = await call(`/v1/auth/username-available?username=${unique}`);
-    expect(avail.body).toMatchObject({ valid: true, available: true, message: "Username available" });
+    expect(avail.body).toMatchObject({ valid: true, available: true, code: "ok", message: "Username available" });
 
     await signIn(unique);
     const takenLower = await call(`/v1/auth/username-available?username=${unique.toLowerCase()}`);
-    expect(takenLower.body).toMatchObject({ valid: true, available: false, message: "Username already taken" });
+    expect(takenLower.body).toMatchObject({
+      valid: true,
+      available: false,
+      code: "taken",
+      message: "Username already taken",
+    });
     const takenUpper = await call(`/v1/auth/username-available?username=${unique.toUpperCase()}`);
-    expect(takenUpper.body).toMatchObject({ valid: true, available: false, message: "Username already taken" });
+    expect(takenUpper.body).toMatchObject({
+      valid: true,
+      available: false,
+      code: "taken",
+      message: "Username already taken",
+    });
   });
 });
 

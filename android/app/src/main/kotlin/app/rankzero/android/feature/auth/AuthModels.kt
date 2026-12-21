@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.rankzero.core.data.repository.PlayerRepository
+import app.rankzero.core.data.repository.isConflict
+import app.rankzero.core.data.repository.isTooFast
 import app.rankzero.core.data.repository.userMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -22,8 +24,11 @@ sealed interface UsernameStatus {
     data class Available(val username: String, val message: String = "Username available") : UsernameStatus
     data class Taken(val username: String, val message: String = "Username already taken") : UsernameStatus
     data class Invalid(val message: String) : UsernameStatus
+    data class RateLimited(val message: String = "Too many requests. Please try again shortly.") : UsernameStatus
     data class Error(val message: String = "Unable to check availability") : UsernameStatus
 }
+
+private data class CachedUsernameStatus(val status: UsernameStatus, val storedAtMs: Long)
 
 data class AuthUiState(
     val mode: AuthScreenMode = AuthScreenMode.WELCOME,
@@ -44,12 +49,18 @@ class AuthViewModel @Inject constructor(
     private val player: PlayerRepository,
     private val passkeys: PasskeyClient,
 ) : ViewModel() {
+    internal var nowMs: () -> Long = { System.currentTimeMillis() }
+    internal var isRateLimited: (Throwable) -> Boolean = { it.isTooFast() }
+
+    private fun Throwable.authErrorMessage(): String =
+        if (isRateLimited(this)) "Too many requests. Please try again shortly." else userMessage()
+
     private val _ui = MutableStateFlow(AuthUiState())
     val ui = _ui.asStateFlow()
 
     private var availabilityJob: Job? = null
     private var availabilitySeq = 0L
-    private val availabilityCache = mutableMapOf<String, UsernameStatus>()
+    private val availabilityCache = mutableMapOf<String, CachedUsernameStatus>()
 
     fun navigate(mode: AuthScreenMode) {
         if (_ui.value.busy) return
@@ -73,7 +84,7 @@ class AuthViewModel @Inject constructor(
     fun dismissError() = _ui.update { it.copy(error = null) }
 
     fun onUsernameChanged(raw: String) {
-        // Strip leading/trailing line breaks without stripping internal spaces so user gets clear feedback.
+        // Strip line breaks without stripping internal spaces so user gets clear feedback.
         val cleaned = raw.replace("\n", "").replace("\r", "").take(AuthValidation.USERNAME_MAX + 1)
         _ui.update { it.copy(username = cleaned, error = null, notice = null) }
         if (_ui.value.mode == AuthScreenMode.CREATE_ACCOUNT) {
@@ -102,6 +113,23 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    private fun cacheStatus(cacheKey: String, status: UsernameStatus) {
+        availabilityCache[cacheKey] = CachedUsernameStatus(status, nowMs())
+    }
+
+    private fun freshCached(cacheKey: String, username: String): UsernameStatus? {
+        val entry = availabilityCache[cacheKey] ?: return null
+        if (nowMs() - entry.storedAtMs > AVAILABILITY_CACHE_TTL_MS) {
+            availabilityCache.remove(cacheKey)
+            return null
+        }
+        return when (val cached = entry.status) {
+            is UsernameStatus.Available -> cached.copy(username = username)
+            is UsernameStatus.Taken -> cached.copy(username = username)
+            else -> null
+        }
+    }
+
     private fun scheduleAvailabilityCheck(username: String) {
         availabilityJob?.cancel()
         val seq = ++availabilitySeq
@@ -115,13 +143,8 @@ class AuthViewModel @Inject constructor(
             return
         }
         val cacheKey = username.lowercase()
-        availabilityCache[cacheKey]?.let { cached ->
-            val status = when (cached) {
-                is UsernameStatus.Available -> cached.copy(username = username)
-                is UsernameStatus.Taken -> cached.copy(username = username)
-                else -> cached
-            }
-            _ui.update { it.copy(usernameStatus = status) }
+        freshCached(cacheKey, username)?.let { cached ->
+            _ui.update { it.copy(usernameStatus = cached) }
             return
         }
         _ui.update { it.copy(usernameStatus = UsernameStatus.Checking) }
@@ -132,12 +155,22 @@ class AuthViewModel @Inject constructor(
             val status = result.fold(
                 onSuccess = { dto ->
                     when {
-                        !dto.valid -> UsernameStatus.Invalid(dto.message)
-                        dto.available -> UsernameStatus.Available(username, "Username available").also { availabilityCache[cacheKey] = it }
-                        else -> UsernameStatus.Taken(username, "Username already taken").also { availabilityCache[cacheKey] = it }
+                        !dto.valid -> UsernameStatus.Invalid(dto.message.ifBlank { "Invalid username" })
+                        dto.code == "ok" && dto.available ->
+                            UsernameStatus.Available(username, "Username available").also { cacheStatus(cacheKey, it) }
+                        dto.code == "taken" && !dto.available ->
+                            UsernameStatus.Taken(username, "Username already taken").also { cacheStatus(cacheKey, it) }
+                        // Unexpected server response must never masquerade as "already taken".
+                        else -> UsernameStatus.Error("Unable to check availability")
                     }
                 },
-                onFailure = { UsernameStatus.Error("Unable to check availability") },
+                onFailure = { err ->
+                    if (isRateLimited(err)) {
+                        UsernameStatus.RateLimited("Too many requests. Please try again shortly.")
+                    } else {
+                        UsernameStatus.Error("Unable to check availability")
+                    }
+                },
             )
             _ui.update { it.copy(usernameStatus = status) }
         }
@@ -163,9 +196,9 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             val start = player.registerStart(s.username)
             val challenge = start.getOrElse { err ->
-                val msg = err.userMessage()
-                if (msg.contains("already taken", ignoreCase = true)) {
-                    availabilityCache[s.username.lowercase()] = UsernameStatus.Taken(s.username)
+                val msg = err.authErrorMessage()
+                if (err.isConflict() && msg.contains("already taken", ignoreCase = true)) {
+                    cacheStatus(s.username.lowercase(), UsernameStatus.Taken(s.username))
                     _ui.update { it.copy(busy = false, busyLabel = null, error = msg, usernameStatus = UsernameStatus.Taken(s.username)) }
                 } else {
                     _ui.update { it.copy(busy = false, busyLabel = null, error = msg) }
@@ -174,6 +207,7 @@ class AuthViewModel @Inject constructor(
             }
             when (val cred = passkeys.createPasskey(context, challenge.options)) {
                 is PasskeyOutcome.Cancelled -> {
+                    availabilityCache.remove(s.username.lowercase())
                     _ui.update {
                         it.copy(
                             busy = false,
@@ -183,6 +217,7 @@ class AuthViewModel @Inject constructor(
                     }
                 }
                 is PasskeyOutcome.Failure -> {
+                    availabilityCache.remove(s.username.lowercase())
                     _ui.update { it.copy(busy = false, busyLabel = null, error = cred.message) }
                 }
                 is PasskeyOutcome.Success -> {
@@ -192,9 +227,9 @@ class AuthViewModel @Inject constructor(
                             _ui.update { it.copy(busy = false, busyLabel = null, error = null) }
                         }
                         .onFailure { err ->
-                            val msg = err.userMessage()
-                            if (msg.contains("already taken", ignoreCase = true)) {
-                                availabilityCache[s.username.lowercase()] = UsernameStatus.Taken(s.username)
+                            val msg = err.authErrorMessage()
+                            if (err.isConflict() && msg.contains("already taken", ignoreCase = true)) {
+                                cacheStatus(s.username.lowercase(), UsernameStatus.Taken(s.username))
                                 _ui.update { it.copy(busy = false, busyLabel = null, error = msg, usernameStatus = UsernameStatus.Taken(s.username)) }
                             } else {
                                 _ui.update { it.copy(busy = false, busyLabel = null, error = msg) }
@@ -211,7 +246,7 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             val start = player.loginStart(null)
             val challenge = start.getOrElse { err ->
-                _ui.update { it.copy(busy = false, busyLabel = null, error = err.userMessage()) }
+                _ui.update { it.copy(busy = false, busyLabel = null, error = err.authErrorMessage()) }
                 return@launch
             }
             when (val cred = passkeys.getPasskey(context, challenge.options)) {
@@ -225,7 +260,7 @@ class AuthViewModel @Inject constructor(
                     _ui.update { it.copy(busyLabel = "Signing you in…") }
                     player.loginFinish(challenge.challengeId, cred.responseJson)
                         .onSuccess { _ui.update { it.copy(busy = false, busyLabel = null) } }
-                        .onFailure { err -> _ui.update { it.copy(busy = false, busyLabel = null, error = err.userMessage()) } }
+                        .onFailure { err -> _ui.update { it.copy(busy = false, busyLabel = null, error = err.authErrorMessage()) } }
                 }
             }
         }
@@ -248,7 +283,7 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             val start = player.recoverStart(username, key)
             val challenge = start.getOrElse { err ->
-                _ui.update { it.copy(busy = false, busyLabel = null, error = err.userMessage()) }
+                _ui.update { it.copy(busy = false, busyLabel = null, error = err.authErrorMessage()) }
                 return@launch
             }
             _ui.update { it.copy(busyLabel = "Create your new passkey…") }
@@ -272,7 +307,7 @@ class AuthViewModel @Inject constructor(
                             _ui.update { it.copy(busy = false, busyLabel = null, recoveryKeyInput = "", error = null) }
                         }
                         .onFailure { err ->
-                            _ui.update { it.copy(busy = false, busyLabel = null, error = err.userMessage()) }
+                            _ui.update { it.copy(busy = false, busyLabel = null, error = err.authErrorMessage()) }
                         }
                 }
             }
@@ -281,5 +316,6 @@ class AuthViewModel @Inject constructor(
 
     companion object {
         internal const val AVAILABILITY_DEBOUNCE_MS = 350L
+        internal const val AVAILABILITY_CACHE_TTL_MS = 30_000L
     }
 }
