@@ -115,13 +115,13 @@ class OnboardingViewModel @Inject constructor(
                 me?.profile != null -> _ui.update {
                     it.copy(
                         step = OnbStep.GOALS,
-                        username = me.profile!!.username,
-                        usernameLocked = me.authMethod == "password",
+                        username = me.username ?: me.profile!!.username,
+                        usernameLocked = me.username != null,
                         avatarId = me.profile!!.avatarId,
                     )
                 }
-                me?.accountUsername != null -> _ui.update {
-                    it.copy(username = me.accountUsername!!, usernameLocked = true)
+                me?.username != null -> _ui.update {
+                    it.copy(username = me.username!!, usernameLocked = true)
                 }
             }
         }

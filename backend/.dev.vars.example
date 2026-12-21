@@ -2,3 +2,7 @@
 NVIDIA_API_KEY=nvapi-REPLACE_ME
 # >= 32 random chars. Signs access tokens. Deployed: `wrangler secret put JWT_SECRET --env staging` (CI creates it if missing).
 JWT_SECRET=replace-with-at-least-32-random-characters
+# Optional >= 32 random chars. Dedicated HMAC pepper for 32-character recovery key verifiers.
+# If omitted, a domain-separated sub-key is derived from JWT_SECRET.
+# Deployed: `wrangler secret put RECOVERY_PEPPER --env staging`
+RECOVERY_PEPPER=replace-with-at-least-32-random-characters-for-recovery

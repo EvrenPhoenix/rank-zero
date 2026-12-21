@@ -4,6 +4,7 @@ import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -13,15 +14,14 @@ interface RankZeroApi {
     @GET("health") suspend fun health(): HealthDto
     @GET("v1/config") suspend fun config(): GameConfigDto
 
-    // auth (no access token needed)
+    // passwordless auth (no access token needed)
     @GET("v1/auth/username-available") suspend fun checkUsernameAvailable(@Query("username") username: String): UsernameAvailabilityDto
-    @POST("v1/auth/register") suspend fun registerWithPassword(@Body body: RegisterPasswordRequest): TokenPairDto
-    @POST("v1/auth/login") suspend fun loginWithPassword(@Body body: LoginPasswordRequest): TokenPairDto
-    @POST("v1/auth/reset-password") suspend fun resetAccountPassword(@Body body: ResetPasswordRequest): ResetPasswordResponse
-    // Temporarily disabled server-side; kept for future reinstatement.
-    @POST("v1/auth/google") suspend fun signInWithGoogle(@Body body: GoogleSignInRequest): TokenPairDto
-    @POST("v1/auth/magic-link") suspend fun requestMagicLink(@Body body: MagicLinkRequest): MagicLinkResponse
-    @POST("v1/auth/magic-link/verify") suspend fun verifyMagicLink(@Body body: MagicVerifyRequest): TokenPairDto
+    @POST("v1/auth/register/start") suspend fun registerStart(@Body body: RegisterStartRequest): ChallengeOptionsDto
+    @POST("v1/auth/register/finish") suspend fun registerFinish(@Body body: PasskeyCredentialFinishRequest): AuthResultWithRecoveryDto
+    @POST("v1/auth/login/start") suspend fun loginStart(@Body body: LoginStartRequest = LoginStartRequest()): ChallengeOptionsDto
+    @POST("v1/auth/login/finish") suspend fun loginFinish(@Body body: LoginFinishRequest): TokenPairDto
+    @POST("v1/auth/recover/start") suspend fun recoverStart(@Body body: RecoverStartRequest): RecoveryChallengeDto
+    @POST("v1/auth/recover/finish") suspend fun recoverFinish(@Body body: PasskeyCredentialFinishRequest): AuthResultWithRecoveryDto
     @POST("v1/auth/logout") suspend fun logout(@Body body: RefreshRequest)
 
     // signed in
@@ -37,11 +37,24 @@ interface RankZeroApi {
     @PUT("v1/me/title") suspend fun equipTitle(@Body body: EquipTitleRequest): EquipTitleResponse
     @PUT("v1/me/ai-tuning") suspend fun setAiTuning(@Body body: AiTuningRequest): AiTuningResponse
     @PUT("v1/me/ai-personal") suspend fun setAiPersonal(@Body body: AiTuningRequest): AiPersonalResponse
-    @POST("v1/me/password") suspend fun changeAccountPassword(@Body body: ChangeAccountPasswordRequest): TokenPairDto
-    @POST("v1/me/ownership-password") suspend fun changeOwnershipPassword(@Body body: ChangeOwnershipPasswordRequest): TokenPairDto
+
+    // account & security (passkeys, fresh re-auth, sessions, recovery key)
+    @POST("v1/me/reauth/start") suspend fun reauthStart(): ChallengeOptionsDto
+    @POST("v1/me/reauth/finish") suspend fun reauthFinish(@Body body: ReauthFinishRequest): ReauthGrantDto
+    @PUT("v1/me/username") suspend fun changeUsername(@Body body: ChangeUsernameRequest): ChangeUsernameResponse
+    @GET("v1/me/passkeys") suspend fun passkeys(): List<PasskeyInfoDto>
+    @POST("v1/me/passkeys/start") suspend fun addPasskeyStart(@Body body: ReauthTokenRequest): ChallengeOptionsDto
+    @POST("v1/me/passkeys/finish") suspend fun addPasskeyFinish(@Body body: PasskeyCredentialFinishRequest): PasskeyInfoDto
+    @DELETE("v1/me/passkeys/{id}") suspend fun removePasskey(@Path("id") id: String, @Header("x-reauth-token") reauthToken: String)
+    @GET("v1/me/sessions") suspend fun sessions(): List<ActiveSessionDto>
+    @DELETE("v1/me/sessions/{sessionId}") suspend fun revokeSession(@Path("sessionId") sessionId: String)
+    @POST("v1/me/sessions/revoke-others") suspend fun revokeOtherSessions(): RevokeOthersResponse
+    @GET("v1/me/recovery-key/status") suspend fun recoveryKeyStatus(): RecoveryKeyStatusDto
+    @POST("v1/me/recovery-key/confirm") suspend fun confirmRecoveryKey(): ConfirmRecoveryKeyResponse
+    @POST("v1/me/recovery-key/regenerate") suspend fun regenerateRecoveryKey(@Body body: ReauthTokenRequest): RegenerateRecoveryKeyResponse
+
     @GET("v1/me/export") suspend fun export(): ResponseBody
-    @POST("v1/me/delete") suspend fun deleteAccountWithPassword(@Body body: DeleteAccountRequest)
-    @DELETE("v1/me") suspend fun deleteAccount()
+    @DELETE("v1/me") suspend fun deleteAccount(@Header("x-reauth-token") reauthToken: String)
 
     // party (ADR-0014)
     @GET("v1/party") suspend fun party(): PartyResponse
@@ -64,4 +77,8 @@ interface AuthRefreshApi {
 }
 
 /** Supplied by the app module (from BuildConfig), so data has no build-type knowledge. */
-data class ApiConfig(val baseUrl: String, val enableHttpLogging: Boolean)
+data class ApiConfig(
+    val baseUrl: String,
+    val enableHttpLogging: Boolean,
+    val deviceName: String = "Android device",
+)

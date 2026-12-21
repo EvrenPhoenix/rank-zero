@@ -17,8 +17,8 @@ Versions are pinned in [`android/gradle/libs.versions.toml`](android/gradle/libs
 | Kotlin Standard Library & Compiler Runtime | Apache-2.0 | [JetBrains/kotlin](https://github.com/JetBrains/kotlin) |
 | `kotlinx.coroutines` | Apache-2.0 | [Kotlin/kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) |
 | `kotlinx.serialization` | Apache-2.0 | [Kotlin/kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) |
-| AndroidX Jetpack (`core-ktx`, `core-splashscreen`, `activity-compose`, `navigation-compose`, `lifecycle`, `compose-bom` / UI / Foundation / Material 3, `room`, `work`, `datastore`, `credentials`, `hilt`, `benchmark-macro-junit4`) | Apache-2.0 | [androidx/androidx](https://github.com/androidx/androidx) |
-| Google Identity (`googleid`) | Apache-2.0 | [Google Developers](https://developers.google.com/identity) |
+| AndroidX Jetpack (`core-ktx`, `core-splashscreen`, `activity-compose`, `navigation-compose`, `lifecycle`, `compose-bom` / UI / Foundation / Material 3, `room`, `work`, `datastore`, `credentials`, `biometric`, `hilt`, `benchmark-macro-junit4`) | Apache-2.0 | [androidx/androidx](https://github.com/androidx/androidx) |
+| ZXing Core (`com.google.zxing:core`) | Apache-2.0 | [zxing/zxing](https://github.com/zxing/zxing) |
 | Dagger Hilt | Apache-2.0 | [google/dagger](https://github.com/google/dagger) |
 | Retrofit | Apache-2.0 | [square/retrofit](https://github.com/square/retrofit) |
 | OkHttp | Apache-2.0 | [square/okhttp](https://github.com/square/okhttp) |
@@ -48,6 +48,7 @@ Versions are pinned in [`backend/package.json`](backend/package.json) and `backe
 |---|---|---|
 | `hono` | MIT | [honojs/hono](https://github.com/honojs/hono) |
 | `@hono/zod-openapi` | MIT | [honojs/middleware](https://github.com/honojs/middleware) |
+| `@simplewebauthn/server` | MIT | [MasterKale/SimpleWebAuthn](https://github.com/MasterKale/SimpleWebAuthn) |
 | `jose` | MIT | [panva/jose](https://github.com/panva/jose) |
 | `zod` | MIT | [colinhacks/zod](https://github.com/colinhacks/zod) |
 

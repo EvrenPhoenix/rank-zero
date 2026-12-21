@@ -12,10 +12,11 @@ function key(secret: string | undefined): Uint8Array {
 
 export async function signAccessToken(
   userId: string,
+  sessionId: string,
   secret: string | undefined,
   nowS = Math.floor(Date.now() / 1000),
 ) {
-  return new SignJWT({})
+  return new SignJWT({ sid: sessionId })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(userId)
     .setIssuer(ISSUER)
@@ -25,18 +26,23 @@ export async function signAccessToken(
     .sign(key(secret));
 }
 
-/** Returns the user id, or throws 401. */
-export async function verifyAccessToken(token: string, secret: string | undefined): Promise<string> {
+/** Returns `{ userId, sessionId }`, or throws 401. */
+export async function verifyAccessToken(
+  token: string,
+  secret: string | undefined,
+): Promise<{ userId: string; sessionId: string }> {
   try {
     const { payload } = await jwtVerify(token, key(secret), {
       issuer: ISSUER,
       audience: AUDIENCE,
       algorithms: ["HS256"],
     });
-    if (typeof payload.sub !== "string") throw new Error("no sub");
-    return payload.sub;
+    if (typeof payload.sub !== "string" || typeof payload.sid !== "string") {
+      throw new Error("missing claims");
+    }
+    return { userId: payload.sub, sessionId: payload.sid };
   } catch (e) {
     if (e instanceof AppError) throw e;
-    throw new AppError("unauthorized", "Session expired. Sign in again.");
+    throw new AppError("unauthorized", "Session expired. Please sign in again.");
   }
 }

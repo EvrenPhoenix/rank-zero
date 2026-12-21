@@ -38,28 +38,31 @@ function completeOps(q: Quest, rating = "okay", scale = 1) {
 }
 
 describe("onboarding", () => {
-  it("validates the profile: name rules, 13+ only, unique names", async () => {
+  it("validates the profile: name rules, locked username, 13+ only, unique names", async () => {
     const t = await signIn();
     const put = (body: object) => call("/v1/me/profile", { method: "PUT", token: t.accessToken, body });
     expect((await put({ username: "a", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
     expect((await put({ username: "bad_name", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
     expect((await put({ username: "SystemAdmin", avatarId: "a01", birthYear: 1990 })).status).toBe(400);
     expect(
-      (await put({ username: "youngOne", avatarId: "a01", birthYear: new Date().getUTCFullYear() - 10 })).status,
+      (await put({ username: t.username, avatarId: "a01", birthYear: new Date().getUTCFullYear() - 10 })).status,
     ).toBe(403);
-    expect((await put({ username: "okName", avatarId: "zz9", birthYear: 1990 })).status).toBe(400);
-    const name = `dup${crypto.randomUUID().slice(0, 6)}`;
-    expect((await put({ username: name, avatarId: "a02", birthYear: 1990 })).status).toBe(200);
+    expect((await put({ username: t.username, avatarId: "zz9", birthYear: 1990 })).status).toBe(400);
+    // Changing username via PUT /v1/me/profile is blocked; must use /v1/me/username with reauth
+    expect((await put({ username: "OtherValid", avatarId: "a02", birthYear: 1990 })).status).toBe(400);
+    expect((await put({ username: t.username, avatarId: "a02", birthYear: 1990 })).status).toBe(200);
     const other = await signIn();
+    expect((await call("/v1/auth/register/start", { body: { username: t.username.toUpperCase() } })).status).toBe(409);
+    // Also locked on /v1/me/profile for other users
     expect(
       (
         await call("/v1/me/profile", {
           method: "PUT",
           token: other.accessToken,
-          body: { username: name.toUpperCase(), avatarId: "a01", birthYear: 1990 },
+          body: { username: other.username, avatarId: "a01", birthYear: 1990 },
         })
       ).status,
-    ).toBe(409);
+    ).toBe(200);
   });
 
   it("settings need 2-6 training days, a real timezone and health-data consent", async () => {
@@ -508,7 +511,12 @@ describe("privacy", () => {
     expect(exp.body!.track_progress).toHaveLength(4);
     const me = (await call("/v1/me", { token: u.accessToken })).body!;
 
-    expect((await call("/v1/me", { method: "DELETE", token: u.accessToken })).status).toBe(204);
+    const { reauthWithPasskey } = await import("./helpers");
+    const delGrant = await reauthWithPasskey(u.accessToken, u.passkeyDevice, "delete_account");
+    expect(
+      (await call("/v1/me", { method: "DELETE", token: u.accessToken, headers: { "x-reauth-token": delGrant } }))
+        .status,
+    ).toBe(204);
     expect((await call("/v1/me", { token: u.accessToken })).status).toBe(401);
     expect((await call("/v1/auth/refresh", { body: { refreshToken: u.refreshToken } })).status).toBe(401);
 

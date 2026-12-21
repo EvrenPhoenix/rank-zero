@@ -172,7 +172,12 @@ describe("parties", () => {
     const exported = await call("/v1/me/export", { token: member.accessToken });
     expect(exported.body!.party_members).toHaveLength(1);
 
-    expect((await call("/v1/me", { method: "DELETE", token: leader.accessToken })).status).toBe(204);
+    const { reauthWithPasskey } = await import("./helpers");
+    const delGrant = await reauthWithPasskey(leader.accessToken, leader.passkeyDevice, "delete_account");
+    expect(
+      (await call("/v1/me", { method: "DELETE", token: leader.accessToken, headers: { "x-reauth-token": delGrant } }))
+        .status,
+    ).toBe(204);
     const seen = await getParty(member.accessToken);
     expect(seen!.members).toHaveLength(1);
     expect(seen!.members[0]!.role).toBe("leader");

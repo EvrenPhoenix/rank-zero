@@ -16,8 +16,11 @@ import javax.inject.Singleton
 enum class SessionState { UNKNOWN, SIGNED_OUT, SIGNED_IN }
 
 /**
- * Access token in memory only; refresh token encrypted at rest. Refreshes are
- * serialized (refresh tokens are single-use on the server).
+ * Access token in memory only; refresh token encrypted at rest via Android Keystore.
+ * Refreshes are serialised (refresh tokens are single-use on the server).
+ *
+ * [pendingRecoveryKey] holds a newly issued or regenerated 32-character recovery key in memory
+ * ONLY until the user saves and confirms it. It is never written to disk, logs, or backups.
  */
 @Singleton
 class SessionManager @Inject constructor(
@@ -29,7 +32,23 @@ class SessionManager @Inject constructor(
     private val _state = MutableStateFlow(SessionState.UNKNOWN)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
+    private val _pendingRecoveryKey = MutableStateFlow<String?>(null)
+    val pendingRecoveryKey: StateFlow<String?> = _pendingRecoveryKey.asStateFlow()
+
+    private val _pendingRecoveryIsOnboarding = MutableStateFlow(false)
+    val pendingRecoveryIsOnboarding: StateFlow<Boolean> = _pendingRecoveryIsOnboarding.asStateFlow()
+
     fun currentAccessToken(): String? = accessToken
+
+    fun presentRecoveryKey(formattedKey: String, isOnboarding: Boolean) {
+        _pendingRecoveryIsOnboarding.value = isOnboarding
+        _pendingRecoveryKey.value = formattedKey
+    }
+
+    fun clearPendingRecoveryKey() {
+        _pendingRecoveryKey.value = null
+        _pendingRecoveryIsOnboarding.value = false
+    }
 
     suspend fun restore() {
         _state.value = if (store.readRefreshToken() != null) SessionState.SIGNED_IN else SessionState.SIGNED_OUT
@@ -71,6 +90,8 @@ class SessionManager @Inject constructor(
 
     private suspend fun signOutLocked(): String? {
         accessToken = null
+        _pendingRecoveryKey.value = null
+        _pendingRecoveryIsOnboarding.value = false
         store.writeRefreshToken(null)
         _state.value = SessionState.SIGNED_OUT
         return null

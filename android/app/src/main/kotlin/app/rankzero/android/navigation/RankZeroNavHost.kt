@@ -45,7 +45,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.rankzero.android.R
-import app.rankzero.android.feature.auth.SignInScreen
+import app.rankzero.android.feature.auth.AuthFlowScreen
+import app.rankzero.android.feature.auth.BiometricLockGate
+import app.rankzero.android.feature.auth.RecoveryKeyScreen
 import app.rankzero.android.feature.awakening.AwakeningScreen
 import app.rankzero.android.feature.celebration.CelebrationOverlay
 import app.rankzero.android.feature.checkin.CheckinScreen
@@ -79,35 +81,48 @@ fun RankZeroRoot(vm: RootViewModel = hiltViewModel()) {
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val askDayStart by vm.askDayStart.collectAsStateWithLifecycle()
     val day by vm.day.collectAsStateWithLifecycle()
+    val locked by vm.locked.collectAsStateWithLifecycle()
+    val recoveryKey by vm.pendingRecoveryKey.collectAsStateWithLifecycle()
+    val recoveryOnboarding by vm.pendingRecoveryIsOnboarding.collectAsStateWithLifecycle()
+    val currentUsername by vm.currentUsername.collectAsStateWithLifecycle()
     var introSeen by rememberSaveable { mutableStateOf(false) }
     val activity = LocalActivity.current
-    // "No" to the System closes the app (and takes it out of Recents), as if it had never opened.
     val close: () -> Unit = { activity?.finishAndRemoveTask() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onForeground() }
-    // Until the stored day is read, Home waits behind the boot screen rather than flashing.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onBackground() }
     val dayStartPending = destination == Destination.MAIN && askDayStart == null
     val dayStartShown = destination == Destination.MAIN && askDayStart == true
 
-    // While the daily question or a notice is up, a screen reader can't wander onto the screen beneath.
-    val covered = dayStartShown || celebration != null
+    val showLock = locked && destination != Destination.SIGNED_OUT && destination != Destination.RECOVERY_KEY
+    val covered = dayStartShown || celebration != null || showLock
 
     Box(Modifier.fillMaxSize().systemBackdrop()) {
         Box(Modifier.fillMaxSize().then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)) {
             when (destination) {
                 Destination.LOADING -> BootScreen()
                 Destination.SIGNED_OUT ->
-                    if (!introSeen) IntroScreen(onAccept = vm::acceptDay, onBegin = { introSeen = true }, onClose = close) else SignInScreen()
+                    if (!introSeen) IntroScreen(onAccept = vm::acceptDay, onBegin = { introSeen = true }, onClose = close) else AuthFlowScreen()
+                Destination.RECOVERY_KEY -> recoveryKey?.let { key ->
+                    RecoveryKeyScreen(
+                        formattedKey = key,
+                        username = currentUsername,
+                        isOnboarding = recoveryOnboarding,
+                        onContinue = vm::confirmRecoveryKeySaved,
+                    )
+                } ?: BootScreen()
                 Destination.OFFLINE_SETUP -> OfflineSetup(onRetry = vm::reload)
                 Destination.ONBOARDING -> OnboardingScreen()
                 Destination.AWAKENING -> AwakeningScreen()
                 Destination.MAIN -> if (dayStartPending) BootScreen() else MainScaffold()
             }
         }
-        // Home loads beneath the daily question, so Yes reveals it at once.
         AnimatedVisibility(dayStartShown, enter = EnterTransition.None, exit = fadeOut(tween(DAY_START_FADE_MS))) {
             DayStartPrompt(date = friendlyDate(day.toString()), onYes = vm::acceptDay, onClose = close)
         }
-        if (!dayStartShown) celebration?.let { CelebrationOverlay(it, onDismiss = { vm.dismissCelebration(it.id) }, onEquipTitle = vm::equipTitle) }
+        if (!dayStartShown && !showLock) celebration?.let { CelebrationOverlay(it, onDismiss = { vm.dismissCelebration(it.id) }, onEquipTitle = vm::equipTitle) }
+        if (showLock) {
+            BiometricLockGate(onUnlocked = vm::unlockApp)
+        }
     }
 }
 

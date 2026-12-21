@@ -48,6 +48,15 @@ object DataModule {
     private fun baseClient(config: ApiConfig) = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val cleanDevice = config.deviceName.filter { it.code in 0x20..0x7e }.trim().take(80)
+            val req = if (cleanDevice.isNotEmpty() && chain.request().header("x-device-name") == null) {
+                chain.request().newBuilder().header("x-device-name", cleanDevice).build()
+            } else {
+                chain.request()
+            }
+            chain.proceed(req)
+        }
         .apply {
             if (config.enableHttpLogging) {
                 // BASIC never logs headers or bodies, so tokens and health data stay out of logcat.
@@ -104,4 +113,5 @@ object DataModule {
 abstract class DataBindings {
     @Binds abstract fun tokenStore(impl: KeystoreTokenStore): TokenStore
     @Binds abstract fun syncScheduler(impl: WorkManagerSyncScheduler): SyncScheduler
+    @Binds abstract fun appLockPreferences(impl: app.rankzero.core.data.system.AppLockStore): app.rankzero.core.data.system.AppLockPreferences
 }

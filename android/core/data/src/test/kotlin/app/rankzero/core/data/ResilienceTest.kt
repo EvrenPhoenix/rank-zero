@@ -32,9 +32,12 @@ class ErrorMessageTest {
 
     @Test
     fun `falls back cleanly on non-JSON, blank message, or network error`() {
-        assertThat(httpError(502, "<html>Bad Gateway</html>").userMessage()).isEqualTo("Server error (502)")
-        assertThat(httpError(400, """{"error":{"message":"   "}}""").userMessage()).isEqualTo("Server error (400)")
-        assertThat(IOException("timeout").userMessage()).isEqualTo("No connection. Try again when you're online.")
+        assertThat(httpError(502, "<html>Bad Gateway</html>").userMessage())
+            .isEqualTo("We couldn't complete that right now (error 502). Please try again.")
+        assertThat(httpError(400, """{"error":{"message":"   "}}""").userMessage())
+            .isEqualTo("We couldn't complete that right now (error 400). Please try again.")
+        assertThat(IOException("timeout").userMessage())
+            .isEqualTo("No connection. Please check your internet and try again.")
     }
 }
 
@@ -66,11 +69,11 @@ class TokenAuthenticatorTest {
             object : AuthRefreshApi {
                 override suspend fun refresh(body: RefreshRequest): TokenPairDto {
                     refreshes++
-                    return TokenPairDto("fresh-token", "r2", 900, false)
+                    return TokenPairDto("fresh-token", "r2", 900, sessionId = "s2", isNewUser = false)
                 }
             },
         )
-        session.onSignedIn(TokenPairDto("stale-token", "r1", 900, false))
+        session.onSignedIn(TokenPairDto("stale-token", "r1", 900, sessionId = "s1", isNewUser = false))
         val authenticator = TokenAuthenticator(session)
 
         val afterRedirect = response(401, "stale-token", prior = response(307, "stale-token"))

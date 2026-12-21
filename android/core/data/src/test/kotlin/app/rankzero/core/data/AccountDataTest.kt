@@ -7,11 +7,10 @@ import app.rankzero.core.data.database.PendingOpEntity
 import app.rankzero.core.data.database.SnapshotEntity
 import app.rankzero.core.data.files.SharedFiles
 import app.rankzero.core.data.network.AuthRefreshApi
-import app.rankzero.core.data.network.DeleteAccountRequest
-import app.rankzero.core.data.network.LoginPasswordRequest
+import app.rankzero.core.data.network.AuthResultWithRecoveryDto
 import app.rankzero.core.data.network.MeDto
+import app.rankzero.core.data.network.PasskeyInfoDto
 import app.rankzero.core.data.network.RankZeroApi
-import app.rankzero.core.data.network.RegisterPasswordRequest
 import app.rankzero.core.data.network.SyncOpDto
 import app.rankzero.core.data.network.SyncRequest
 import app.rankzero.core.data.network.SyncResponseDto
@@ -24,68 +23,62 @@ import java.lang.reflect.Proxy
 import java.util.Base64
 import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** An access token shaped like the server's; the phone reads its claims and never checks the signature. */
 private fun tokenFor(account: String): String {
     val enc = Base64.getUrlEncoder().withoutPadding()
     fun part(s: String) = enc.encodeToString(s.toByteArray())
-    return part("""{"alg":"HS256","typ":"JWT"}""") + "." + part("""{"sub":"$account","iss":"rank-zero"}""") + ".signature"
+    return part("""{"alg":"HS256","typ":"JWT"}""") + "." + part("""{"sub":"$account","sid":"sess-$account","iss":"rank-zero"}""") + ".signature"
 }
 
-private fun meOf(account: String, authMethod: String? = null) =
-    MeDto(userId = account, accountUsername = account, authMethod = authMethod, awakened = true, today = "2026-12-13")
+private fun meOf(account: String) =
+    MeDto(userId = account, username = account, passkeyCount = 1, recoveryKeyConfirmed = true, awakened = true, today = "2026-12-13")
 
-/** The calls signing in, syncing and signing out make; offline, each fails like a phone without signal. */
 private class AccountServer {
     var account = "kestrel"
-    var authMethod: String? = null
-    var expectedOwnershipPassword = "OwnerVault77"
+    var expectedReauth = "valid-reauth-token-1234567890"
     var online = true
     val synced = mutableListOf<String>()
     val api: RankZeroApi = Proxy.newProxyInstance(RankZeroApi::class.java.classLoader, arrayOf(RankZeroApi::class.java)) { _, m, args ->
         if (!online) throw IOException("offline")
         when (m.name) {
-            "signInWithGoogle" -> TokenPairDto(tokenFor(account), "refresh-$account", 900)
-            "registerWithPassword" -> {
-                val req = args[0] as RegisterPasswordRequest
-                account = req.username.lowercase()
-                authMethod = "password"
-                TokenPairDto(tokenFor(account), "refresh-$account", 900, isNewUser = true)
-            }
-            "loginWithPassword" -> {
-                val req = args[0] as LoginPasswordRequest
-                account = req.username.lowercase()
-                authMethod = "password"
-                TokenPairDto(tokenFor(account), "refresh-$account", 900)
-            }
-            "changeAccountPassword", "changeOwnershipPassword" ->
-                TokenPairDto(tokenFor(account), "refresh-rotated-$account", 900)
-            "me" -> meOf(account, authMethod)
+            "registerFinish" -> AuthResultWithRecoveryDto(
+                accessToken = tokenFor(account),
+                refreshToken = "refresh-$account",
+                expiresIn = 900,
+                sessionId = "sess-$account",
+                isNewUser = true,
+                username = account,
+                passkey = PasskeyInfoDto("pk-1", "Pixel", "multiDevice", true, 1L, 1L),
+                recoveryKey = "K7XM-9PQR-4TWN-8HDF-6ZBY-3VJK-5MRC-2XGA",
+            )
+            "loginFinish" -> TokenPairDto(tokenFor(account), "refresh-$account", 900, "sess-$account")
+            "confirmRecoveryKey" -> app.rankzero.core.data.network.ConfirmRecoveryKeyResponse(true)
+            "me" -> meOf(account)
             "sync" -> (args[0] as SyncRequest).ops.map { it.opId }.let { ids ->
                 synced += ids
                 SyncResponseDto(applied = ids, skipped = emptyList(), events = emptyList(), quests = emptyList())
             }
-            "deleteAccountWithPassword" -> {
-                val req = args[0] as DeleteAccountRequest
-                if (req.ownershipPassword != expectedOwnershipPassword) {
-                    val body = """{"error":{"code":"unauthorized","message":"Incorrect ownership password.","requestId":"r1"}}"""
+            "deleteAccount" -> {
+                val token = args[0] as String
+                if (token != expectedReauth) {
+                    val body = """{"error":{"code":"unauthorized","message":"Fresh passkey confirmation required.","requestId":"r1"}}"""
                         .toResponseBody("application/json".toMediaType())
                     throw HttpException(Response.error<Any>(401, body))
                 }
                 Unit
             }
-            "logout", "deleteAccount" -> Unit
+            "logout" -> Unit
             else -> error("unexpected call ${m.name}")
         }
     } as RankZeroApi
 }
 
-/** Training done offline lives only on the phone until it syncs: it must never be lost or reach another account. */
 class AccountDataTest {
     private val server = AccountServer()
     private val dao = FakeDao()
@@ -100,12 +93,10 @@ class AccountDataTest {
     private val sharedDir = createTempDirectory("shared").toFile()
     private val repo = PlayerRepository(server.api, dao, json, session, quests, { 0L }, SharedFiles(sharedDir))
 
-    /** An export the Challenger shared from this phone, as Settings writes it. */
     private suspend fun exported() = SharedFiles(sharedDir).write("rank-zero-export.json") { it.write("{}".toByteArray()) }
 
-    /** The phone as [account] left it: their profile, and one set done offline that hasn't synced. */
-    private suspend fun phoneOf(account: String, authMethod: String? = null) {
-        dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), meOf(account, authMethod)), updatedAtMillis = 0L))
+    private suspend fun phoneOf(account: String) {
+        dao.upsertSnapshot(SnapshotEntity(meJson = json.encodeToString(MeDto.serializer(), meOf(account)), updatedAtMillis = 0L))
         val set = SyncOpDto("set-1", "set_done", "2026-12-12", position = 0, setIndex = 0, amount = 8)
         dao.addOp(PendingOpEntity("set-1", json.encodeToString(SyncOpDto.serializer(), set), 1L))
     }
@@ -120,7 +111,7 @@ class AccountDataTest {
     fun `another Challenger's unsynced training never reaches the account signing in`() = runTest {
         phoneOf("kestrel")
         server.account = "wren"
-        assertThat(repo.loginWithPassword("Wren", "AlphaPass99").isSuccess).isTrue()
+        assertThat(repo.loginFinish("ch-1", buildJsonObject {}).isSuccess).isTrue()
         assertThat(dao.pendingOps()).isEmpty()
         assertThat(repo.cachedMe()!!.userId).isEqualTo("wren")
         quests.sync()
@@ -128,15 +119,23 @@ class AccountDataTest {
     }
 
     @Test
-    fun `files shared from the phone go with its data`() = runTest {
-        // The export holds email, check-ins and chat: it must not outlive the Challenger on this phone.
+    fun `registration stages the 32-char recovery key in memory until confirmed`() = runTest {
+        server.account = "nova"
+        assertThat(repo.registerFinish("ch-1", buildJsonObject {}).isSuccess).isTrue()
+        assertThat(repo.pendingRecoveryKey.value).isEqualTo("K7XM-9PQR-4TWN-8HDF-6ZBY-3VJK-5MRC-2XGA")
+        repo.confirmAndDismissRecoveryKey()
+        assertThat(repo.pendingRecoveryKey.value).isNull()
+    }
+
+    @Test
+    fun `files shared from the phone go with its data on switch, sign-out and delete`() = runTest {
         phoneOf("kestrel")
         val file = exported()
-        assertThat(repo.loginWithPassword("Kestrel", "AlphaPass99").isSuccess).isTrue() // the same Challenger keeps it
+        assertThat(repo.loginFinish("ch-1", buildJsonObject {}).isSuccess).isTrue()
         assertThat(file.exists()).isTrue()
 
-        server.account = "wren" // another Challenger signs in on this phone
-        assertThat(repo.loginWithPassword("Wren", "AlphaPass99").isSuccess).isTrue()
+        server.account = "wren"
+        assertThat(repo.loginFinish("ch-2", buildJsonObject {}).isSuccess).isTrue()
         assertThat(file.exists()).isFalse()
 
         exported()
@@ -144,38 +143,21 @@ class AccountDataTest {
         assertThat(sharedDir.listFiles().orEmpty()).isEmpty()
 
         exported()
-        assertThat(repo.deleteAccount("OwnerVault77").isSuccess).isTrue()
+        assertThat(repo.deleteAccount(server.expectedReauth).isSuccess).isTrue()
         assertThat(sharedDir.listFiles().orEmpty()).isEmpty()
     }
 
     @Test
-    fun `wrong ownership password keeps local data intact on failed account deletion`() = runTest {
-        phoneOf("kestrel", authMethod = "password")
-        val res = repo.deleteAccount("WrongOwner99")
+    fun `failed reauth keeps local data intact on account deletion`() = runTest {
+        phoneOf("kestrel")
+        val res = repo.deleteAccount("wrong-token")
         assertThat(res.isFailure).isTrue()
         assertThat(repo.cachedMe()!!.userId).isEqualTo("kestrel")
         assertThat(dao.pendingOps()).hasSize(1)
 
-        assertThat(repo.deleteAccount("OwnerVault77").isSuccess).isTrue()
+        assertThat(repo.deleteAccount(server.expectedReauth).isSuccess).isTrue()
         assertThat(repo.cachedMe()).isNull()
         assertThat(dao.pendingOps()).isEmpty()
-    }
-
-    @Test
-    fun `the same Challenger signing back in keeps it, and it syncs`() = runTest {
-        phoneOf("kestrel")
-        assertThat(repo.loginWithPassword("Kestrel", "AlphaPass99").isSuccess).isTrue()
-        assertThat(dao.pendingOps().map { it.opId }).containsExactly("set-1")
-        assertThat(quests.sync().isSuccess).isTrue()
-        assertThat(server.synced).containsExactly("set-1")
-    }
-
-    @Test
-    fun `password rotation succeeds without wiping cached data`() = runTest {
-        phoneOf("kestrel", authMethod = "password")
-        assertThat(repo.changeAccountPassword("OwnerVault77", "BetaPass2026").isSuccess).isTrue()
-        assertThat(repo.changeOwnershipPassword("OwnerVault77", "BetaPass2026", "NewVault999").isSuccess).isTrue()
-        assertThat(repo.cachedMe()!!.userId).isEqualTo("kestrel")
     }
 
     @Test

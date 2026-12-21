@@ -219,80 +219,25 @@ fun RzTextField(
     )
 }
 
-/**
- * Password field in the Obsidian style with an accessible show/hide toggle button.
- */
-@Composable
-fun RzPasswordField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    visible: Boolean,
-    onToggleVisible: () -> Unit,
-    showLabel: String,
-    hideLabel: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    isError: Boolean = false,
-    supportingText: String? = null,
-    supportingTextColor: Color? = null,
-    keyboardOptions: KeyboardOptions = KeyboardOptions(
-        keyboardType = KeyboardType.Password,
-        autoCorrectEnabled = false,
-    ),
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-) {
-    RzTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = label,
-        modifier = modifier,
-        singleLine = true,
-        enabled = enabled,
-        isError = isError,
-        supportingText = supportingText,
-        supportingTextColor = supportingTextColor,
-        visualTransformation = if (visible) {
-            androidx.compose.ui.text.input.VisualTransformation.None
-        } else {
-            androidx.compose.ui.text.input.PasswordVisualTransformation()
-        },
-        trailingIcon = {
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onToggleVisible)
-                    .semantics { contentDescription = if (visible) hideLabel else showLabel },
-                contentAlignment = Alignment.Center,
-            ) {
-                RzIconView(
-                    icon = if (visible) RzIcon.EYE_OFF else RzIcon.EYE,
-                    tint = if (visible) RzColors.Cyan else RzColors.TextMuted,
-                    size = 20.dp,
-                )
-            }
-        },
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-    )
+/** Simple line icons drawn directly (zero icon-font bloat). */
+enum class RzIcon {
+    TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, CROSS, FLAME, MORE, INFO,
+    CHEVRON, SEND, EYE, EYE_OFF, KEY, SHIELD, COPY, DOWNLOAD, UPLOAD, QR, LOCK, DEVICE, WARNING, REFRESH,
 }
-
-/** Simple line icons for navigation (drawn, no icon font needed). */
-enum class RzIcon { TODAY, STATUS, PARTY, TITLES, SETTINGS, BACK, CHECK, FLAME, MORE, INFO, CHEVRON, SEND, EYE, EYE_OFF }
 
 @Composable
 fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
     Canvas(modifier.size(size)) {
         val s = this.size.minDimension
         val st = Stroke(width = s * 0.09f, cap = StrokeCap.Round)
+        val roundSt = Stroke(width = s * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (icon) {
             RzIcon.TODAY -> { // today's quest: a quest-marker diamond with a solid core
                 val outer = Path().apply { moveTo(s * 0.5f, s * 0.08f); lineTo(s * 0.92f, s * 0.5f); lineTo(s * 0.5f, s * 0.92f); lineTo(s * 0.08f, s * 0.5f); close() }
                 drawPath(outer, tint, style = Stroke(st.width, join = StrokeJoin.Round))
                 val core = Path().apply { moveTo(s * 0.5f, s * 0.32f); lineTo(s * 0.68f, s * 0.5f); lineTo(s * 0.5f, s * 0.68f); lineTo(s * 0.32f, s * 0.5f); close() }
                 drawPath(core, tint, style = Fill)
-                drawPath(core, tint, style = Stroke(st.width * 0.6f, join = StrokeJoin.Round)) // soften the core's points
+                drawPath(core, tint, style = Stroke(st.width * 0.6f, join = StrokeJoin.Round))
             }
             RzIcon.STATUS -> { // bars
                 listOf(0.25f to 0.55f, 0.5f to 0.3f, 0.75f to 0.12f).forEach { (x, top) -> drawLine(tint, Offset(s * x, s * 0.88f), Offset(s * x, s * top), st.width, StrokeCap.Round) }
@@ -302,20 +247,14 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
                 drawCircle(tint, s * 0.09f, Offset(s * 0.19f, s * 0.4f))
                 drawCircle(tint, s * 0.09f, Offset(s * 0.81f, s * 0.4f))
                 drawArc(tint, 195f, 150f, false, Offset(s * 0.27f, s * 0.54f), Size(s * 0.46f, s * 0.46f), style = st)
-                // the side shoulders show only their outer halves, so they sit behind the leader's
                 drawArc(tint, 190f, 75f, false, Offset(s * 0.02f, s * 0.6f), Size(s * 0.34f, s * 0.34f), style = st)
                 drawArc(tint, 275f, 75f, false, Offset(s * 0.64f, s * 0.6f), Size(s * 0.34f, s * 0.34f), style = st)
             }
             RzIcon.TITLES -> { // a crown with jewelled tips, on its band
                 val crown = Path().apply {
-                    moveTo(s * 0.16f, s * 0.7f)
-                    lineTo(s * 0.18f, s * 0.32f)
-                    lineTo(s * 0.36f, s * 0.5f)
-                    lineTo(s * 0.5f, s * 0.24f)
-                    lineTo(s * 0.64f, s * 0.5f)
-                    lineTo(s * 0.82f, s * 0.32f)
-                    lineTo(s * 0.84f, s * 0.7f)
-                    close()
+                    moveTo(s * 0.16f, s * 0.7f); lineTo(s * 0.18f, s * 0.32f); lineTo(s * 0.36f, s * 0.5f)
+                    lineTo(s * 0.5f, s * 0.24f); lineTo(s * 0.64f, s * 0.5f); lineTo(s * 0.82f, s * 0.32f)
+                    lineTo(s * 0.84f, s * 0.7f); close()
                 }
                 drawPath(crown, tint, style = Stroke(st.width, join = StrokeJoin.Round))
                 listOf(0.18f to 0.24f, 0.5f to 0.15f, 0.82f to 0.24f).forEach { (x, y) -> drawCircle(tint, s * 0.06f, Offset(s * x, s * y)) }
@@ -329,10 +268,8 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
                     val a = Math.toRadians(i * 360.0 / teeth - 90.0)
                     val w = Math.toRadians(11.0)
                     fun pt(angle: Double, r: Float) = Offset(c + (cos(angle) * r * s).toFloat(), c + (sin(angle) * r * s).toFloat())
-                    val p1 = pt(a - w * 1.5, 0.31f)
-                    val p2 = pt(a - w * 0.8, 0.43f)
-                    val p3 = pt(a + w * 0.8, 0.43f)
-                    val p4 = pt(a + w * 1.5, 0.31f)
+                    val p1 = pt(a - w * 1.5, 0.31f); val p2 = pt(a - w * 0.8, 0.43f)
+                    val p3 = pt(a + w * 0.8, 0.43f); val p4 = pt(a + w * 1.5, 0.31f)
                     if (i == 0) gear.moveTo(p1.x, p1.y) else gear.lineTo(p1.x, p1.y)
                     gear.lineTo(p2.x, p2.y); gear.lineTo(p3.x, p3.y); gear.lineTo(p4.x, p4.y)
                 }
@@ -341,24 +278,24 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
                 drawCircle(tint, s * 0.12f, Offset(c, c), style = Stroke(st.width * 0.9f))
             }
             RzIcon.BACK -> drawPath(Path().apply { moveTo(s * 0.62f, s * 0.2f); lineTo(s * 0.32f, s / 2); lineTo(s * 0.62f, s * 0.8f) }, tint, style = st)
-            RzIcon.MORE -> listOf(0.22f, 0.5f, 0.78f).forEach { y -> drawCircle(tint, s * 0.08f, Offset(s / 2, s * y)) } // options: three dots
-            RzIcon.INFO -> { // "about this": an i in a fine ring
+            RzIcon.MORE -> listOf(0.22f, 0.5f, 0.78f).forEach { y -> drawCircle(tint, s * 0.08f, Offset(s / 2, s * y)) }
+            RzIcon.INFO -> {
                 drawCircle(tint, s * 0.42f, Offset(s / 2, s / 2), style = Stroke(s * 0.075f))
                 drawCircle(tint, s * 0.065f, Offset(s / 2, s * 0.3f))
                 drawLine(tint, Offset(s / 2, s * 0.46f), Offset(s / 2, s * 0.72f), s * 0.1f, StrokeCap.Round)
             }
-            RzIcon.CHEVRON -> drawPath( // "opens something": a soft chevron pointing on
+            RzIcon.CHEVRON -> drawPath(
                 Path().apply { moveTo(s * 0.38f, s * 0.22f); lineTo(s * 0.64f, s * 0.5f); lineTo(s * 0.38f, s * 0.78f) },
                 tint,
-                style = Stroke(st.width, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = roundSt,
             )
-            RzIcon.SEND -> drawPath( // send: an arrow going up, like a message rising into the chat
+            RzIcon.SEND -> drawPath(
                 Path().apply {
                     moveTo(s * 0.5f, s * 0.8f); lineTo(s * 0.5f, s * 0.22f)
                     moveTo(s * 0.26f, s * 0.44f); lineTo(s * 0.5f, s * 0.2f); lineTo(s * 0.74f, s * 0.44f)
                 },
                 tint,
-                style = Stroke(s * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = roundSt,
             )
             RzIcon.EYE, RzIcon.EYE_OFF -> {
                 val eye = Path().apply {
@@ -367,14 +304,87 @@ fun RzIconView(icon: RzIcon, tint: Color, modifier: Modifier = Modifier, size: D
                     quadraticTo(s * 0.5f, s * 0.88f, s * 0.08f, s * 0.5f)
                     close()
                 }
-                drawPath(eye, tint, style = Stroke(st.width * 0.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(tint, s * 0.12f, Offset(s * 0.5f, s * 0.5f), style = Stroke(st.width * 0.9f))
+                drawPath(eye, tint, style = roundSt)
+                drawCircle(tint, s * 0.12f, Offset(s * 0.5f, s * 0.5f), style = roundSt)
                 if (icon == RzIcon.EYE_OFF) {
                     drawLine(tint, Offset(s * 0.18f, s * 0.18f), Offset(s * 0.82f, s * 0.82f), st.width * 0.9f, StrokeCap.Round)
                 }
             }
             RzIcon.CHECK -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.52f); lineTo(s * 0.42f, s * 0.74f); lineTo(s * 0.82f, s * 0.28f) }, tint, style = st)
-            RzIcon.FLAME -> { // streak: a soft, rounded flame
+            RzIcon.CROSS -> {
+                drawLine(tint, Offset(s * 0.24f, s * 0.24f), Offset(s * 0.76f, s * 0.76f), st.width, StrokeCap.Round)
+                drawLine(tint, Offset(s * 0.76f, s * 0.24f), Offset(s * 0.24f, s * 0.76f), st.width, StrokeCap.Round)
+            }
+            RzIcon.KEY -> {
+                drawCircle(tint, s * 0.22f, Offset(s * 0.3f, s * 0.5f), style = roundSt)
+                drawLine(tint, Offset(s * 0.52f, s * 0.5f), Offset(s * 0.9f, s * 0.5f), st.width, StrokeCap.Round)
+                drawLine(tint, Offset(s * 0.74f, s * 0.5f), Offset(s * 0.74f, s * 0.68f), st.width, StrokeCap.Round)
+                drawLine(tint, Offset(s * 0.88f, s * 0.5f), Offset(s * 0.88f, s * 0.65f), st.width, StrokeCap.Round)
+            }
+            RzIcon.SHIELD -> {
+                val shield = Path().apply {
+                    moveTo(s * 0.5f, s * 0.1f)
+                    lineTo(s * 0.84f, s * 0.24f)
+                    lineTo(s * 0.84f, s * 0.5f)
+                    cubicTo(s * 0.84f, s * 0.72f, s * 0.68f, s * 0.85f, s * 0.5f, s * 0.92f)
+                    cubicTo(s * 0.32f, s * 0.85f, s * 0.16f, s * 0.72f, s * 0.16f, s * 0.5f)
+                    lineTo(s * 0.16f, s * 0.24f)
+                    close()
+                }
+                drawPath(shield, tint, style = roundSt)
+                drawPath(Path().apply { moveTo(s * 0.36f, s * 0.51f); lineTo(s * 0.46f, s * 0.61f); lineTo(s * 0.65f, s * 0.41f) }, tint, style = roundSt)
+            }
+            RzIcon.COPY -> {
+                drawRoundRect(tint, Offset(s * 0.34f, s * 0.32f), Size(s * 0.48f, s * 0.54f), androidx.compose.ui.geometry.CornerRadius(s * 0.08f), style = roundSt)
+                drawPath(
+                    Path().apply {
+                        moveTo(s * 0.64f, s * 0.22f); lineTo(s * 0.64f, s * 0.14f)
+                        lineTo(s * 0.18f, s * 0.14f); lineTo(s * 0.18f, s * 0.68f); lineTo(s * 0.26f, s * 0.68f)
+                    },
+                    tint,
+                    style = roundSt,
+                )
+            }
+            RzIcon.DOWNLOAD -> {
+                drawLine(tint, Offset(s * 0.5f, s * 0.16f), Offset(s * 0.5f, s * 0.64f), st.width, StrokeCap.Round)
+                drawPath(Path().apply { moveTo(s * 0.3f, s * 0.46f); lineTo(s * 0.5f, s * 0.66f); lineTo(s * 0.7f, s * 0.46f) }, tint, style = roundSt)
+                drawPath(Path().apply { moveTo(s * 0.18f, s * 0.72f); lineTo(s * 0.18f, s * 0.84f); lineTo(s * 0.82f, s * 0.84f); lineTo(s * 0.82f, s * 0.72f) }, tint, style = roundSt)
+            }
+            RzIcon.UPLOAD -> {
+                drawLine(tint, Offset(s * 0.5f, s * 0.66f), Offset(s * 0.5f, s * 0.18f), st.width, StrokeCap.Round)
+                drawPath(Path().apply { moveTo(s * 0.3f, s * 0.36f); lineTo(s * 0.5f, s * 0.16f); lineTo(s * 0.7f, s * 0.36f) }, tint, style = roundSt)
+                drawPath(Path().apply { moveTo(s * 0.18f, s * 0.72f); lineTo(s * 0.18f, s * 0.84f); lineTo(s * 0.82f, s * 0.84f); lineTo(s * 0.82f, s * 0.72f) }, tint, style = roundSt)
+            }
+            RzIcon.QR -> {
+                val r = androidx.compose.ui.geometry.CornerRadius(s * 0.04f)
+                drawRoundRect(tint, Offset(s * 0.14f, s * 0.14f), Size(s * 0.28f, s * 0.28f), r, style = roundSt)
+                drawRoundRect(tint, Offset(s * 0.58f, s * 0.14f), Size(s * 0.28f, s * 0.28f), r, style = roundSt)
+                drawRoundRect(tint, Offset(s * 0.14f, s * 0.58f), Size(s * 0.28f, s * 0.28f), r, style = roundSt)
+                drawRect(tint, Offset(s * 0.58f, s * 0.58f), Size(s * 0.12f, s * 0.12f))
+                drawRect(tint, Offset(s * 0.74f, s * 0.74f), Size(s * 0.12f, s * 0.12f))
+                drawRect(tint, Offset(s * 0.74f, s * 0.58f), Size(s * 0.12f, s * 0.06f))
+                drawRect(tint, Offset(s * 0.58f, s * 0.74f), Size(s * 0.06f, s * 0.12f))
+            }
+            RzIcon.LOCK -> {
+                drawRoundRect(tint, Offset(s * 0.2f, s * 0.44f), Size(s * 0.6f, s * 0.42f), androidx.compose.ui.geometry.CornerRadius(s * 0.09f), style = roundSt)
+                drawArc(tint, 180f, 180f, false, Offset(s * 0.31f, s * 0.16f), Size(s * 0.38f, s * 0.46f), style = roundSt)
+                drawCircle(tint, s * 0.06f, Offset(s * 0.5f, s * 0.64f))
+            }
+            RzIcon.DEVICE -> {
+                drawRoundRect(tint, Offset(s * 0.26f, s * 0.12f), Size(s * 0.48f, s * 0.76f), androidx.compose.ui.geometry.CornerRadius(s * 0.08f), style = roundSt)
+                drawCircle(tint, s * 0.04f, Offset(s * 0.5f, s * 0.74f))
+            }
+            RzIcon.WARNING -> {
+                val tri = Path().apply { moveTo(s * 0.5f, s * 0.14f); lineTo(s * 0.88f, s * 0.84f); lineTo(s * 0.12f, s * 0.84f); close() }
+                drawPath(tri, tint, style = roundSt)
+                drawLine(tint, Offset(s * 0.5f, s * 0.4f), Offset(s * 0.5f, s * 0.62f), st.width, StrokeCap.Round)
+                drawCircle(tint, s * 0.045f, Offset(s * 0.5f, s * 0.74f))
+            }
+            RzIcon.REFRESH -> {
+                drawArc(tint, -40f, 260f, false, Offset(s * 0.16f, s * 0.16f), Size(s * 0.68f, s * 0.68f), style = roundSt)
+                drawPath(Path().apply { moveTo(s * 0.64f, s * 0.12f); lineTo(s * 0.82f, s * 0.28f); lineTo(s * 0.62f, s * 0.36f) }, tint, style = roundSt)
+            }
+            RzIcon.FLAME -> {
                 val p = Path().apply {
                     moveTo(s * 0.5f, s * 0.08f)
                     cubicTo(s * 0.62f, s * 0.3f, s * 0.82f, s * 0.42f, s * 0.8f, s * 0.64f)
