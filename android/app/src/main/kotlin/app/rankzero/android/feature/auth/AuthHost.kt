@@ -21,7 +21,7 @@ fun AuthFlowScreen(vm: AuthViewModel = hiltViewModel()) {
     val instant = reducedMotion()
 
     BackHandler(enabled = ui.mode != AuthScreenMode.WELCOME && !ui.busy) {
-        vm.navigate(AuthScreenMode.WELCOME)
+        vm.navigate(if (ui.mode == AuthScreenMode.RECOVER) AuthScreenMode.SIGN_IN else AuthScreenMode.WELCOME)
     }
 
     AnimatedContent(

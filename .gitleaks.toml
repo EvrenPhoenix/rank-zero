@@ -9,6 +9,10 @@ regex = '''nvapi-[A-Za-z0-9_-]{20,}'''
 keywords = ["nvapi-"]
 
 [allowlist]
-description = "Placeholders and the secret scanner itself"
+description = "Placeholders, public non-secret constants, and the secret scanner itself"
 paths = ['''scripts/check-secrets\.sh''', '''\.gitleaks\.toml''', '''\.dev\.vars\.example''']
-regexes = ['''nvapi-REPLACE_ME''']
+regexes = [
+  '''nvapi-REPLACE_ME''',
+  '''ABCDEFGHJKLMNPQRSTUVWXYZ23456789''',
+  '''K7XM-9PQR-4TWN-8HDF-6ZBY-3VJK-5MRC-2XGA''',
+]
