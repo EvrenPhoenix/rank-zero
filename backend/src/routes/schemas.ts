@@ -7,9 +7,81 @@ export const TokenPairSchema = z
     accessToken: z.string(),
     refreshToken: z.string(),
     expiresIn: z.number().int().openapi({ description: "Access token lifetime in seconds" }),
+    sessionId: z.string().openapi({ description: "Identifier for the active session" }),
     isNewUser: z.boolean(),
   })
   .openapi("TokenPair");
+
+export const ReauthScopeEnum = z.enum([
+  "change_username",
+  "add_passkey",
+  "remove_passkey",
+  "regenerate_recovery_key",
+  "delete_account",
+]);
+
+export const PasskeyInfoSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    deviceType: z.enum(["singleDevice", "multiDevice"]),
+    backedUp: z.boolean(),
+    createdAt: z.number().int(),
+    lastUsedAt: z.number().int().nullable(),
+  })
+  .openapi("PasskeyInfo");
+
+export const AuthResultWithRecoverySchema = TokenPairSchema.extend({
+  username: z.string(),
+  passkey: PasskeyInfoSchema,
+  recoveryKey: z.string().openapi({
+    description: "32-character unambiguous recovery key formatted in eight groups of four separated by hyphens",
+  }),
+}).openapi("AuthResultWithRecovery");
+
+export const ActiveSessionSchema = z
+  .object({
+    sessionId: z.string(),
+    deviceName: z.string(),
+    countryCode: z.string().nullable(),
+    createdAt: z.number().int(),
+    lastUsedAt: z.number().int(),
+    expiresAt: z.number().int(),
+    current: z.boolean(),
+  })
+  .openapi("ActiveSession");
+
+export const RecoveryKeyStatusSchema = z
+  .object({
+    hasActiveKey: z.boolean(),
+    issuedAt: z.number().int().nullable(),
+    confirmed: z.boolean(),
+  })
+  .openapi("RecoveryKeyStatus");
+
+export const ChallengeOptionsResponseSchema = z
+  .object({
+    challengeId: z.string(),
+    expiresAt: z.number().int(),
+    options: z.record(z.string(), z.unknown()),
+  })
+  .openapi("ChallengeOptionsResponse");
+
+export const RecoveryChallengeResponseSchema = ChallengeOptionsResponseSchema.extend({
+  username: z.string(),
+}).openapi("RecoveryChallengeResponse");
+
+export const WebAuthnCredentialResponseSchema = z
+  .object({
+    id: z.string().min(1).max(1024),
+    rawId: z.string().min(1).max(1024),
+    type: z.literal("public-key"),
+    response: z.record(z.string(), z.unknown()),
+    authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
+    clientExtensionResults: z.record(z.string(), z.unknown()).default({}),
+  })
+  .passthrough()
+  .openapi("WebAuthnCredentialResponse");
 
 export const LocalDate = z
   .string()
@@ -108,9 +180,10 @@ export const StatusSchema = z
 export const MeSchema = z
   .object({
     userId: z.string(),
-    email: z.string().nullable(),
-    accountUsername: z.string().nullable(),
-    authMethod: z.enum(["password", "google", "email"]).nullable(),
+    username: z.string().nullable(),
+    passkeyCount: z.number().int(),
+    recoveryKeyConfirmed: z.boolean(),
+    recoveryKeyIssuedAt: z.number().int().nullable(),
     profile: ProfileSchema.nullable(),
     settings: SettingsSchema.nullable(),
     awakened: z.boolean(),

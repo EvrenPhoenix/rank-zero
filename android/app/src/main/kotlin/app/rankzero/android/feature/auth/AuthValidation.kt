@@ -1,60 +1,38 @@
 package app.rankzero.android.feature.auth
 
 /**
- * Client-side validation mirroring `backend/src/lib/auth/password.ts`.
- * Server-side validation remains the authority; these helpers provide immediate feedback.
+ * Client-side validation mirroring `backend/src/lib/auth/username.ts` and `recovery-key.ts`.
+ * Server-side validation remains authoritative; these helpers provide instant, accessible feedback.
  */
 object AuthValidation {
     const val USERNAME_MIN = 3
     const val USERNAME_MAX = 20
-    const val ACCOUNT_PASSWORD_MIN = 8
-    const val OWNERSHIP_PASSWORD_MIN = 10
-    const val PASSWORD_MAX = 128
 
-    private val USERNAME_RE = Regex("^[A-Za-z0-9]{3,20}$")
-    private val LETTER_RE = Regex("[A-Za-z]")
-    private val DIGIT_RE = Regex("[0-9]")
-    private val CONTROL_CHAR_RE = Regex("[\\x00-\\x1f\\x7f]")
-    private val RESERVED = listOf("admin", "system", "rankzero", "rank_zero", "support", "moderator", "official", "staff")
+    private val USERNAME_ALLOWED = Regex("^[A-Za-z0-9]+$")
+    private val RESERVED_EXACT = setOf(
+        "admin", "administrator", "root", "system", "support", "help", "staff", "mod",
+        "moderator", "official", "security", "owner", "founder", "rankzero", "api",
+        "auth", "billing", "privacy", "terms", "legal", "status", "health", "null",
+        "undefined", "none", "anonymous", "deleted", "bot", "service",
+    )
+    private val RESERVED_PREFIXES = listOf("admin", "official", "rankzero", "support", "moderator", "system")
 
-    fun validateUsername(name: String): String? {
-        if (!USERNAME_RE.matches(name)) return "3–20 letters and numbers only."
-        val lower = name.lowercase()
-        if (RESERVED.any { lower.contains(it) }) return "That name is reserved."
-        return null
+    sealed interface RuleResult {
+        data object Valid : RuleResult
+        data class Invalid(val code: String, val message: String) : RuleResult
     }
 
-    private fun validatePasswordBase(password: String, label: String, minLength: Int, username: String): String? {
-        if (password.length < minLength || password.length > PASSWORD_MAX) {
-            return "$label must be $minLength–$PASSWORD_MAX characters."
+    fun checkUsername(raw: String): RuleResult {
+        if (raw.length < USERNAME_MIN) return RuleResult.Invalid("too_short", "Username too short")
+        if (raw.length > USERNAME_MAX) return RuleResult.Invalid("too_long", "Username too long")
+        if (!USERNAME_ALLOWED.matches(raw)) return RuleResult.Invalid("invalid_chars", "Invalid characters")
+        val lower = raw.lowercase()
+        if (lower in RESERVED_EXACT || RESERVED_PREFIXES.any { lower.startsWith(it) && lower != it }) {
+            return RuleResult.Invalid("reserved", "Username unavailable")
         }
-        if (CONTROL_CHAR_RE.containsMatchIn(password)) return "$label contains invalid characters."
-        if (password.isBlank()) return "$label cannot be blank."
-        if (!LETTER_RE.containsMatchIn(password) || !DIGIT_RE.containsMatchIn(password)) {
-            return "$label must include at least one letter and one number."
-        }
-        if (username.isNotBlank() && password.trim().equals(username.trim(), ignoreCase = true)) {
-            return "$label cannot be the same as your username."
-        }
-        return null
+        return RuleResult.Valid
     }
 
-    fun passwordsMatch(a: String, b: String): Boolean =
-        a == b || a.trim().equals(b.trim(), ignoreCase = true)
-
-    fun validateAccountPassword(password: String, username: String): String? =
-        validatePasswordBase(password, "Account password", ACCOUNT_PASSWORD_MIN, username)
-
-    fun validateOwnershipPassword(ownershipPassword: String, accountPassword: String?, username: String): String? {
-        validatePasswordBase(ownershipPassword, "Ownership password", OWNERSHIP_PASSWORD_MIN, username)?.let { return it }
-        if (accountPassword != null && accountPassword.isNotEmpty() && passwordsMatch(ownershipPassword, accountPassword)) {
-            return "Ownership password must be different from your account password."
-        }
-        return null
-    }
-
-    fun validateConfirm(password: String, confirm: String, label: String): String? {
-        if (confirm.isEmpty()) return null
-        return if (password != confirm) "$label do not match." else null
-    }
+    fun validateUsername(name: String): String? =
+        (checkUsername(name) as? RuleResult.Invalid)?.message
 }

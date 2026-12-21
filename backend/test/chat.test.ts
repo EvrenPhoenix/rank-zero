@@ -253,7 +253,12 @@ describe("party chat", () => {
     expect(exp.chat_messages.map((m: Msg) => m.body)).toEqual(["mine"]);
     expect(exp.blocks).toHaveLength(1);
 
-    expect((await call("/v1/me", { method: "DELETE", token: a.accessToken })).status).toBe(204);
+    const { reauthWithPasskey } = await import("./helpers");
+    const delGrant = await reauthWithPasskey(a.accessToken, a.passkeyDevice, "delete_account");
+    expect(
+      (await call("/v1/me", { method: "DELETE", token: a.accessToken, headers: { "x-reauth-token": delGrant } }))
+        .status,
+    ).toBe(204);
     expect((await page(b)).messages.map((m) => m.body)).toEqual(["theirs"]);
   });
 

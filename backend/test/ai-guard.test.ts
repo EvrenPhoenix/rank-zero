@@ -80,17 +80,16 @@ describe("deployed config keeps AI off", () => {
     },
   );
 
-  it("production keeps magic-link sign-in off (its tokens go to the logs) and never hands tokens back", () => {
-    expect(config.env.production!.vars.MAGIC_LINKS_ENABLED).toBe("false");
-    expect(config.env.staging!.vars.MAGIC_LINKS_ENABLED).toBe("false");
+  it("configures WebAuthn RP_ID, origins, and removes all legacy Google/password/magic-link vars", () => {
     expect(config.env.production!.vars.APP_ENV).toBe("production");
     expect(config.env.staging!.vars.APP_ENV).not.toBe("dev");
-  });
-
-  it("enables temporary password auth and keeps Google Sign-In paused across environments", () => {
     for (const vars of [config.vars, config.env.staging!.vars, config.env.production!.vars]) {
-      expect(vars.GOOGLE_AUTH_ENABLED).toBe("false");
-      expect(vars.PASSWORD_AUTH_ENABLED).toBe("true");
+      expect(vars.RP_ID).toBeTruthy();
+      expect(vars.WEBAUTHN_ORIGINS).toBeTruthy();
+      expect(vars.GOOGLE_AUTH_ENABLED).toBeUndefined();
+      expect(vars.GOOGLE_WEB_CLIENT_ID).toBeUndefined();
+      expect(vars.PASSWORD_AUTH_ENABLED).toBeUndefined();
+      expect(vars.MAGIC_LINKS_ENABLED).toBeUndefined();
     }
   });
 

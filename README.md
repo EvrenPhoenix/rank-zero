@@ -51,7 +51,7 @@ https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk
 1. **Download** [`rank-zero.apk`](https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk) on your Android device.
 2. **Allow unknown apps:** when Android prompts, enable **Install unknown apps** for your browser or Files app.
 3. **Install & open** Rank Zero.
-4. **Sign in** with Google and complete your **Awakening** to unlock your starting **F Rank** and first daily quest.
+4. **Create an account** with a unique username and a native Android **passkey** (no email address or password required), save your **32-character recovery key**, and complete your **Awakening** to unlock **F Rank** and your first daily quest.
 
 ### Integrity & Early-Access Notes
 
@@ -60,7 +60,7 @@ https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk
   sha256sum -c SHA256SUMS.txt --ignore-missing
   ```
 - **Official signing certificate (SHA-1):** `D6:C5:95:C7:5F:23:4C:8F:C1:BB:3A:D3:62:E7:E8:88:35:5E:9D:88`
-- **Early access:** The current public build connects to the live staging Worker, and Google Sign-In is in **Testing** mode (only listed test accounts can sign in until public Play release). Contact [Evren Phoenix](https://github.com/EvrenPhoenix) to request test-user access, or review [`docs/demo/phase-1.md`](docs/demo/phase-1.md).
+- **Passwordless public beta:** Rank Zero uses **WebAuthn / FIDO2 passkeys** via Android Credential Manager and a **single-use 32-character recovery key** (`XXXX-XXXX-…`, 160 bits of entropy). There are no Google Sign-In requirements, traditional passwords, email addresses, or phone numbers. See [ADR-0016](docs/decisions/0016-passwordless-passkey-auth.md) for architecture and Cloudflare cost estimates.
 
 ---
 
@@ -117,7 +117,7 @@ Every Challenger begins at **F Rank** immediately after completing Awakening and
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
 | **0 · Foundation** | Monorepo, CI, Worker + D1 schema, Android skeleton, design system, signing | **Done** |
-| **1 · Solo MVP** | Google Sign-In, Awakening, daily quests, progression ladders, F–S ranks, titles, offline sync, reminders | **Done** |
+| **1 · Solo MVP** | Passwordless passkey auth & 32-char recovery key, Awakening, daily quests, progression ladders, F–S ranks, titles, offline sync, reminders | **Done** |
 | **1.5 · AI Tuning** | Bounded opt-in AI quest tuning via cron + Queue, fallback rules, model eval | **Done** (opt-in live on staging; off in production) |
 | **2 · Parties** | Parties (2–5), weekly Rifts, live chat, 18+ matchmaking, share cards, FCM nudges | **Nearly complete** (FCM nudges parked) |
 | **3 · Guilds & Dungeons** | Guilds with roles, leaderboards, dungeons, raids, seasons, moderation, R2 uploads | Planned |

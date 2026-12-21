@@ -1,7 +1,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import avatarsJson from "../../../shared/game-config/avatars.json";
 import { gameConfig as cfg, placeAwakening, restDays, validateTrainingDays } from "../domain/game";
-import { validateUsername } from "../lib/auth/password";
+import { validateUsername } from "../lib/auth/username";
+import { listSessions, revokeOtherSessions, revokeSessionForUser } from "../lib/auth/session";
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "../lib/auth/webauthn";
 import { AppError, ErrorResponseSchema, isUniqueError } from "../lib/errors";
 import { isValidTimeZone, localDate } from "../lib/time";
 import type { AppBindings } from "../lib/types";
@@ -10,23 +12,35 @@ import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rate-limit";
 import { deleteChatOf, exportChatOf, afterMembersChanged, partyEnded } from "../services/chat";
 import {
-  changeAccountPassword,
-  changeOwnershipPassword,
-  getPasswordCredentialForUser,
+  changeUsername,
+  confirmRecoveryKeySaved,
+  consumeReauthGrant,
+  finishAddPasskey,
+  finishReauth,
+  getRecoveryKeyStatus,
   isUsernameTaken,
-  verifyOwnershipPasswordForUser,
-} from "../services/password-auth";
+  listPasskeys,
+  regenerateRecoveryKey,
+  removePasskey,
+  startAddPasskey,
+  startReauth,
+} from "../services/passkey-auth";
 import { leaveParty } from "../services/party";
 import { getSettings, readTogether, saveTrackStmt, settingsRead } from "../services/player";
 import { buildStatus } from "../services/status";
 import {
+  ActiveSessionSchema,
+  ChallengeOptionsResponseSchema,
   LimitationEnum,
   MeSchema,
+  PasskeyInfoSchema,
   ProfileSchema,
+  ReauthScopeEnum,
+  RecoveryKeyStatusSchema,
   SettingsSchema,
   StatusSchema,
-  TokenPairSchema,
   TrackStateSchema,
+  WebAuthnCredentialResponseSchema,
 } from "./schemas";
 
 export { validateUsername };
@@ -36,6 +50,7 @@ const errors = {
   400: { description: "Bad request", ...json(ErrorResponseSchema) },
   401: { description: "Not signed in", ...json(ErrorResponseSchema) },
   403: { description: "Forbidden", ...json(ErrorResponseSchema) },
+  404: { description: "Not found", ...json(ErrorResponseSchema) },
   409: { description: "Conflict", ...json(ErrorResponseSchema) },
   429: { description: "Too many requests", ...json(ErrorResponseSchema) },
 };
@@ -53,9 +68,24 @@ meRoutes.use("/v1/me", requireAuth);
 meRoutes.use("/v1/me/*", requireAuth);
 meRoutes.use("/v1/awakening", requireAuth);
 meRoutes.use("/v1/status", requireAuth);
-meRoutes.use("/v1/me/password", rateLimit("RL_AUTH"));
-meRoutes.use("/v1/me/ownership-password", rateLimit("RL_AUTH"));
-meRoutes.use("/v1/me/delete", rateLimit("RL_AUTH"));
+for (const path of [
+  "/v1/me/reauth/start",
+  "/v1/me/reauth/finish",
+  "/v1/me/passkeys/start",
+  "/v1/me/passkeys/finish",
+  "/v1/me/username",
+  "/v1/me/recovery-key/regenerate",
+]) {
+  meRoutes.use(path, rateLimit("RL_AUTH"));
+}
+meRoutes.use("/v1/me/passkeys/:id", async (c, next) => {
+  if (c.req.method === "DELETE") return rateLimit("RL_AUTH")(c, next);
+  return next();
+});
+meRoutes.use("/v1/me", async (c, next) => {
+  if (c.req.method === "DELETE") return rateLimit("RL_AUTH")(c, next);
+  return next();
+});
 
 meRoutes.openapi(
   createRoute({
@@ -70,16 +100,20 @@ meRoutes.openapi(
     const userId = c.get("userId");
     const db = c.env.DB;
     // One round trip for these, one for the status.
-    const [identity, pwCred, p, s] = await readTogether(db, [
+    const [acct, passkeyAgg, rkRow, p, s] = await readTogether(db, [
       {
-        stmt: db
-          .prepare("SELECT email, provider FROM auth_identities WHERE user_id = ? ORDER BY created_at LIMIT 1")
-          .bind(userId),
-        parse: (rows) => rows[0] as { email: string | null; provider: "google" | "email" } | undefined,
+        stmt: db.prepare("SELECT username FROM accounts WHERE user_id = ?").bind(userId),
+        parse: (rows) => rows[0] as { username: string } | undefined,
       },
       {
-        stmt: db.prepare("SELECT username FROM password_credentials WHERE user_id = ?").bind(userId),
-        parse: (rows) => rows[0] as { username: string } | undefined,
+        stmt: db.prepare("SELECT COUNT(*) AS n FROM passkeys WHERE user_id = ?").bind(userId),
+        parse: (rows) => (rows[0] as { n: number } | undefined)?.n ?? 0,
+      },
+      {
+        stmt: db
+          .prepare("SELECT issued_at, confirmed_at FROM recovery_keys WHERE user_id = ? AND status = 'active'")
+          .bind(userId),
+        parse: (rows) => rows[0] as { issued_at: number; confirmed_at: number | null } | undefined,
       },
       {
         stmt: db
@@ -102,9 +136,10 @@ meRoutes.openapi(
     return c.json(
       {
         userId,
-        email: identity?.email ?? null,
-        accountUsername: pwCred?.username ?? p?.username ?? null,
-        authMethod: pwCred ? ("password" as const) : (identity?.provider ?? null),
+        username: acct?.username ?? p?.username ?? null,
+        passkeyCount: passkeyAgg,
+        recoveryKeyConfirmed: rkRow ? rkRow.confirmed_at !== null : false,
+        recoveryKeyIssuedAt: rkRow?.issued_at ?? null,
         profile: p
           ? {
               username: p.username,
@@ -144,7 +179,8 @@ meRoutes.openapi(
     path: "/v1/me/profile",
     tags: ["me"],
     security,
-    summary: "Set username, built-in avatar, visibility and confirm age (13+)",
+    summary:
+      "Set built-in avatar, visibility and confirm age (13+); username changes require fresh passkey verification",
     request: {
       body: json(
         z.object({
@@ -163,17 +199,19 @@ meRoutes.openapi(
     validateUsername(b.username);
     if (new Date().getUTCFullYear() - b.birthYear < 13)
       throw new AppError("forbidden", "Rank Zero is for ages 13 and up.");
-    const pwCred = await c.env.DB.prepare("SELECT username FROM password_credentials WHERE user_id = ?")
+    const acct = await c.env.DB.prepare("SELECT username FROM accounts WHERE user_id = ?")
       .bind(userId)
       .first<{ username: string }>();
-    if (pwCred && b.username !== pwCred.username) {
-      throw new AppError("bad_request", "Username is locked to your account credentials.");
+    if (acct && b.username !== acct.username) {
+      throw new AppError(
+        "bad_request",
+        "To change your username, use Account & Security and confirm with your passkey.",
+      );
     }
     if (await isUsernameTaken(c.env, b.username.toLowerCase(), userId)) {
       throw new AppError("conflict", "Username already taken");
     }
     const now = Date.now();
-    // Someone may take the name between that check and this write: the UNIQUE index decides.
     await c.env.DB.batch([
       c.env.DB.prepare(
         `INSERT INTO profiles (user_id, username, username_lower, avatar_id, visibility, updated_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -519,7 +557,7 @@ meRoutes.openapi(
 
 export const EXPORT_TABLES = [
   ["users", "id"],
-  ["auth_identities", "user_id"],
+  ["accounts", "user_id"],
   ["profiles", "user_id"],
   ["player_settings", "user_id"],
   ["awakening_results", "user_id"],
@@ -545,8 +583,11 @@ export const EXPORT_TABLES = [
  * column referring to `users` is either exported or listed here, so a new table can't be forgotten.
  */
 export const NOT_EXPORTED: Record<string, string> = {
-  "refresh_tokens.user_id": "sign-in credentials (hashes of the tokens), not data about the Challenger",
-  "password_credentials.user_id": "sign-in credentials (salted password hashes and lockout counters), never exported",
+  "refresh_tokens.user_id": "sign-in session credentials (hashes of refresh tokens), never exported",
+  "passkeys.user_id": "WebAuthn public keys and authenticator counters, never exported",
+  "recovery_keys.user_id": "non-reversible recovery key verifiers, never exported",
+  "auth_challenges.user_id": "short-lived single-use WebAuthn challenges, never exported",
+  "reauth_grants.user_id": "short-lived single-use re-authentication grant hashes, never exported",
   "chat_authors.user_id": "which party chats hold their messages; the messages themselves are exported",
   "blocks.blocked_id": "who blocked them belongs to the one who blocked",
 };
@@ -560,6 +601,11 @@ async function deleteAccountForUser(env: Env, userId: string): Promise<void> {
       now,
       userId,
     ),
+    env.DB.prepare(
+      "UPDATE recovery_keys SET status = 'revoked', revoked_at = ? WHERE user_id = ? AND status = 'active'",
+    ).bind(now, userId),
+    env.DB.prepare("DELETE FROM auth_challenges WHERE user_id = ?").bind(userId),
+    env.DB.prepare("DELETE FROM reauth_grants WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(userId),
   ]);
   // Gone from the party at once (a leader hands over), not only at the 30-day purge,
@@ -570,55 +616,295 @@ async function deleteAccountForUser(env: Env, userId: string): Promise<void> {
   await deleteChatOf(env, userId);
 }
 
+// ------------------------------------------------------------------ fresh re-authentication
+
 meRoutes.openapi(
   createRoute({
     method: "post",
-    path: "/v1/me/password",
+    path: "/v1/me/reauth/start",
     tags: ["me"],
     security,
-    summary: "Change account password (requires ownership password; rotates all sessions)",
-    request: {
-      body: json(
-        z.object({
-          ownershipPassword: z.string().min(1).max(128),
-          newAccountPassword: z.string().min(1).max(128),
-        }),
-      ),
+    summary: "Begin fresh passkey verification for a sensitive account action",
+    responses: {
+      200: { description: "WebAuthn authentication options", ...json(ChallengeOptionsResponseSchema) },
+      ...errors,
     },
-    responses: { 200: { description: "Password changed and session rotated", ...json(TokenPairSchema) }, ...errors },
   }),
   async (c) => {
-    const tokens = await changeAccountPassword(c.env, c.get("userId"), c.req.valid("json"));
-    return c.json(tokens, 200);
+    const out = await startReauth(c.env, c.get("userId"));
+    return c.json(
+      {
+        challengeId: out.challengeId,
+        expiresAt: out.expiresAt,
+        options: out.options as unknown as Record<string, unknown>,
+      },
+      200,
+    );
   },
 );
 
 meRoutes.openapi(
   createRoute({
     method: "post",
-    path: "/v1/me/ownership-password",
+    path: "/v1/me/reauth/finish",
     tags: ["me"],
     security,
-    summary: "Change ownership password (requires current ownership password and account password)",
+    summary: "Complete fresh passkey verification and receive a single-use, scoped re-auth token",
     request: {
       body: json(
         z.object({
-          currentOwnershipPassword: z.string().min(1).max(128),
-          accountPassword: z.string().min(1).max(128),
-          newOwnershipPassword: z.string().min(1).max(128),
+          challengeId: z.string().min(8).max(64),
+          scope: ReauthScopeEnum,
+          response: WebAuthnCredentialResponseSchema,
         }),
       ),
     },
     responses: {
-      200: { description: "Ownership password changed and session rotated", ...json(TokenPairSchema) },
+      200: {
+        description: "Re-authentication grant",
+        ...json(z.object({ reauthToken: z.string(), scope: ReauthScopeEnum, expiresAt: z.number().int() })),
+      },
       ...errors,
     },
   }),
   async (c) => {
-    const tokens = await changeOwnershipPassword(c.env, c.get("userId"), c.req.valid("json"));
-    return c.json(tokens, 200);
+    const b = c.req.valid("json");
+    const out = await finishReauth(c.env, c.get("userId"), {
+      challengeId: b.challengeId,
+      scope: b.scope,
+      response: b.response as unknown as AuthenticationResponseJSON,
+    });
+    return c.json(out, 200);
   },
 );
+
+// ------------------------------------------------------------------ username change
+
+meRoutes.openapi(
+  createRoute({
+    method: "put",
+    path: "/v1/me/username",
+    tags: ["me"],
+    security,
+    summary: "Change username (requires fresh passkey verification; internal account ID and progress are preserved)",
+    request: {
+      body: json(
+        z.object({
+          username: z.string().min(1).max(40),
+          reauthToken: z.string().min(20).max(200),
+        }),
+      ),
+    },
+    responses: { 200: { description: "Username updated", ...json(z.object({ username: z.string() })) }, ...errors },
+  }),
+  async (c) => {
+    const b = c.req.valid("json");
+    return c.json(await changeUsername(c.env, c.get("userId"), b.username, b.reauthToken), 200);
+  },
+);
+
+// ------------------------------------------------------------------ passkeys
+
+meRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/me/passkeys",
+    tags: ["me"],
+    security,
+    summary: "List passkeys registered on this account",
+    responses: { 200: { description: "Registered passkeys", ...json(z.array(PasskeyInfoSchema)) }, ...errors },
+  }),
+  async (c) => {
+    return c.json(await listPasskeys(c.env, c.get("userId")), 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/me/passkeys/start",
+    tags: ["me"],
+    security,
+    summary: "Begin adding an additional passkey (requires fresh passkey verification)",
+    request: { body: json(z.object({ reauthToken: z.string().min(20).max(200) })) },
+    responses: {
+      200: { description: "WebAuthn registration options", ...json(ChallengeOptionsResponseSchema) },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const out = await startAddPasskey(c.env, c.get("userId"), c.req.valid("json").reauthToken);
+    return c.json(
+      {
+        challengeId: out.challengeId,
+        expiresAt: out.expiresAt,
+        options: out.options as unknown as Record<string, unknown>,
+      },
+      200,
+    );
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/me/passkeys/finish",
+    tags: ["me"],
+    security,
+    summary: "Verify and store an additional passkey",
+    request: {
+      body: json(
+        z.object({
+          challengeId: z.string().min(8).max(64),
+          response: WebAuthnCredentialResponseSchema,
+          label: z.string().max(60).nullable().optional(),
+        }),
+      ),
+    },
+    responses: { 201: { description: "Passkey added", ...json(PasskeyInfoSchema) }, ...errors },
+  }),
+  async (c) => {
+    const b = c.req.valid("json");
+    const out = await finishAddPasskey(
+      c.env,
+      c.get("userId"),
+      {
+        challengeId: b.challengeId,
+        response: b.response as unknown as RegistrationResponseJSON,
+        label: b.label,
+      },
+      { deviceName: c.req.header("x-device-name") ?? null },
+    );
+    return c.json(out, 201);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "delete",
+    path: "/v1/me/passkeys/{id}",
+    tags: ["me"],
+    security,
+    summary: "Remove a passkey (requires fresh passkey verification; cannot remove the final passkey)",
+    request: {
+      params: z.object({ id: z.string().min(8).max(64) }),
+      headers: z.object({ "x-reauth-token": z.string().min(20).max(200) }),
+    },
+    responses: { 204: { description: "Passkey removed" }, ...errors },
+  }),
+  async (c) => {
+    const { id } = c.req.valid("param");
+    const { "x-reauth-token": reauthToken } = c.req.valid("header");
+    await removePasskey(c.env, c.get("userId"), id, reauthToken);
+    return c.body(null, 204);
+  },
+);
+
+// ------------------------------------------------------------------ active sessions
+
+meRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/me/sessions",
+    tags: ["me"],
+    security,
+    summary: "List active sessions across devices",
+    responses: { 200: { description: "Active sessions", ...json(z.array(ActiveSessionSchema)) }, ...errors },
+  }),
+  async (c) => {
+    return c.json(await listSessions(c.env, c.get("userId"), c.get("sessionId")), 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "delete",
+    path: "/v1/me/sessions/{sessionId}",
+    tags: ["me"],
+    security,
+    summary: "Sign out of a specific session immediately",
+    request: { params: z.object({ sessionId: z.string().min(8).max(64) }) },
+    responses: { 204: { description: "Session revoked" }, ...errors },
+  }),
+  async (c) => {
+    const { sessionId } = c.req.valid("param");
+    const revoked = await revokeSessionForUser(c.env, c.get("userId"), sessionId);
+    if (!revoked) throw new AppError("not_found", "Session not found.");
+    return c.body(null, 204);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/me/sessions/revoke-others",
+    tags: ["me"],
+    security,
+    summary: "Sign out of every other session except the current device",
+    responses: {
+      200: { description: "Other sessions revoked", ...json(z.object({ revokedCount: z.number().int() })) },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const revokedCount = await revokeOtherSessions(c.env, c.get("userId"), c.get("sessionId"));
+    return c.json({ revokedCount }, 200);
+  },
+);
+
+// ------------------------------------------------------------------ recovery key lifecycle
+
+meRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/v1/me/recovery-key/status",
+    tags: ["me"],
+    security,
+    summary: "Check whether an active 32-character recovery key exists and has been confirmed",
+    responses: { 200: { description: "Recovery key status", ...json(RecoveryKeyStatusSchema) }, ...errors },
+  }),
+  async (c) => {
+    return c.json(await getRecoveryKeyStatus(c.env, c.get("userId")), 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/me/recovery-key/confirm",
+    tags: ["me"],
+    security,
+    summary: "Mark the current active recovery key as saved by the user",
+    responses: { 200: { description: "Confirmed", ...json(z.object({ confirmed: z.literal(true) })) }, ...errors },
+  }),
+  async (c) => {
+    return c.json(await confirmRecoveryKeySaved(c.env, c.get("userId")), 200);
+  },
+);
+
+meRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/v1/me/recovery-key/regenerate",
+    tags: ["me"],
+    security,
+    summary:
+      "Issue a new 32-character recovery key and immediately invalidate the previous one (requires fresh passkey verification)",
+    request: { body: json(z.object({ reauthToken: z.string().min(20).max(200) })) },
+    responses: {
+      200: {
+        description: "New recovery key (displayed once)",
+        ...json(z.object({ recoveryKey: z.string(), issuedAt: z.number().int() })),
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    return c.json(await regenerateRecoveryKey(c.env, c.get("userId"), c.req.valid("json").reauthToken), 200);
+  },
+);
+
+// ------------------------------------------------------------------ export & delete
 
 meRoutes.openapi(
   createRoute({
@@ -655,46 +941,20 @@ meRoutes.openapi(
 
 meRoutes.openapi(
   createRoute({
-    method: "post",
-    path: "/v1/me/delete",
+    method: "delete",
+    path: "/v1/me",
     tags: ["me"],
     security,
-    summary: "Delete your account (requires ownership password for password-based accounts)",
+    summary: "Permanently delete your account (requires fresh passkey verification; signed out everywhere now)",
     request: {
-      body: json(z.object({ ownershipPassword: z.string().min(1).max(128).optional() })),
+      headers: z.object({ "x-reauth-token": z.string().min(20).max(200) }),
     },
     responses: { 204: { description: "Deleted" }, ...errors },
   }),
   async (c) => {
     const userId = c.get("userId");
-    const { ownershipPassword } = c.req.valid("json");
-    const pwCred = await getPasswordCredentialForUser(c.env, userId);
-    if (pwCred) {
-      if (!ownershipPassword) {
-        throw new AppError("forbidden", "Ownership password required to delete this account.");
-      }
-      await verifyOwnershipPasswordForUser(c.env, userId, ownershipPassword);
-    }
-    await deleteAccountForUser(c.env, userId);
-    return c.body(null, 204);
-  },
-);
-
-meRoutes.openapi(
-  createRoute({
-    method: "delete",
-    path: "/v1/me",
-    tags: ["me"],
-    security,
-    summary: "Delete your account (signed out everywhere now; data purged after 30 days)",
-    responses: { 204: { description: "Deleted" }, ...errors },
-  }),
-  async (c) => {
-    const userId = c.get("userId");
-    const pwCred = await getPasswordCredentialForUser(c.env, userId);
-    if (pwCred) {
-      throw new AppError("forbidden", "Ownership password required to delete this account.");
-    }
+    const { "x-reauth-token": reauthToken } = c.req.valid("header");
+    await consumeReauthGrant(c.env, userId, "delete_account", reauthToken);
     await deleteAccountForUser(c.env, userId);
     return c.body(null, 204);
   },

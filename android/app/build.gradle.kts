@@ -22,9 +22,6 @@ fun setting(env: String, prop: String): String? {
 
 // Default = local `wrangler dev` seen from the Android emulator.
 val apiBaseUrl = setting("RZ_API_BASE_URL", "rankzero.apiBaseUrl") ?: "http://10.0.2.2:8787/"
-// Google Sign-In Web client ID (public, not a secret): project rank-zero-517304.
-val googleWebClientId = setting("RZ_GOOGLE_WEB_CLIENT_ID", "rankzero.googleWebClientId")
-    ?: "580909247682-214gqddllth5o1qhb86kt6fjnk6780jk.apps.googleusercontent.com"
 
 android {
     namespace = "app.rankzero.android"
@@ -34,9 +31,6 @@ android {
         versionCode = (setting("RZ_VERSION_CODE", "rankzero.versionCode") ?: "1").toInt()
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
-        // The test sign-in (magic link, token handed back by a local `wrangler dev`): debug and e2e only.
-        buildConfigField("boolean", "DEV_SIGN_IN", "false")
     }
 
     // Release signing: keystore + passwords come ONLY from env/CI secrets.
@@ -58,10 +52,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            // CI signs debug builds with the upload key too, so Google Sign-In's
-            // registered SHA-1 stays the same on every build (ADR-0012).
+            // CI signs debug builds with the upload key too, so Digital Asset Links
+            // SHA-256 fingerprints stay consistent across builds.
             signingConfigs.findByName("upload")?.let { signingConfig = it }
-            buildConfigField("boolean", "DEV_SIGN_IN", "true")
         }
         release {
             isMinifyEnabled = true
@@ -69,9 +62,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
-        // The phone test build (owner decision 2026-12-11): optimised like release (R8, not
-        // debuggable) so responsiveness is judged fairly, but the same package and signing
-        // key as the debug test APK, so Google Sign-In's registered client keeps working.
+        // The phone test build: optimised like release (R8, not debuggable) so responsiveness
+        // is judged fairly, using the same package and signing key as debug builds.
         create("staging") {
             initWith(getByName("release"))
             applicationIdSuffix = ".debug"
@@ -79,16 +71,13 @@ android {
             matchingFallbacks += listOf("release")
         }
         // CI's emulator only, never handed to anyone: the staging build (R8, not debuggable) talking to
-        // a local `wrangler dev` on the emulator's host, with the test sign-in, so a script can sign in
-        // and open every tab (scripts/android-e2e.sh). Plain HTTP only to that host (src/e2e).
+        // a local `wrangler dev` on the emulator's host. Plain HTTP only to that host (src/e2e).
         create("e2e") {
             initWith(getByName("staging"))
             versionNameSuffix = "-e2e"
             matchingFallbacks += listOf("staging", "release")
-            // The phone's own port 8787, which `adb reverse` carries to the computer's Worker: no
-            // network between them needed (an emulator's can fail to come up).
+            // The phone's own port 8787, which `adb reverse` carries to the computer's Worker.
             buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8787/\"")
-            buildConfigField("boolean", "DEV_SIGN_IN", "true")
         }
     }
 
@@ -151,8 +140,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
-    // Temporarily removed while username + dual-password testing auth replaces Google Sign-In.
-    // Re-add androidx.credentials, androidx.credentials.play.services and googleid to reinstate Google auth.
+    // Android Credential Manager (WebAuthn / FIDO2 passkeys), biometric app lock, and offline recovery QR codes.
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.androidx.biometric)
+    implementation(libs.zxing.core)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)

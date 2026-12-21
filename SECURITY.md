@@ -29,9 +29,10 @@ Instead, report them privately via one of the following:
 ## Security & Privacy Highlights
 
 - **No secrets in the Android app:** Only the Cloudflare Worker communicates with AI providers or signs tokens.
-- **Authentication:** Google Sign-In ID tokens verified server-side; 15-minute HS256 access tokens held only in memory; rotating single-use refresh tokens stored hashed on the server and encrypted via Android Keystore on device.
+- **Authentication:** Entirely passwordless **WebAuthn / FIDO2 passkeys** (Android Credential Manager + `@simplewebauthn/server`) with discoverable sign-in, single-use short-lived challenges, `/.well-known/assetlinks.json`, fresh passkey re-authentication for sensitive actions, and a single-use **32-character recovery key** (160-bit uniform entropy, stored only as a peppered PBKDF2-HMAC-SHA256 verifier). 15-minute HS256 access tokens carry a session ID for instant server-side revocation; rotating single-use refresh tokens are stored hashed on the server and encrypted via Android Keystore on device.
+- **No passwords or unnecessary PII:** Zero email addresses, phone numbers, traditional passwords, ownership passwords, or Google Sign-In accounts required.
 - **Health & minor safety:** Explicit consent is required before storing limitations/pain check-ins; age gate is 13+; free-text party chat and matchmaking require 18+.
-- **Data portability & deletion:** `GET /v1/me/export` returns stored player data; `DELETE /v1/me` revokes sessions, leaves parties, removes chat messages, and schedules full purge within 30 days.
-- **Abuse controls:** Per-IP and per-user rate limits, strict Zod input bounds across all endpoints, bounded opt-in AI decision menus, and automated secret scanning (`scripts/check-secrets.sh` + gitleaks) on every PR.
+- **Data portability & deletion:** `GET /v1/me/export` returns stored player data (excluding passkey public keys, recovery verifiers, challenges, reauth grants, and refresh tokens); `DELETE /v1/me` requires fresh passkey confirmation, revokes sessions/challenges/recovery keys immediately, leaves parties, removes chat messages, and schedules full purge within 30 days.
+- **Abuse controls:** Per-IP and per-user rate limits (`RL_PUBLIC`, `RL_AUTH`, `RL_USERNAME`, `RL_SOCIAL`, `RL_AI`), 5-attempt/15-min recovery lockout, strict Zod input bounds across all endpoints, bounded opt-in AI decision menus, and automated secret scanning (`scripts/check-secrets.sh` + gitleaks) on every PR.
 
 For technical architecture and security internals, see [`docs/security.md`](docs/security.md).

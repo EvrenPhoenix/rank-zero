@@ -3,6 +3,7 @@ import { etag } from "hono/etag";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
+import { buildAssetLinks } from "./lib/auth/webauthn";
 import { AppError, errorBody } from "./lib/errors";
 import { rateLimit } from "./middleware/rate-limit";
 import type { AppBindings } from "./lib/types";
@@ -36,6 +37,20 @@ export function createApp() {
   // Per-IP limit on every public route (abuse + cost protection).
   app.use("*", rateLimit("RL_PUBLIC"));
   app.use("/v1/config", etag());
+  // Never cache authentication responses, recovery keys, or user-specific account endpoints.
+  for (const path of ["/v1/auth/*", "/v1/me", "/v1/me/*", "/v1/status", "/v1/awakening"]) {
+    app.use(path, async (c, next) => {
+      await next();
+      c.header("Cache-Control", "no-store");
+      c.header("Pragma", "no-cache");
+    });
+  }
+
+  // Android Digital Asset Links for passkey & Credential Manager domain verification.
+  app.get("/.well-known/assetlinks.json", (c) => {
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json(buildAssetLinks(c.env), 200);
+  });
 
   app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {
     type: "http",
