@@ -11,12 +11,12 @@ Real workouts become adaptive daily quests run by an in-game **System** — with
 
 <br />
 
-<a href="https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk">
+<a href="https://github.com/EvrenPhoenix/Rank-Zero/releases/latest/download/rank-zero.apk">
   <img src="https://img.shields.io/badge/Download_APK-Latest_Stable-5CCDEE?style=for-the-badge&logo=android&logoColor=041019&labelColor=0B0F18" alt="Download latest Rank Zero Android APK" height="44" />
 </a>
 
 <sub>
-  <a href="https://github.com/EvrenPhoenix/rank-zero/releases/latest">All Releases &amp; SHA-256 Checksums</a> ·
+  <a href="https://github.com/EvrenPhoenix/Rank-Zero/releases/latest">All Releases &amp; SHA-256 Checksums</a> ·
   <a href="#download--installation">Installation Guide</a> ·
   <a href="#ranking-system-f--s">Ranking System (F → S)</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -24,8 +24,8 @@ Real workouts become adaptive daily quests run by an in-game **System** — with
 
 <br /><br />
 
-[![Release](https://img.shields.io/github/v/release/EvrenPhoenix/rank-zero?style=flat-square&color=5CCDEE&label=Release)](https://github.com/EvrenPhoenix/rank-zero/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/EvrenPhoenix/rank-zero/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/EvrenPhoenix/rank-zero/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/EvrenPhoenix/Rank-Zero?style=flat-square&color=5CCDEE&label=Release)](https://github.com/EvrenPhoenix/Rank-Zero/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/EvrenPhoenix/Rank-Zero/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/EvrenPhoenix/Rank-Zero/actions/workflows/ci.yml)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B_(API_26)-3FD9A0?style=flat-square&logo=android&logoColor=white)
 [![Staging API](https://img.shields.io/badge/Staging_API-Live-3FD9A0?style=flat-square)](https://rank-zero-api-staging.assistant-service.workers.dev/health)
 [![Licence: Proprietary](https://img.shields.io/badge/Licence-Proprietary_(All_Rights_Reserved)-8A95A8?style=flat-square)](LICENSE)
@@ -39,16 +39,16 @@ Real workouts become adaptive daily quests run by an in-game **System** — with
 The **Download APK** button above uses a permanent URL that always serves the latest stable release:
 
 ```text
-https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk
+https://github.com/EvrenPhoenix/Rank-Zero/releases/latest/download/rank-zero.apk
 ```
 
 - **Requirements:** Android 8.0 or newer (API 26+)
 - **Build:** ~2.9 MB R8-optimised APK signed with the official Rank Zero upload key (seamless in-place updates across releases)
-- **Previous versions & checksums:** [GitHub Releases](https://github.com/EvrenPhoenix/rank-zero/releases)
+- **Previous versions & checksums:** [GitHub Releases](https://github.com/EvrenPhoenix/Rank-Zero/releases)
 
 ### Install in 4 steps
 
-1. **Download** [`rank-zero.apk`](https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk) on your Android device.
+1. **Download** [`rank-zero.apk`](https://github.com/EvrenPhoenix/Rank-Zero/releases/latest/download/rank-zero.apk) on your Android device.
 2. **Allow unknown apps:** when Android prompts, enable **Install unknown apps** for your browser or Files app.
 3. **Install & open** Rank Zero.
 4. **Create an account** with a unique username and a native Android **passkey** (no email address or password required), save your **32-character recovery key**, and complete your **Awakening** to unlock **F Rank** and your first daily quest.
@@ -156,7 +156,7 @@ Server-authoritative progression rules live in both TypeScript (`backend/src/dom
 ### First-time setup
 
 ```bash
-git clone https://github.com/EvrenPhoenix/rank-zero.git && cd rank-zero
+git clone https://github.com/EvrenPhoenix/Rank-Zero.git && cd rank-zero
 ./scripts/install-hooks.sh                           # secret scan on every commit
 cd backend && npm ci && cp .dev.vars.example .dev.vars   # fill local secrets in .dev.vars
 npm run db:migrate:local                             # initialise local D1 database

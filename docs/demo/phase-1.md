@@ -5,7 +5,7 @@
 - Sign in with a Google account that is a **test user** on the consent screen (other accounts are refused while the app is in Testing).
 
 ## Install
-1. Download [`rank-zero.apk`](https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk) from the latest [GitHub Release](https://github.com/EvrenPhoenix/rank-zero/releases/latest) (fallback: **Actions → Android release build → latest run on `main` → Artifacts → `rank-zero-test-apk`**).
+1. Download [`rank-zero.apk`](https://github.com/EvrenPhoenix/Rank-Zero/releases/latest/download/rank-zero.apk) from the latest [GitHub Release](https://github.com/EvrenPhoenix/Rank-Zero/releases/latest) (fallback: **Actions → Android release build → latest run on `main` → Artifacts → `rank-zero-test-apk`**).
 2. Allow **Install unknown apps** when prompted, then install (same upload key supports in-place updates).
 
 ## Checklist

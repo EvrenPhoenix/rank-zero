@@ -67,7 +67,7 @@ The app file holds Firebase's app key. Google designs it to ship inside apps (it
 
 ## GitHub Releases
 - Pushing a semver tag (`vX.Y.Z`) or triggering **Actions → Release → Run workflow** (`.github/workflows/release.yml`) builds and signs the release AAB and optimised APK, checks kept game strings (`scripts/check-apk-game-strings.sh`), verifies signatures (`apksigner verify`, `jarsigner -verify`), generates `SHA256SUMS.txt`, and publishes a GitHub Release.
-- Each release attaches `rank-zero.apk` (canonical asset keeping `https://github.com/EvrenPhoenix/rank-zero/releases/latest/download/rank-zero.apk` permanently valid across releases), `rank-zero-<tag>.apk`, and `SHA256SUMS.txt`.
+- Each release attaches `rank-zero.apk` (canonical asset keeping `https://github.com/EvrenPhoenix/Rank-Zero/releases/latest/download/rank-zero.apk` permanently valid across releases), `rank-zero-<tag>.apk`, and `SHA256SUMS.txt`.
 - The workflow fails if `RZ_UPLOAD_KEYSTORE_BASE64` or `RZ_UPLOAD_KEYSTORE_PASSWORD` is missing so an unsigned APK is never published.
 
 ## Artifacts

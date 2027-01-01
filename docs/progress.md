@@ -110,7 +110,7 @@ All Phase 1 PRs (#11-#16) are merged and deployed to staging. Live state: [`docs
 ## Phase 0 · Foundation ✅ (done 2026-12-08)
 
 **Done**
-- Private repo `EvrenPhoenix/rank-zero`, monorepo layout, secret guards (pre-commit hook, custom scanner, gitleaks in CI).
+- Private repo `EvrenPhoenix/Rank-Zero`, monorepo layout, secret guards (pre-commit hook, custom scanner, gitleaks in CI).
 - Backend: Hono Worker with `/health` (DB check + `features.ai`), `/v1/config` (ETag, KV override), `/openapi.json`; D1 migration 0001 (17 Phase 1 tables); per-IP rate limit on all routes (120/min); AI guard (`requireAi`) + AI switched off everywhere; 70 tests in the Workers runtime.
 - Shared: single game-strings file (Challenger, Rift), progression config, level-curve golden vectors, banned-terms guard, generated OpenAPI.
 - Android: AGP 9.5 multi-module app, original dark design system, animated Awakening intro, Status preview, Room + Retrofit offline-first config, Hilt, R8 release, signing from CI secrets. Kotlin + TS pass the same vectors.
